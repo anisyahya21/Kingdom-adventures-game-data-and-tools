@@ -45,35 +45,46 @@ export default function JobsMarriagePage() {
   }, [data]);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 space-y-4">
-      <PageHeader title="Jobs, Ranks & Awakening Guide">
-        <p>Understand Kingdom Adventurers residents, then use the job database or marriage calculator to plan your next characters.</p>
+    <div className="mx-auto max-w-[1100px] space-y-4 px-4 py-6 sm:px-7 sm:py-[30px]">
+      <PageHeader
+        title="Jobs, Ranks & Awakening Guide"
+        className="!mb-[22px] [&_h1]:text-[22px] sm:[&_h1]:text-[27px] [&_h1]:leading-tight [&_p]:mt-[7px] [&_p]:text-foreground/80"
+      >
+        <p>Learn how jobs, ranks, and awakening work.</p>
       </PageHeader>
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <div className="space-y-3">
-          <h2 className="text-base font-semibold">Tools</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-            <ToolNavigationCard href="/jobs" title="Job Database" description="Explore jobs with stats, battle type, rank behavior, equipment slot access, and skill accessibility." layout="row" />
-            <ToolNavigationCard href="/match-finder" title="Match Finder & Marriage Sim" description="Use Match Finder, Marriage Simulator, and pair data tools to plan children, affinity, and awakening outcomes." layout="row" />
-          </div>
-        </div>
 
-        <nav className="rounded-sm border border-border bg-card px-4 py-3 shadow-sm" aria-label="Table of contents">
-          <h2 className="text-lg font-bold uppercase tracking-wide text-foreground">Contents</h2>
-          <ol className="mt-2 space-y-1 text-sm text-foreground">
-            <li><a href="#jobs-types" className="hover:underline">Jobs and Profession Types</a></li>
-            <li><a href="#skills-slots" className="hover:underline">Skills and Skill Slots</a></li>
-            <li><a href="#acquiring-allies" className="hover:underline">Acquiring Allies</a></li>
-            <li><a href="#ranks" className="hover:underline">Ranks</a></li>
-            <li><a href="#level-cap-growth" className="hover:underline">Level Cap and Growth</a></li>
-            <li><a href="#awakening" className="hover:underline">Awakening</a></li>
-          </ol>
+      <div className="space-y-[18px]">
+        <nav aria-label="Guide tools" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <ToolNavigationCard
+            href="/jobs"
+            title="Job Database"
+            description="Compare jobs, stats, skills, and gear."
+            layout="compact"
+          />
+          <ToolNavigationCard
+            href="/match-finder"
+            title="Match Finder & Marriage Sim"
+            description="Find compatible pairs and preview child jobs and awakening."
+            layout="compact"
+          />
         </nav>
-      </section>
 
-      <article className="rounded-sm border border-border bg-card px-4 py-1 shadow-sm">
-        <section id="jobs-types" className="py-3 scroll-mt-24">
-          <h2 className="text-2xl font-bold text-foreground">Jobs and Profession Types</h2>
+        <nav className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 border-b border-border pb-3.5 text-[13px]" aria-labelledby="guide-jump-heading">
+          <h2 id="guide-jump-heading" className="shrink-0 font-semibold">Jump to</h2>
+          <ul className="flex flex-wrap items-center gap-x-3 gap-y-1.5 [&_a]:block [&_a]:rounded-md [&_a]:px-[7px] [&_a]:py-[5px] [&_a:hover]:bg-primary/10 [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-ring">
+            <li><a href="#jobs-types">Jobs</a></li>
+            <li><a href="#skills-slots">Skills</a></li>
+            <li><a href="#acquiring-allies">Acquiring Allies</a></li>
+            <li><a href="#ranks">Ranks</a></li>
+            <li><a href="#level-cap-growth">Level Caps</a></li>
+            <li><a href="#awakening">Awakening</a></li>
+          </ul>
+        </nav>
+      </div>
+
+      <article>
+        <section id="jobs-types" className="pb-3 scroll-mt-24">
+          <h2 className="text-[22px] font-bold text-foreground">Jobs and Profession Types</h2>
           <div className="mt-2 space-y-2 text-sm leading-relaxed text-muted-foreground">
             <p>Jobs/professions are the residents/allies of your town.</p>
             <p>There are three types of jobs.</p>

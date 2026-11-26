@@ -37,7 +37,7 @@ import {
   type SkillAccessMap,
   type SkillValue,
 } from "@/game-data/job-skills";
-import { battleTypeLabel, normJob, typeFromJobCategory } from "@/game-data/job-normalization";
+import { battleTypeLabel, getDisplayJobRanks, normJob, typeFromJobCategory } from "@/game-data/job-normalization";
 import {
   getJobProfile,
   getJobRangeValue,
@@ -71,6 +71,7 @@ const STAT_SHORT: Record<string,string> = {
 };
 const DEFAULT_RANKS  = ["S","A","B","C","D"];
 const GEN1_RANKS     = ["S","A","B","C","D"];
+const JOB_TABLE_RANKS = [...GEN1_RANKS, "F"];
 const GEN2_RANKS     = ["S","A","B","C"];
 const MAX_LEVEL     = 999;
 const AWAKENING_LEVEL_BONUS = 30;
@@ -355,7 +356,7 @@ type RowDisplayState = {
 };
 
 function makeRowState(job: Job): RowState {
-  const availRanks = job.generation === 1 ? GEN1_RANKS : GEN2_RANKS;
+  const availRanks = job.ranks.F ? ["F"] : job.generation === 1 ? GEN1_RANKS : GEN2_RANKS;
   const existingRanks = Object.keys(job.ranks);
   const rank = availRanks.find((r) => existingRanks.includes(r)) ?? existingRanks[0] ?? "S";
   return { showBackend: false, showLevels: false, levels: {}, levelInputs: {}, rank, draft: {}, dirty: false };
@@ -436,7 +437,7 @@ function JobRow({ jobName, job, statIcons, isFav, onToggleFav, mobile = false, b
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bulkApply?.seq]);
 
-  const availRanks = job.generation === 1 ? GEN1_RANKS : GEN2_RANKS;
+  const availRanks = job.ranks.F ? ["F"] : job.generation === 1 ? GEN1_RANKS : GEN2_RANKS;
   const currentStats = job.ranks[rs.rank]?.stats ?? {};
 
   const rankKeys = Object.keys(job.ranks);
@@ -857,7 +858,7 @@ function withCategoryBattleTypes(data: SharedData): SharedData {
     jobs: Object.fromEntries(
       Object.entries(data.jobs ?? {}).map(([name, job]) => [
         name,
-        { ...job, type: typeFromJobCategory(job.category, job.type) },
+        { ...job, ranks: getDisplayJobRanks(name, job.ranks), type: typeFromJobCategory(job.category, job.type) },
       ]),
     ),
   };
@@ -1332,7 +1333,7 @@ function AdvancedCompareDialog({
                     onChange={(e) => setRank(e.target.value)}
                     className="h-8 w-full rounded border border-border bg-background px-2 text-xs text-foreground"
                   >
-                    {["S", "A", "B", "C", "D"].map((value) => <option key={value} value={value}>Rank {value}</option>)}
+                    {JOB_TABLE_RANKS.map((value) => <option key={value} value={value}>Rank {value}</option>)}
                   </select>
                 </label>
                 <label className="space-y-1">
@@ -2045,7 +2046,7 @@ function JobsTable({
             onChange={(e) => setBulkRankInput(e.target.value)}
             className="h-6 rounded border border-border bg-background px-1 text-xs text-foreground"
           >
-            {["S", "A", "B", "C", "D"].map((r) => <option key={r} value={r}>{r}</option>)}
+            {JOB_TABLE_RANKS.map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
           {!sortByGrowth && <>
           <span className="text-xs text-muted-foreground shrink-0">Lv</span>
@@ -2398,6 +2399,9 @@ function generatePairId() { return Math.random().toString(36).slice(2, 9); }
 // â”€â”€â”€ Job Character Preview â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 type JobPreviewPoseFrame = 0 | 2;
+// Both right-facing SEBs split the 14-update idle loop at update 7.
+// Each distinct pose holds for seven updates at the recovered 20 fps playback rate.
+const JOB_IDLE_POSE_MS = 7 * 50;
 let jobIdlePoseFrame: JobPreviewPoseFrame = 0;
 let jobIdlePoseTimer: number | null = null;
 const jobIdlePoseSubscribers = new Set<(f: JobPreviewPoseFrame) => void>();
@@ -2408,7 +2412,7 @@ function subscribeJobIdlePose(listener: (f: JobPreviewPoseFrame) => void) {
     jobIdlePoseTimer = window.setInterval(() => {
       jobIdlePoseFrame = jobIdlePoseFrame === 0 ? 2 : 0;
       jobIdlePoseSubscribers.forEach((s) => s(jobIdlePoseFrame));
-    }, 500);
+    }, JOB_IDLE_POSE_MS);
   }
   return () => {
     jobIdlePoseSubscribers.delete(listener);
@@ -2424,11 +2428,10 @@ function useJobIdlePose(): JobPreviewPoseFrame {
   return frame;
 }
 
-const JOB_RENDER_RANKS = ["D", "C", "B", "A", "S"] as const;
-type JobRenderRank = typeof JOB_RENDER_RANKS[number];
-
-function JobCharacterPreview({ jobName }: { jobName: string }) {
-  const [rank, setRank] = useState<JobRenderRank>("D");
+function JobCharacterPreview({ jobName, jobRanks }: { jobName: string; jobRanks: Record<string, JobRankData> }) {
+  const ranks = [...JOB_TABLE_RANKS].reverse().filter((rank) => Object.hasOwn(jobRanks, rank));
+  const [selectedRank, setRank] = useState<string>(() => ranks[0] ?? "");
+  const rank = ranks.includes(selectedRank) ? selectedRank : ranks[0];
   const [gender, setGender] = useState<1 | 2>(1);
   const poseFrame = useJobIdlePose();
 
@@ -2436,7 +2439,7 @@ function JobCharacterPreview({ jobName }: { jobName: string }) {
     <div className="grid shrink-0 grid-cols-[196px_auto] items-end gap-5 self-center px-2 py-1">
       <div className="flex w-[196px] flex-col gap-2 pb-3">
         <div className="grid grid-cols-5 gap-1.5">
-          {JOB_RENDER_RANKS.map((r) => (
+          {ranks.map((r) => (
             <button
               key={r}
               onClick={() => setRank(r)}
@@ -2455,7 +2458,7 @@ function JobCharacterPreview({ jobName }: { jobName: string }) {
           ><img src="/website_icons/gender/gender_1_female.png" alt="Female" className="w-5 h-6" style={{ imageRendering: "pixelated" }} />F</button>
         </div>
       </div>
-      <CharacterPreviewCanvas
+      {rank && <CharacterPreviewCanvas
         jobName={jobName}
         rank={rank}
         variant={gender}
@@ -2464,7 +2467,7 @@ function JobCharacterPreview({ jobName }: { jobName: string }) {
         poseFrame={poseFrame}
         label={`${jobName} ${rank} rank`}
         className="rounded"
-      />
+      />}
     </div>
   );
 }
@@ -2677,7 +2680,7 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
                 </div>
               </div>
             </div>
-            <JobCharacterPreview jobName={jobName} />
+            <JobCharacterPreview key={jobName} jobName={jobName} jobRanks={job.ranks} />
           </div>
         </CardContent>
       </Card>
@@ -3080,7 +3083,7 @@ const deploymentHeader = deploymentRows.findIndex((row) => row.includes("dispatc
 const deploymentColumn = deploymentRows[deploymentHeader]?.indexOf("dispatchExtraCost") ?? -1;
 const deploymentCosts = new Map<string, number>();
 for (const row of deploymentRows.slice(deploymentHeader + 1)) {
-  const match = row[1]?.match(/^([DCBAS]) Grade (.+)$/);
+  const match = row[1]?.match(/^([DCBAS]) Grade (.+)$/) ?? row[1]?.match(/^(F) Rank (.+)$/);
   if (match && /^\d+$/.test(row[deploymentColumn])) {
     deploymentCosts.set(match[1] + ":" + match[2].toLowerCase(), Number(row[deploymentColumn]));
   }
@@ -3093,7 +3096,10 @@ function JobsReference({ jobs, weaponCategories, statIcons }: { jobs: Record<str
   const [sort, setSort] = useState<{ stat: string; direction: number } | null>(null);
   const skillColumns = ["attack", "attackMagic", "recovery"] as const;
   const skillLabels = { attack: "Attack skills", attackMagic: "Attack magic", recovery: "Healing skills" };
-  const names = Object.keys(jobs).filter((name) => name.toLowerCase().includes(query.trim().toLowerCase()));
+  const rankApplies = view !== "exp" && view !== "equipment";
+  const names = Object.keys(jobs).filter((name) =>
+    name.toLowerCase().includes(query.trim().toLowerCase()) && (!rankApplies || rank !== "F" || Boolean(jobs[name].ranks.F)),
+  );
   const value = (name: string, stat: string) => {
     if (view === "deployment") return deploymentCosts.get(rank + ":" + name.toLowerCase()) ?? null;
     if (view === "exp") {
@@ -3128,8 +3134,8 @@ function JobsReference({ jobs, weaponCategories, statIcons }: { jobs: Record<str
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <input type="search" aria-label="Search jobs" placeholder="Search jobs" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm sm:w-60"
           value={query} onChange={(event) => setQuery(event.target.value)} />
-        {view !== "exp" && view !== "equipment" && <select className={referenceSelectClass} aria-label="Job rank" value={rank} onChange={(event) => setRank(event.target.value)}>
-          {["D", "C", "B", "A", "S"].map((name) => <option key={name} value={name}>Rank {name}</option>)}
+        {rankApplies && <select className={referenceSelectClass} aria-label="Job rank" value={rank} onChange={(event) => setRank(event.target.value)}>
+          {[...JOB_TABLE_RANKS].reverse().map((name) => <option key={name} value={name}>Rank {name}</option>)}
         </select>}
         <select className={referenceSelectClass} aria-label="Job information" value={view}
           onChange={(event) => { setSort(null); setView(event.target.value as typeof view); }}>
@@ -3207,7 +3213,13 @@ export default function JobsPage() {
   const handleSaveJobs = useCallback((updated: Record<string,Job>, desc: string) => {
     withName(() => {
       qc.setQueryData(["ka-jobs-reference"], (old: SharedData|undefined) => old ? { ...old, jobs: updated } : old);
-      persistJobs(updated, userName, desc).then(() => fetchSharedWithFallback<SharedData>(apiUrl("/shared")).then((saved) => qc.setQueryData(["ka-jobs-reference"], withCategoryBattleTypes(saved))));
+      const scholarKey = Object.keys(updated).find((name) => normJob(name) === "scholar");
+      const scholar = scholarKey ? updated[scholarKey] : undefined;
+      const storedJobs = scholarKey && scholar?.ranks.F ? {
+        ...updated,
+        [scholarKey]: { ...scholar, ranks: Object.fromEntries(Object.entries(scholar.ranks).map(([rank, data]) => [rank === "F" ? "D" : rank, data])) },
+      } : updated;
+      persistJobs(storedJobs, userName, desc).then(() => fetchSharedWithFallback<SharedData>(apiUrl("/shared")).then((saved) => qc.setQueryData(["ka-jobs-reference"], withCategoryBattleTypes(saved))));
     });
   }, [qc, userName, withName]);
 

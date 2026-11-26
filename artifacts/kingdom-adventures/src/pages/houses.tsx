@@ -18,6 +18,7 @@ import { StatTable, StatTableHeaderCell } from "@/components/ka/stat-table";
 import { MaterialIcon } from "@/lib/material-icons";
 import { getFacilityIcon, getFacilityIconByName, getFurnitureIcon, getItemIcon } from "@/lib/equipment-icons";
 import { formatBuildingJobOwners } from "@/game-data/job-buildings";
+import { getTownHallUpgradeCosts } from "@/game-data/town-hall-upgrade";
 import {
   BUILDING_GROUP_LABEL,
   BUILDINGS,
@@ -229,22 +230,6 @@ function calcItemCosts(facilityId: number, N: number): { name: string; qty: numb
     const count = 1 + Math.floor((N - 1) / 3);
     return def.items.slice(0, count).map(name => ({ name, qty: 1 }));
   }
-}
-
-function calcTownHallCoinCosts(nextRank: number): { name: string; qty: number }[] {
-  const q = Math.max(1, Math.floor(nextRank / 3));
-  return [
-    { name: "Copper Coin", qty: q * 3 },
-  ];
-}
-
-function calcTownHallMaterialCosts(nextRank: number): { name: string; qty: number }[] {
-  const q = Math.max(1, Math.floor(nextRank / 3));
-  return [
-    { name: "Sturdy Board", qty: q * 3 },
-    { name: "Large Nail", qty: q * 2 },
-    { name: "Strong Rope", qty: q * 1 },
-  ];
 }
 
 function FacilityItemCost({ name, qty }: { name: string; qty: number }) {
@@ -852,19 +837,8 @@ function TownHallCard({ f, timeDiscount = 0, resourceDiscount = 0 }: { f: Facili
   const [rank, setRank] = useState(0);
   const maxRank = 99; // can't upgrade past 100
   const icon = resolveCardIcon(f.name, f.id);
-
-  function interp(minV: number, maxV: number) {
-    if (minV === 0 && maxV === 0) return 0;
-    return Math.round(minV + (maxV - minV) * rank / 99);
-  }
-
-  const uG = Math.round(interp(f.upgGrass, f.maxUpgGrass)  * (1 - resourceDiscount));
-  const uW = Math.round(interp(f.upgWood,  f.maxUpgWood)   * (1 - resourceDiscount));
-  const uF = Math.round(interp(f.upgFood,  f.maxUpgFood)   * (1 - resourceDiscount));
-  const uO = Math.round(interp(f.upgOre,   f.maxUpgOre)    * (1 - resourceDiscount));
-  const uM = Math.round(interp(f.upgMystic,f.maxUpgMystic) * (1 - resourceDiscount));
+  const { materials, items, copperCoin } = getTownHallUpgradeCosts(f, rank, resourceDiscount);
   const upgTime = Math.round(TH_UPGRADE_TIMES[rank] * (1 - timeDiscount));
-
   return (
     <DataCard
       titleClassName="w-full min-w-0"
@@ -893,20 +867,22 @@ function TownHallCard({ f, timeDiscount = 0, resourceDiscount = 0 }: { f: Facili
             <div className="flex items-center gap-1 shrink-0">
               <button
                 onClick={() => setRank(r => Math.max(0, r - 1))}
+                aria-label="Previous Town Hall rank"
                 disabled={rank === 0}
                 className="w-5 h-5 rounded text-xs font-bold border border-border bg-background hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >-</button>
               <span className="text-xs tabular-nums w-7 text-center font-medium">{rank}</span>
               <button
                 onClick={() => setRank(r => Math.min(maxRank, r + 1))}
+                aria-label="Next Town Hall rank"
                 disabled={rank === maxRank}
                 className="w-5 h-5 rounded text-xs font-bold border border-border bg-background hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
               >+</button>
             </div>
           </div>
-          <FacilityCosts g={uG} w={uW} f={uF} o={uO} m={uM} />
+          <FacilityCosts g={materials.grass} w={materials.wood} f={materials.food} o={materials.ore} m={materials.mystic} />
           <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-            {[...calcTownHallMaterialCosts(rank + 1), ...applyResourceDiscountToItems(calcTownHallCoinCosts(rank + 1), resourceDiscount)].map(({ name, qty }) => (
+            {[...items, copperCoin].map(({ name, qty }) => (
               <FacilityItemCost key={name} name={name} qty={qty} />
             ))}
           </div>

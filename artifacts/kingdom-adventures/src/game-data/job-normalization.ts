@@ -4,6 +4,12 @@ export function normJob(name: string) {
   return name.trim().toLowerCase();
 }
 
+export function getDisplayJobRanks<T>(name: string, ranks: Record<string, T>): Record<string, T> {
+  if (normJob(name) !== "scholar" || !Object.hasOwn(ranks, "D")) return ranks;
+  const { D: legacyScholarRank, ...otherRanks } = ranks;
+  return { ...otherRanks, F: otherRanks.F ?? legacyScholarRank };
+}
+
 export function pairKey(a: string, b: string) {
   return [normJob(a), normJob(b)].sort().join("|");
 }

@@ -19,6 +19,12 @@ const CARDS = [
     description: "Look up where to find items and skills.",
   },
   {
+    href: "/shops/items-reference",
+    artworkKey: "/items-reference",
+    title: "Item Reference",
+    description: "Browse item details and plan ally feeding XP.",
+  },
+  {
     href: "/world-builder",
     artworkKey: "miscellaneous-world-builder",
     title: "World Builder",

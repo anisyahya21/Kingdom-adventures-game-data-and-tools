@@ -43,6 +43,10 @@ const ROUTE_SEO: Record<string, Omit<SeoMeta, "canonicalPath">> = {
     title: "Kingdom Adventurers Jobs, Ranks & Awakening Guide",
     description: "Understand Kingdom Adventurers job types, ranks, skill slots, level caps and awakening. Open the job database or marriage calculator to plan residents.",
   },
+  "/marriage-diamond-cost": {
+    title: "Kingdom Adventurers Marriage Diamond Cost",
+    description: "Calculate the Job Center diamond and copper costs to buy and awaken parents for a level 999 child.",
+  },
   "/match-finder": {
     title: "Kingdom Adventurers Marriage Calculator & Match Finder",
     description: "Compare marriage compatibility, plan parent job pairings and simulate child stats and awakening in Kingdom Adventurers.",

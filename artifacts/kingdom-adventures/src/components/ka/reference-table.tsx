@@ -23,14 +23,14 @@ export function ReferenceToolCard({ label, description, href, onClick, disabled,
 export function ReferencePage({ title, actions, children, fullWidth = false }: {
   title: string;
   fullWidth?: boolean;
-  actions: { href: string; label: string; description?: string; icon?: string }[];
+  actions: { href?: string; label: string; description?: string; icon?: string }[];
   children: ReactNode;
 }) {
   return (
     <main className={"mx-auto w-full min-w-0 px-4 py-6 sm:py-8 " + (fullWidth ? "" : "max-w-7xl")}>
       <h1 className="mb-4 text-2xl font-semibold tracking-tight">{title}</h1>
-      <nav aria-label={title + " tools"} className="mb-5 grid gap-3 sm:grid-cols-2">
-        {actions.map((action) => <ReferenceToolCard key={action.href} {...action} />)}
+      <nav aria-label={title + " tools"} className={"mb-5 grid gap-3 sm:grid-cols-2" + (actions.length > 2 ? " lg:grid-cols-3" : "")}>
+        {actions.map((action) => <ReferenceToolCard key={action.href ?? action.label} {...action} disabled={!action.href} />)}
       </nav>
       {children}
     </main>
@@ -39,10 +39,11 @@ export function ReferencePage({ title, actions, children, fullWidth = false }: {
 
 export const referenceSelectClass = "h-9 rounded-md border border-input bg-background px-2.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-export function ReferenceTable({ label, children, compact = false }: {
+export function ReferenceTable({ label, children, compact = false, tableClassName = "" }: {
   label: string;
   children: ReactNode;
   compact?: boolean;
+  tableClassName?: string;
 }) {
   return (
     <div
@@ -58,7 +59,7 @@ export function ReferenceTable({ label, children, compact = false }: {
         [&_tbody_tr]:bg-card [&_tbody_tr:nth-child(even)]:bg-muted/30
         [&_tbody_th]:sticky [&_tbody_th]:left-0 [&_tbody_th]:z-10 [&_tbody_th]:bg-card [&_tbody_th]:font-medium
         [&_thead_th:first-child]:left-0 [&_thead_th:first-child]:z-30
-        ${compact ? "[&_td]:text-xs [&_th]:text-xs" : ""}`}>
+        ${compact ? "[&_td]:text-xs [&_th]:text-xs" : ""} ${tableClassName}`}>
         {children}
       </table>
     </div>

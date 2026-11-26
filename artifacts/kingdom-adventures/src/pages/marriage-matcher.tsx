@@ -8,7 +8,7 @@ import {
   Plus, Trash2, Zap, HelpCircle, ArrowLeftRight,
   X, Lock, LockOpen, Loader2, AlertTriangle, ExternalLink,
   Info, Star, Baby, Filter, Heart, Home, BarChart2, BookOpen,
-  Download, Upload, Check,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,8 +31,12 @@ import { CharacterPreviewCanvas } from "@/components/character-preview-canvas";
 import { localSharedData } from "@/lib/local-shared-data";
 import { apiUrl } from "@/lib/api";
 import { battleTypeLabel, typeFromJobCategory } from "@/game-data/job-normalization";
-import { MARRIAGE_RANKS, completeMarriagePairs, normJob, pairKey, type MarriageRank } from "@/game-data/job-marriage";
-import { getMarriagePair, getPossibleMarriageChildren } from "@/game-data/job-profile";
+import { MARRIAGE_RANKS, canInheritParentJob, completeMarriagePairs, normJob, pairKey, type MarriageRank } from "@/game-data/job-marriage";
+import { getPossibleMarriageChildren } from "@/game-data/job-profile";
+import {
+  AFFINITY_NUM_TO_LETTER, MAX_SIM_STAT_LEVEL, SAME_RANK_BONUS, buildSimStats, calcSim, getSimRanks,
+  type SimRank, type SimResult, type SimStat,
+} from "@/game-data/marriage-simulation";
 import { KA_AFFINITY_BADGE_CLASS, KA_RANK_BADGE_CLASS, KA_RANK_BORDER_CLASS, KA_RANK_HEADER_CLASS } from "@/design-system/category-styles";
 
 // âââ API ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
@@ -497,54 +501,6 @@ function findOptimalMatching(slots: RankSlot[], pairs: Pair[], lockedPairs: Lock
 
 function generateId() { return Math.random().toString(36).slice(2, 9); }
 function makePair(a: string, b: string): Pair { return { id: generateId(), jobA: a, jobB: b, children: [] }; }
-
-type PlannerBackup = {
-  version: 1;
-  exportedAt: string;
-  rankSlots: RankSlot[];
-  lockedPairs: LockedPair[];
-  housedPairs: HousedPair[];
-  desiredChildren: string[];
-};
-
-function isRank(value: unknown): value is Rank {
-  return typeof value === "string" && RANKS.includes(value as Rank);
-}
-
-function isRankSlot(value: unknown): value is RankSlot {
-  if (!value || typeof value !== "object") return false;
-  const slot = value as Partial<RankSlot>;
-  return typeof slot.id === "string"
-    && isRank(slot.rank)
-    && typeof slot.jobName === "string"
-    && typeof slot.males === "number"
-    && typeof slot.females === "number"
-    && typeof slot.unassigned === "number";
-}
-
-function isLockedPair(value: unknown): value is LockedPair {
-  if (!value || typeof value !== "object") return false;
-  const pair = value as Partial<LockedPair>;
-  return typeof pair.id === "string"
-    && typeof pair.maleJob === "string"
-    && typeof pair.femaleJob === "string"
-    && isRank(pair.rank);
-}
-
-function isPlannerBackup(value: unknown): value is PlannerBackup {
-  if (!value || typeof value !== "object") return false;
-  const backup = value as Partial<PlannerBackup>;
-  return backup.version === 1
-    && typeof backup.exportedAt === "string"
-    && Array.isArray(backup.rankSlots)
-    && backup.rankSlots.every(isRankSlot)
-    && Array.isArray(backup.lockedPairs)
-    && backup.lockedPairs.every(isLockedPair)
-    && Array.isArray(backup.housedPairs)
-    && backup.housedPairs.every((entry) => typeof entry === "object" && typeof (entry as any).maleJob === "string" && typeof (entry as any).femaleJob === "string" && isRank((entry as any).rank) && typeof (entry as any).housed === "boolean")
-    && Array.isArray(backup.desiredChildren)
-    && backup.desiredChildren.every((child) => typeof child === "string");
-}
 
 function consumeMatchFromSlots(slots: RankSlot[], match: MatchResult): RankSlot[] {
   let maleTaken = false;
@@ -1679,107 +1635,9 @@ function InfoDialog() {
 // âââ Main Component âââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 // ─── Marriage Simulator ───────────────────────────────────────────────────────
 
-const SIM_RANKS = ["D", "C", "B", "A", "S"] as const;
-type SimRank = typeof SIM_RANKS[number];
-
-const SAME_RANK_BONUS: Record<SimRank, number> = { D: 1, C: 2, B: 3, A: 4, S: 5 };
-const SIM_RANK_VALUE: Record<SimRank, number> = { D: 1, C: 2, B: 3, A: 4, S: 5 };
-const SIM_VALUE_RANK: Record<number, SimRank> = { 1: "D", 2: "C", 3: "B", 4: "A", 5: "S" };
-const MAX_SIM_STAT_LEVEL = 999;
-
-const AFFINITY_NUM_TO_LETTER: Record<number, string> = {
-  100: "A", 95: "B", 90: "B", 80: "C", 75: "D", 70: "D", 65: "E", 60: "E",
-};
-
-function calcChildRank(fatherRank: SimRank, motherRank: SimRank): SimRank {
-  const averageRank = Math.round((SIM_RANK_VALUE[fatherRank] + SIM_RANK_VALUE[motherRank]) / 2);
-  const sameRankBonus = fatherRank === motherRank ? 1 : 0;
-  return SIM_VALUE_RANK[Math.min(5, averageRank + sameRankBonus)];
-}
-
-const SIM_STATS: Array<{ key: string; label: string }> = [
-  { key: "HP",           label: "HP"    },
-  { key: "MP",           label: "MP"    },
-  { key: "Vigor",        label: "Vigor" },
-  { key: "Attack",       label: "ATK"   },
-  { key: "Defence",      label: "DEF"   },
-  { key: "Speed",        label: "SPD"   },
-  { key: "Luck",         label: "LCK"   },
-  { key: "Intelligence", label: "INT"   },
-  { key: "Dexterity",    label: "DEX"   },
-  { key: "Gather",       label: "CONS"  },
-  { key: "Move",         label: "MOVE"  },
-  { key: "Heart",        label: "Heart" },
-];
-
-interface SimResult {
-  childJob: string;
-  childRank: SimRank;
-  affinityLetter: string;
-  affinityNum: number;
-  childAwakening: number;
-  childStats: Array<{ key: string; label: string; base: number; inc: number; maxLevel: number | null; maxValue: number | null }>;
-}
-
-type StatData = { base: number; inc: number; maxLevel?: number };
-
-function buildSimStats(
-  jobName: string,
-  rank: SimRank,
-  awakening: number,
-  jobs: Record<string, JobData>
-): Array<{ key: string; label: string; base: number; inc: number; maxLevel: number | null; maxValue: number | null }> {
-  const rankData = (jobs[jobName]?.ranks as Record<string, { stats: Record<string, StatData> }>)?.[rank];
-
-  return SIM_STATS.map(({ key, label }) => {
-    const stat = rankData?.stats?.[key];
-    if (!stat) return { key, label, base: 0, inc: 0, maxLevel: null, maxValue: null };
-    const baseMaxLevel = stat.maxLevel ?? null;
-    const maxLevel = baseMaxLevel !== null ? Math.min(MAX_SIM_STAT_LEVEL, baseMaxLevel + 30 * awakening) : null;
-    const maxValue = maxLevel !== null ? stat.base + stat.inc * (maxLevel - 1) : null;
-    return { key, label, base: stat.base, inc: stat.inc, maxLevel, maxValue };
-  });
-}
-
-function calcSim(
-  fatherJob: string, motherJob: string,
-  fatherRank: SimRank, motherRank: SimRank,
-  fatherAwk: number, motherAwk: number,
-  pairs: Pair[],
-  jobs: Record<string, JobData>,
-): SimResult | { error: string } {
-  const pair = getMarriagePair({ pairs }, fatherJob, motherJob);
-  if (!pair) return { error: "This pair has no compatible marriage data." };
-
-  const childJobName = getPossibleMarriageChildren(
-    { pairs },
-    fatherJob,
-    motherJob,
-    { includeParentInheritance: false },
-  )[0] ?? null;
-  if (!childJobName) return { error: "No child job found for this pair." };
-
-  const childRank = calcChildRank(fatherRank, motherRank);
-
-  const affinityNum = (pair as any).affinityNum as number | undefined;
-  if (!affinityNum) return { error: "Affinity number missing — re-run the migration script." };
-  const affinityLetter = AFFINITY_NUM_TO_LETTER[affinityNum] ?? pair.affinity ?? "?";
-
-  const sameRankBonus = fatherRank === motherRank ? SAME_RANK_BONUS[fatherRank] : 0;
-  const childAwakening = Math.floor((affinityNum * (fatherAwk + motherAwk + sameRankBonus)) / 100);
-
-  return {
-    childJob: childJobName,
-    childRank,
-    affinityLetter,
-    affinityNum,
-    childAwakening,
-    childStats: buildSimStats(childJobName, childRank, childAwakening, jobs),
-  };
-}
-
 const SIM_RANK_STYLE: Record<SimRank, string> = {
   ...KA_RANK_BADGE_CLASS,
+  F: "bg-muted border-border text-foreground",
 };
 
 function SimAwkInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
@@ -1812,6 +1670,66 @@ function SimAwkInput({ value, onChange }: { value: number; onChange: (v: number)
       }}
       className="h-8 text-center text-sm"
     />
+  );
+}
+
+function CroppedBabyIcon({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <span className={`${className} inline-block overflow-hidden align-[-2px]`} aria-hidden="true">
+      <img
+        src="/website_icons/requested/baby.png"
+        alt=""
+        className="h-full w-auto max-w-none object-left"
+        style={{ imageRendering: "pixelated" }}
+      />
+    </span>
+  );
+}
+
+function JobSourceIconButton({
+  selected,
+  disabled,
+  onClick,
+  jobName,
+  rank,
+  poseFrame,
+  buttonLabel,
+}: {
+  selected: boolean;
+  disabled: boolean;
+  onClick: () => void;
+  jobName: string;
+  rank: SimRank;
+  poseFrame: 0 | 2;
+  buttonLabel: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={selected}
+      className={`w-[148px] disabled:opacity-60 rounded-md border px-2.5 py-2 text-center transition-colors ${selected ? "bg-primary/10 border-primary text-foreground" : "border-border text-muted-foreground hover:text-foreground hover:bg-muted/40"}`}
+      aria-label={buttonLabel}
+    >
+      <div className="mx-auto flex h-20 w-[116px] items-center justify-center overflow-hidden rounded border border-border/60 bg-background/70">
+        {jobName ? (
+          <CharacterPreviewCanvas
+            jobName={jobName}
+            rank={rank}
+            variant={1}
+            equipState="right"
+            scale={3}
+            poseFrame={poseFrame}
+            label={buttonLabel}
+            className="h-16 w-auto max-w-[112px] shrink-0"
+          />
+        ) : (
+          <span className="text-[10px] uppercase tracking-wide">No job</span>
+        )}
+      </div>
+      <div className="mt-1.5 truncate text-xs font-semibold leading-tight">{jobName || "Not selected"}</div>
+      {disabled && <span className="text-[10px]">Job cannot be inherited</span>}
+    </button>
   );
 }
 
@@ -1884,67 +1802,12 @@ function SimTab({
   const displayStatsOne = useMemo(() => displayStatsFor(simOne, resultOne), [displayStatsFor, resultOne, simOne]);
   const displayStatsTwo = useMemo(() => displayStatsFor(simTwo, resultTwo), [displayStatsFor, resultTwo, simTwo]);
 
-  function CroppedBabyIcon({ className = "h-4 w-4" }: { className?: string }) {
-    return (
-      <span className={`${className} inline-block overflow-hidden align-[-2px]`} aria-hidden="true">
-        <img
-          src="/website_icons/requested/baby.png"
-          alt=""
-          className="h-full w-auto max-w-none object-left"
-          style={{ imageRendering: "pixelated" }}
-        />
-      </span>
-    );
-  }
-
-  function JobSourceIconButton({
-    selected,
-    onClick,
-    jobName,
-    rank,
-    poseFrame,
-    buttonLabel,
-  }: {
-    selected: boolean;
-    onClick: () => void;
-    jobName: string;
-    rank: SimRank;
-    poseFrame: 0 | 2;
-    buttonLabel: string;
-  }) {
-    return (
-      <button
-        onClick={onClick}
-        className={`w-[148px] rounded-md border px-2.5 py-2 text-center transition-colors ${selected ? "bg-primary/10 border-primary text-foreground" : "border-border text-muted-foreground hover:text-foreground hover:bg-muted/40"}`}
-        aria-label={buttonLabel}
-      >
-        <div className="mx-auto flex h-20 w-[116px] items-center justify-center overflow-hidden rounded border border-border/60 bg-background/70">
-          {jobName ? (
-            <CharacterPreviewCanvas
-              jobName={jobName}
-              rank={rank}
-              variant={1}
-              equipState="right"
-              scale={3}
-              poseFrame={poseFrame}
-              label={buttonLabel}
-              className="h-16 w-auto max-w-[112px] shrink-0"
-            />
-          ) : (
-            <span className="text-[10px] uppercase tracking-wide">No job</span>
-          )}
-        </div>
-        <div className="mt-1.5 truncate text-xs font-semibold leading-tight">{jobName || "Not selected"}</div>
-      </button>
-    );
-  }
-
   function renderSimBlock(
     title: string,
     state: SimState,
     setState: React.Dispatch<React.SetStateAction<SimState>>,
     result: SimResult | { error: string } | null,
-    displayStats: Array<{ key: string; label: string; base: number; inc: number; maxLevel: number | null; maxValue: number | null }>
+    displayStats: SimStat[]
   ) {
     const sourceJobName = state.statSource === "father"
       ? state.fatherJob
@@ -1971,7 +1834,16 @@ function SimTab({
                   <label className="text-xs text-muted-foreground">Job</label>
                   <SearchableSelect
                     value={state.fatherJob}
-                    onChange={(v) => setState((prev) => ({ ...prev, fatherJob: v ?? "" }))}
+                    onChange={(v) => setState((prev) => {
+                      const job = v ?? "";
+                      const ranks = getSimRanks(job, jobs);
+                      return {
+                        ...prev,
+                        fatherJob: job,
+                        fatherRank: ranks.includes(prev.fatherRank) ? prev.fatherRank : ranks[ranks.length - 1],
+                        statSource: prev.statSource === "father" && !canInheritParentJob(job) ? "child" : prev.statSource,
+                      };
+                    })}
                     options={jobOptions}
                     placeholder="Select father's job…"
                     triggerClassName="h-8 text-sm"
@@ -1981,9 +1853,10 @@ function SimTab({
                   <div className="space-y-1.5">
                     <label className="text-xs text-muted-foreground">Rank</label>
                     <div className="flex rounded-md overflow-hidden border border-input">
-                      {SIM_RANKS.map((r) => (
+                      {getSimRanks(state.fatherJob, jobs).map((r) => (
                         <button
                           key={r}
+                          aria-pressed={state.fatherRank === r}
                           onClick={() => setState((prev) => ({ ...prev, fatherRank: r }))}
                           className={`flex-1 h-8 text-xs font-bold transition-colors ${state.fatherRank === r ? SIM_RANK_STYLE[r] + " border" : "bg-background text-muted-foreground hover:text-foreground"}`}
                         >
@@ -2008,7 +1881,16 @@ function SimTab({
                   <label className="text-xs text-muted-foreground">Job</label>
                   <SearchableSelect
                     value={state.motherJob}
-                    onChange={(v) => setState((prev) => ({ ...prev, motherJob: v ?? "" }))}
+                    onChange={(v) => setState((prev) => {
+                      const job = v ?? "";
+                      const ranks = getSimRanks(job, jobs);
+                      return {
+                        ...prev,
+                        motherJob: job,
+                        motherRank: ranks.includes(prev.motherRank) ? prev.motherRank : ranks[ranks.length - 1],
+                        statSource: prev.statSource === "mother" && !canInheritParentJob(job) ? "child" : prev.statSource,
+                      };
+                    })}
                     options={jobOptions}
                     placeholder="Select mother's job…"
                     triggerClassName="h-8 text-sm"
@@ -2018,9 +1900,10 @@ function SimTab({
                   <div className="space-y-1.5">
                     <label className="text-xs text-muted-foreground">Rank</label>
                     <div className="flex rounded-md overflow-hidden border border-input">
-                      {SIM_RANKS.map((r) => (
+                      {getSimRanks(state.motherJob, jobs).map((r) => (
                         <button
                           key={r}
+                          aria-pressed={state.motherRank === r}
                           onClick={() => setState((prev) => ({ ...prev, motherRank: r }))}
                           className={`flex-1 h-8 text-xs font-bold transition-colors ${state.motherRank === r ? SIM_RANK_STYLE[r] + " border" : "bg-background text-muted-foreground hover:text-foreground"}`}
                         >
@@ -2088,8 +1971,20 @@ function SimTab({
                   <div className="space-y-1">
                     <p className="text-xs text-muted-foreground flex items-center gap-1">Child <CroppedBabyIcon className="h-3.5 w-3.5" /> Awakening</p>
                     <p className="text-sm font-semibold">{result.childAwakening}</p>
-                    {state.fatherRank === state.motherRank && (
+                    {state.fatherRank === state.motherRank && SAME_RANK_BONUS[state.fatherRank] > 0 && (
                       <p className="text-[10px] text-muted-foreground">+{SAME_RANK_BONUS[state.fatherRank]} same-rank bonus</p>
+                    )}
+                    <p className="pt-1 text-xs text-muted-foreground">
+                      Parent awakenings for all stats at Lv {MAX_SIM_STAT_LEVEL}{" "}
+                      <span className="font-semibold tabular-nums text-foreground">
+                        {result.parentAwakeningsForMaxLevel === null ? "Unavailable" : `${result.parentAwakeningsForMaxLevel} combined`}
+                      </span>
+                    </p>
+                    {result.missingParentAwakenings !== null && (
+                      <p className="text-xs text-muted-foreground">
+                        Missing parent awakenings{" "}
+                        <span className="font-semibold tabular-nums text-foreground">{result.missingParentAwakenings}</span>
+                      </p>
                     )}
                   </div>
                   <div className="col-span-2 flex items-center justify-center sm:col-span-4 xl:col-span-1 xl:justify-self-end">
@@ -2124,6 +2019,7 @@ function SimTab({
                   <div className="flex shrink-0 items-center gap-2 self-start xl:justify-end">
                     <JobSourceIconButton
                       selected={state.statSource === "father"}
+                      disabled={!canInheritParentJob(state.fatherJob)}
                       onClick={() => setState((prev) => ({ ...prev, statSource: prev.statSource === "father" ? "child" : "father" }))}
                       jobName={state.fatherJob}
                       rank={state.fatherRank}
@@ -2133,6 +2029,7 @@ function SimTab({
                     <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">OR</span>
                     <JobSourceIconButton
                       selected={state.statSource === "mother"}
+                      disabled={!canInheritParentJob(state.motherJob)}
                       onClick={() => setState((prev) => ({ ...prev, statSource: prev.statSource === "mother" ? "child" : "mother" }))}
                       jobName={state.motherJob}
                       rank={state.motherRank}
@@ -2143,6 +2040,9 @@ function SimTab({
                 </div>
               </CardHeader>
               <CardContent className="p-0">
+                {displayStats.every((stat) => stat.base === null) && (
+                  <p className="px-4 pb-3 text-sm text-muted-foreground">No Rank {result.childRank} stats are recorded for {sourceJobName}.</p>
+                )}
                 <div className="overflow-x-auto">
                   <div className="grid grid-cols-[80px_1fr_1fr_1fr_1fr] bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground border-b border-border min-w-[400px]">
                     <span>Stat</span><span className="text-right">Base Val</span><span className="text-right">Growth</span><span className="text-right">Max Lvl</span><span className="text-right">Max Val</span>
@@ -2150,8 +2050,8 @@ function SimTab({
                   {displayStats.map((s) => (
                     <div key={s.key} className="grid grid-cols-[80px_1fr_1fr_1fr_1fr] px-4 py-2 text-sm border-b border-border last:border-0 hover:bg-muted/20 transition-colors min-w-[400px]">
                       <span className="font-medium">{s.label}</span>
-                      <span className="text-right text-muted-foreground">{s.base}</span>
-                      <span className="text-right text-muted-foreground">{s.inc}</span>
+                      <span className="text-right text-muted-foreground">{s.base ?? "—"}</span>
+                      <span className="text-right text-muted-foreground">{s.inc ?? "—"}</span>
                       <span className="text-right font-medium">{s.maxLevel !== null ? s.maxLevel : <span className="text-muted-foreground/40">—</span>}</span>
                       <span className="text-right font-semibold text-primary">{s.maxValue !== null ? s.maxValue.toLocaleString() : <span className="text-muted-foreground/40">—</span>}</span>
                     </div>
@@ -2348,6 +2248,7 @@ function MarriageReference({ interactive }: { interactive: boolean }) {
     <ReferencePage title="Marriage compatibility" fullWidth actions={[
       { href: "/match-finder?tab=finder", label: "Match Finder", icon: "/website_icons/requested/child_mark.png", description: "Find matches for the residents in your town." },
       { href: "/match-finder?tab=simulator", label: "Marriage Simulator", icon: "/website_icons/requested/assign_button.png", description: "Try two parents and see their possible children." },
+      { href: "/marriage-diamond-cost", label: "Marriage Diamond Cost", icon: "/website_icons/valuable/diamond_guide.png", description: "Estimate the diamonds needed to buy parents and awaken them for a level 999 child." },
     ]}>
       {interactive ? (
         <>
@@ -2766,8 +2667,7 @@ function MarriageTools({ activeTab }: { activeTab: MarriageTool }) {
   const [result, setResult] = useState<OptimalResult | null>(null);
   const [isCalculating, setIsCalculating] = useState(false);
   const [isStale, setIsStale] = useState(false);
-  const [backupStatus, setBackupStatus] = useState<string | null>(null);
-  const [backupStatusType, setBackupStatusType] = useState<"ok" | "error">("ok");
+  const [marriageStatus, setMarriageStatus] = useState<string | null>(null);
 
   const markStale = useCallback(() => setIsStale(true), []);
 
@@ -2919,75 +2819,6 @@ function MarriageTools({ activeTab }: { activeTab: MarriageTool }) {
     setDesiredChildren([]);
   }, []);
 
-  const exportBackup = useCallback(() => {
-    const payload: PlannerBackup = {
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      rankSlots,
-      lockedPairs,
-      housedPairs,
-      desiredChildren,
-    };
-    const serialized = JSON.stringify(payload, null, 2);
-    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(serialized)
-        .then(() => {
-          setBackupStatusType("ok");
-          setBackupStatus("Export copied to clipboard.");
-        })
-        .catch(() => {
-          setBackupStatusType("error");
-          setBackupStatus("Export copy failed.");
-        });
-      return;
-    }
-    setBackupStatusType("error");
-    setBackupStatus("Clipboard copy is not available here.");
-  }, [desiredChildren, lockedPairs, rankSlots]);
-
-  const importBackupText = useCallback((backupText: string) => {
-    try {
-      const parsed: unknown = JSON.parse(backupText);
-      if (!isPlannerBackup(parsed)) {
-        setBackupStatusType("error");
-        setBackupStatus("That text is not a valid Match Finder backup.");
-        return;
-      }
-      setRankSlots(parsed.rankSlots);
-      setLockedPairs(parsed.lockedPairs);
-      setHousedPairs(parsed.housedPairs);
-      setDesiredChildren(parsed.desiredChildren);
-      setResult(null);
-      setIsStale(false);
-      setBackupStatusType("ok");
-      setBackupStatus(`Imported backup from ${new Date(parsed.exportedAt).toLocaleString()}.`);
-    } catch {
-      setBackupStatusType("error");
-      setBackupStatus("Could not import that backup.");
-    }
-  }, [setRankSlots]);
-
-  const importBackup = useCallback(() => {
-    if (typeof navigator === "undefined" || !navigator.clipboard?.readText) {
-      setBackupStatusType("error");
-      setBackupStatus("Clipboard paste is not available here.");
-      return;
-    }
-    navigator.clipboard.readText()
-      .then((text) => {
-        if (!text.trim()) {
-          setBackupStatusType("error");
-          setBackupStatus("Clipboard is empty.");
-          return;
-        }
-        importBackupText(text.trim());
-      })
-      .catch(() => {
-        setBackupStatusType("error");
-        setBackupStatus("Clipboard paste failed.");
-      });
-  }, [importBackupText]);
-
   const toggleHousedMatch = useCallback((matchId: string) => {
     setResult((prev) => {
       if (!prev) return prev;
@@ -3022,7 +2853,7 @@ function MarriageTools({ activeTab }: { activeTab: MarriageTool }) {
       return next;
     });
     if (!applied) {
-      setBackupStatus("Could not consume that pair from your current inputs. The counts may already have changed.");
+      setMarriageStatus("Could not consume that pair from your current inputs. The counts may already have changed.");
       return;
     }
 
@@ -3036,7 +2867,7 @@ function MarriageTools({ activeTab }: { activeTab: MarriageTool }) {
     });
 
     setIsStale(true);
-    setBackupStatus(`Marked ${match.maleJob} + ${match.femaleJob} as married and removed them from the inputs above.`);
+    setMarriageStatus(`Marked ${match.maleJob} + ${match.femaleJob} as married and removed them from the inputs above.`);
   }, [setRankSlots]);
 
   // ââ Calculate ââ
@@ -3150,34 +2981,8 @@ function MarriageTools({ activeTab }: { activeTab: MarriageTool }) {
           <strong className="text-foreground dark:text-red-200">Warning:</strong> marriage is forever in Kingdom Adventures. You cannot unmarry or divorce, so double-check pairs before committing in-game. Do not marry your Monarch until you completely understand the marriage mechanics, and it is strongly worth asking the community before committing to a Monarch marriage.
         </div>
 
-        <Card className="mb-4 border-amber-300/60 bg-amber-50/40 dark:border-amber-800 dark:bg-amber-950/10">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm">Temporary Export / Import Failsafe</CardTitle>
-            <CardDescription className="text-xs">
-              The site already remembers your Match Finder inputs. These buttons are just a backup so you do not have to redo everything while this part of the site is still work in progress.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm" onClick={exportBackup} className="gap-2">
-                  <Upload className="w-4 h-4" /> Export current inputs
-                </Button>
-                <Button variant="outline" size="sm" onClick={importBackup} className="gap-2">
-                  <Download className="w-4 h-4" /> Import from clipboard
-                </Button>
-              </div>
-              {backupStatus && (
-                <div className={`flex items-center gap-1.5 text-xs ${backupStatusType === "ok" ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`}>
-                  {backupStatusType === "ok" ? <Check className="h-3.5 w-3.5" /> : null}
-                  {backupStatus}
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
         {activeTab === "finder" && (<>
+        {marriageStatus && <p role="status" className="mb-4 text-sm text-muted-foreground">{marriageStatus}</p>}
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.75fr)_minmax(320px,0.85fr)] items-start">
           <div className="min-w-0 space-y-4">

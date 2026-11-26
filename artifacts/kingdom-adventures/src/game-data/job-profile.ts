@@ -2,8 +2,9 @@ import { JOB_RANGE_DATA } from "@/lib/generated-job-range-data";
 import { JOB_SKILL_DATA } from "@/lib/generated-job-skill-data";
 import { getJobsForBuilding, KNOWN_JOB_SHOPS, splitBuildingRankNote, type BuildingJobOwner } from "./job-buildings";
 import { getResolvedShieldAccess, getResolvedWeaponAccess, type WeaponValue } from "./job-equipment";
+import { canInheritParentJob } from "./job-marriage";
 import { getResolvedSkillAccess, type SkillAccessMap } from "./job-skills";
-import { normJob, pairKey, typeFromJobCategory, type JobBattleType } from "./job-normalization";
+import { getDisplayJobRanks, normJob, pairKey, typeFromJobCategory, type JobBattleType } from "./job-normalization";
 import { SURVEY_CAPABLE_JOB_BASE_NAMES } from "./job-surveys";
 
 export type JobStatEntry = { base: number; inc: number; levels?: Record<string, number>; maxLevel?: number };
@@ -181,8 +182,10 @@ export function getJobProfile(
   options: { selectedRank?: string } = {},
 ): JobProfile | null {
   const name = findJobName(shared, jobName) ?? jobName;
-  const job = shared.jobs?.[name];
-  if (!job) return null;
+  const storedJob = shared.jobs?.[name];
+  if (!storedJob) return null;
+  const ranks = getDisplayJobRanks(name, storedJob.ranks);
+  const job = ranks === storedJob.ranks ? storedJob : { ...storedJob, ranks };
 
   const shops = getResolvedJobShops(name, job.shops);
   const buildings = shops.map((entry) => {
@@ -254,7 +257,7 @@ export function getPossibleMarriageChildren(
   const includeParentInheritance = options.includeParentInheritance ?? true;
   const pair = getMarriagePair(shared, jobA, jobB);
   const explicitChildren = pair?.children ?? [];
-  const pool = includeParentInheritance ? [jobA, jobB, ...explicitChildren] : [...explicitChildren];
+  const pool = includeParentInheritance ? [...[jobA, jobB].filter(canInheritParentJob), ...explicitChildren] : [...explicitChildren];
 
   return Array.from(new Set(pool.map((name) => name.trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b));
 }

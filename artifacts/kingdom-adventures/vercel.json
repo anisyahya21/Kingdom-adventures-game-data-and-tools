@@ -337,6 +337,10 @@
       "destination": "/_search/map-rewards.html"
     },
     {
+      "source": "/marriage-diamond-cost",
+      "destination": "/_search/marriage-diamond-cost.html"
+    },
+    {
       "source": "/match-finder",
       "destination": "/_search/match-finder.html"
     },

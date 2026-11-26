@@ -1,11 +1,35 @@
-import { useState } from "react";
-import { Shield } from "lucide-react";
+import { type FormEvent, useRef, useState } from "react";
+import { Users } from "lucide-react";
+import { PageHeader } from "@/components/ka/page-header";
+import { ToolHelp } from "@/components/ka/tool-help";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { FACILITIES } from "@/game-data/facilities";
+import { getTownHallUpgradeCosts } from "@/game-data/town-hall-upgrade";
+import { caveForTerrain } from "@/lib/cave-lookup";
+import { getFacilityIcon, getItemIcon } from "@/lib/equipment-icons";
+import { useProfileValuables } from "@/lib/player-profile";
+import { cn } from "@/lib/utils";
+
+const townHall = FACILITIES.find((facility) => facility.id === 17);
+const townHallIcon = getFacilityIcon(townHall?.id);
+const upgradeIcon = "/icons/miscellaneous/skill-rate-up.png";
+// The material sprites have more transparent padding than the item sprites.
+const materialDisplay = {
+  grass: { name: "Grass", iconSize: 32 },
+  wood: { name: "Wood", iconSize: 32 },
+  food: { name: "Food", iconSize: 32 },
+  ore: { name: "Ore", iconSize: 36 },
+  mystic: { name: "Mystic Ore", iconSize: 34 },
+} as const;
 
 // ── Data (from KA GameData - Rank.csv) ────────────────────────────────────────
 // Columns used: rank, exp, rankupTimeSeconds, maxResidents,
 //   staminaPumpCapacity, staminaCapacity, maxDangeons, maxEnemies,
-//   maxDangeonsEnemies, warehouseCap (col17 = all 8 types share same value)
+//   maxDangeonsEnemies, maxWarehouseNums (the building limit is the same for each type)
 // "exp" = XP required to trigger the Town Hall upgrade to this rank
 // "rankupTimeSeconds" = upgrade time to reach this rank from the previous one
 // ─────────────────────────────────────────────────────────────────────────────
@@ -20,10 +44,10 @@ export interface RankEntry {
   maxDungeons:   number;
   maxEnemies:    number;
   maxDungeonCap: number;  // enemies per dungeon
-  warehouseCap:  number;
+  maxStorehousesPerType: number;
 }
 
-// Compact: [rank, exp, upgradeTimeSec, maxRes, pump, stamCap, dungeons, enemies, dungCap, warehouse]
+// Compact: [rank, exp, upgradeTimeSec, maxRes, pump, stamCap, dungeons, enemies, dungCap, storehousesPerType]
 const RAW: [number,number,number,number,number,number,number,number,number,number][] = [
   [  0,       0,      0,   3, 10, 50,  1,  3, 1,  4],
   [  1,       0,      5,   4, 10, 50,  1,  5, 1,  8],
@@ -138,7 +162,7 @@ export const RANKS: RankEntry[] = RAW.map(r => ({
   maxDungeons:   r[6],
   maxEnemies:    r[7],
   maxDungeonCap: r[8],
-  warehouseCap:  r[9],
+  maxStorehousesPerType: r[9],
 }));
 
 export function getTownRankStaminaPumpCapacity(rank: number): number {
@@ -166,120 +190,277 @@ function fmtTime(s: number): string {
   return rh > 0 ? `${d}d ${rh}h` : `${d}d`;
 }
 
-function fmtExp(n: number): string {
-  if (n === 0) return "—";
-  return n.toLocaleString();
+type RankMetric = Exclude<keyof RankEntry, "rank">;
+
+interface RankColumn {
+  label: string;
+  icon?: string;
+  metrics: { field: RankMetric; suffix?: string }[];
 }
 
-// Cells that changed vs previous row get a subtle highlight
-function changed(cur: RankEntry, prev: RankEntry | undefined, key: keyof RankEntry): boolean {
-  if (!prev) return false;
-  return cur[key] !== prev[key];
+const columns: RankColumn[] = [
+  {
+    label: "Upgrade",
+    icon: upgradeIcon,
+    metrics: [{ field: "exp", suffix: "XP" }, { field: "upgradeTime" }],
+  },
+  { label: "Residents", metrics: [{ field: "maxResidents" }] },
+  {
+    label: "Energy",
+    icon: "/website_icons/items/item_006.png",
+    metrics: [{ field: "staminaPump", suffix: "Full pump" }, { field: "staminaCap", suffix: "Energy bar max" }],
+  },
+  {
+    label: "Max caves",
+    icon: caveForTerrain(1)?.icon,
+    metrics: [{ field: "maxDungeons" }],
+  },
+  { label: "Map monster limit", metrics: [{ field: "maxEnemies" }] },
+  { label: "Max monsters per cave", metrics: [{ field: "maxDungeonCap" }] },
+  {
+    label: "Storehouses per type",
+    icon: "/website_icons/facilities_assembled/facility_035.png",
+    metrics: [{ field: "maxStorehousesPerType" }],
+  },
+];
+
+function RankColumnLabel({ column }: { column: RankColumn }) {
+  return (
+    <>
+      {column.icon && <img src={column.icon} alt="" width={24} height={24} className="size-6 shrink-0 object-contain [image-rendering:pixelated]" loading="lazy" />}
+      {column.label === "Residents" && <Users aria-hidden="true" className="size-5 shrink-0" />}
+      <span>{column.label}</span>
+    </>
+  );
 }
 
-// ── Page ──────────────────────────────────────────────────────────────────────
+function RankValues({ entry, column, compact }: { entry: RankEntry; column: RankColumn; compact: boolean }) {
+  const previous = RANKS[entry.rank - 1];
+
+  return column.metrics.map(({ field, suffix }) => {
+    const value = entry[field];
+    const increased = previous && field !== "exp" && field !== "upgradeTime" && value > previous[field];
+
+    return (
+      <div key={field} className="tabular-nums">
+        <span className={cn("font-semibold", increased && "text-amber-800 dark:text-amber-300")}>
+          {field === "upgradeTime" ? fmtTime(value) : value.toLocaleString()}
+        </span>
+        {suffix && <span className={cn("ml-1 text-muted-foreground", compact ? "text-[11px]" : "text-xs")}>{suffix}</span>}
+        {increased && <span className="sr-only"> (increased)</span>}
+      </div>
+    );
+  });
+}
+
+const phoneRangeSize = 5;
+const phoneRanges = Array.from({ length: 100 / phoneRangeSize }, (_, index) => ({
+  start: index * phoneRangeSize,
+  end: index === 100 / phoneRangeSize - 1 ? 100 : (index + 1) * phoneRangeSize - 1,
+}));
+const phoneTownColumns = columns.slice(0, 3);
+const phoneLimitColumns = columns.slice(3);
+
+function RankReferenceTable({ label, entries, metrics, currentRank, compact = false }: {
+  label: string;
+  entries: RankEntry[];
+  metrics: RankColumn[];
+  currentRank: RankEntry | undefined;
+  compact?: boolean;
+}) {
+  const headerClass = compact ? "h-auto px-1.5 py-2 align-top text-[11px] leading-tight" : "px-2 py-2 align-top text-xs";
+  return (
+    <table aria-label={label} className={cn("w-full table-fixed", compact ? "text-xs" : "text-sm")}>
+      <TableHeader className="bg-muted/40">
+        <TableRow>
+          <TableHead scope="col" className={cn(headerClass, compact ? "w-[13%]" : "w-[7%]")}>Rank</TableHead>
+          {metrics.map((column) => (
+            <TableHead key={column.label} scope="col" className={cn(
+              headerClass,
+              column.label === "Energy" && (compact ? "w-[37%]" : "w-[18%]"),
+              compact && column.label === "Max caves" && "w-[15%]",
+              compact && column.label === "Storehouses per type" && "w-[28%]",
+            )}>
+              {compact ? column.label : <span className="flex flex-col items-start gap-1"><RankColumnLabel column={column} /></span>}
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {entries.map((entry) => (
+          <TableRow
+            key={entry.rank}
+            data-rank={entry.rank}
+            tabIndex={-1}
+            aria-current={entry === currentRank || undefined}
+            className={cn("focus-visible:outline focus-visible:outline-ring", entry === currentRank && "bg-primary/10 hover:bg-primary/10")}
+          >
+            <th scope="row" className={cn("text-left align-top font-semibold tabular-nums", compact ? "px-1.5 py-2" : "p-2")}>{entry.rank}</th>
+            {metrics.map((column) => (
+              <TableCell key={column.label} className={cn("align-top", compact && "px-1.5")}>
+                <RankValues entry={entry} column={column} compact={compact} />
+              </TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </table>
+  );
+}
+
+function UpgradeCostEntries({ entries, className }: { entries: { name: string; qty: number; iconSize?: number }[]; className?: string }) {
+  return (
+    <ul className={cn("grid grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))] gap-x-2 gap-y-1.5", className)}>
+      {entries.filter(({ qty }) => qty > 0).map(({ name, qty, iconSize = 24 }) => {
+        const icon = getItemIcon(name);
+        return (
+          <li key={name} className="flex min-w-0 items-center gap-1.5">
+            {icon && (
+              <span className="flex h-7 w-[26px] shrink-0 items-center justify-center">
+                <img src={icon} width={iconSize} height={iconSize} alt="" className="max-w-none shrink-0 object-contain" />
+              </span>
+            )}
+            <span className="flex min-w-0 flex-col leading-tight">
+              <strong className="text-sm tabular-nums">{qty.toLocaleString()}</strong>
+              <span className="text-[11px] text-muted-foreground">{name}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 export default function TownRankPage() {
-  const [myRank, setMyRank] = useState<string>("");
-  const highlighted = parseInt(myRank, 10);
+  const [myRank, setMyRank] = useState("");
+  const [phoneRangeIndex, setPhoneRangeIndex] = useState(0);
+  const [valuables] = useProfileValuables();
+  const referenceRef = useRef<HTMLElement>(null);
+  const desktopTableRef = useRef<HTMLDivElement>(null);
+  const rankNumber = Number(myRank);
+  const currentRank = myRank !== "" && Number.isInteger(rankNumber) ? RANKS[rankNumber] : undefined;
+  const upgradeFrom = myRank === "" ? RANKS[0] : currentRank;
+  const nextRank = upgradeFrom ? RANKS[upgradeFrom.rank + 1] : undefined;
+  const resourceDiscount = Math.min(6, valuables.craftsman ?? 0) * 0.05;
+  const costs = townHall && upgradeFrom && nextRank ? getTownHallUpgradeCosts(townHall, upgradeFrom.rank, resourceDiscount) : undefined;
+  const phoneRange = phoneRanges[phoneRangeIndex];
+  const phoneEntries = RANKS.slice(phoneRange.start, phoneRange.end + 1);
+
+  function jumpToRank(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!currentRank) return;
+
+    setPhoneRangeIndex(Math.min(phoneRanges.length - 1, Math.floor(currentRank.rank / phoneRangeSize)));
+    const row = desktopTableRef.current?.querySelector<HTMLElement>(`[data-rank="${currentRank.rank}"]`);
+    const visibleRow = row && row.getClientRects().length > 0 ? row : null;
+    const target = visibleRow ?? referenceRef.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: visibleRow ? "center" : "start" });
+  }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-6 space-y-5">
+    <div className="mx-auto w-full max-w-6xl min-w-0 space-y-4 px-4 py-6">
+      <PageHeader
+        artworkKey="miscellaneous-town-rank"
+        title="Town Rank Progression"
+        className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 space-y-0 rounded-xl border border-primary/15 bg-primary/10 p-4 sm:p-5 [&>div:first-child]:contents [&>div:first-child>div]:contents [&>div:first-child>div>span]:row-span-2 [&>div:first-child>div>span]:self-center [&>div:last-child]:col-start-2 [&_h1]:col-start-2 [&_h1]:self-end sm:[&_h1]:text-2xl [&_img]:size-12 sm:[&_img]:size-16"
+      >
+        <p>Look up upgrade requirements and town capacity by rank.</p>
+      </PageHeader>
 
-      <div className="space-y-1">
-        <div className="flex items-center gap-2">
-          <Shield className="w-5 h-5 text-muted-foreground" />
-          <h1 className="text-xl font-bold tracking-tight">Town Rank Progression</h1>
+      <Card className="grid min-w-0 items-center gap-3 p-3 shadow-none md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-4 md:p-4">
+        <div className={cn("grid min-w-0 items-center gap-3", townHallIcon && "grid-cols-[auto_minmax(0,1fr)]")}>
+          {townHallIcon && <img src={townHallIcon} alt="" width={124} height={146} className="h-auto w-[72px] object-contain sm:w-28 lg:w-[124px]" />}
+          <div className="min-w-0 space-y-2">
+            <h2 className="text-lg font-semibold">Town Hall</h2>
+            <form onSubmit={jumpToRank} className="space-y-1">
+              <Label htmlFor="town-rank-current" className="text-xs text-muted-foreground">My current rank</Label>
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  id="town-rank-current"
+                  type="number"
+                  inputMode="numeric"
+                  min={0}
+                  max={RANKS.length - 1}
+                  step={1}
+                  value={myRank}
+                  onChange={(event) => setMyRank(event.currentTarget.value)}
+                  placeholder="0–100"
+                  className="h-9 w-[4.5rem] tabular-nums"
+                />
+                <Button type="submit" variant="outline" size="sm" disabled={!currentRank}>Go to rank</Button>
+              </div>
+            </form>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm tabular-nums" aria-live="polite">
+              {nextRank && upgradeFrom ? (
+                <>
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
+                    <img src={upgradeIcon} alt="" width={14} height={22} className="h-[18px] w-[14px] object-contain" />
+                    Rank {upgradeFrom.rank} → {nextRank.rank}
+                  </span>
+                  <span className="text-muted-foreground">{nextRank.exp.toLocaleString()} XP · {fmtTime(nextRank.upgradeTime)}</span>
+                </>
+              ) : !currentRank ? <span className="text-muted-foreground">Enter a rank from 0 to 100.</span> : null}
+            </div>
+          </div>
         </div>
-        <p className="text-sm text-muted-foreground max-w-2xl">
-          Upgrading your Town Hall increases your town rank (0–100), unlocking higher resident caps,
-          more stamina, additional dungeon slots, and larger warehouse limits.
-        </p>
-      </div>
+        <section aria-labelledby="town-hall-upgrade-cost" className="min-w-0 space-y-2 border-t pt-3 md:border-l md:border-t-0 md:pl-4 md:pt-0">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="town-hall-upgrade-cost" className="text-sm font-semibold">Upgrade cost</h3>
+            {costs && <UpgradeCostEntries entries={[costs.copperCoin]} className="shrink-0 grid-cols-1" />}
+          </div>
+          {costs ? (
+            <>
+              <div className="space-y-1">
+                <h4 className="text-xs font-medium text-muted-foreground">Materials</h4>
+                <UpgradeCostEntries entries={(Object.keys(materialDisplay) as (keyof typeof materialDisplay)[]).map((material) => ({ ...materialDisplay[material], qty: costs.materials[material] }))} />
+              </div>
+              <div className="space-y-1 border-t pt-1.5">
+                <h4 className="text-xs font-medium text-muted-foreground">Items</h4>
+                <UpgradeCostEntries entries={costs.items} />
+              </div>
+            </>
+          ) : <p className="text-sm text-muted-foreground">{currentRank ? "Maximum rank reached." : "Choose a rank to see its upgrade cost."}</p>}
+        </section>
+      </Card>
 
-      <div className="flex items-center gap-3">
-        <label className="text-sm text-muted-foreground whitespace-nowrap">My current rank:</label>
-        <Input
-          type="number"
-          min={0}
-          max={100}
-          value={myRank}
-          onChange={e => setMyRank(e.target.value)}
-          placeholder="0–100"
-          className="h-8 w-24 text-sm"
-        />
-        {myRank !== "" && !isNaN(highlighted) && highlighted >= 0 && highlighted <= 100 && (
-          <span className="text-xs text-muted-foreground">
-            Next upgrade: <span className="font-medium text-foreground">{highlighted < 100 ? fmtTime(RANKS[highlighted + 1]?.upgradeTime ?? 0) : "—"}</span>
-            {highlighted < 100 && RANKS[highlighted + 1]?.exp > 0 && (
-              <> · <span className="font-medium text-foreground">{fmtExp(RANKS[highlighted + 1].exp)} XP</span></>
-            )}
-          </span>
-        )}
-      </div>
+      <ToolHelp title="How to read the limits">
+        <p><strong>Full pump</strong> is how much energy the Town Hall pump holds for collection. <strong>Energy bar max</strong> is the regular limit on energy available to spend.</p>
+        <p><strong>Max caves</strong> is how many regular caves can be on the map. <strong>Max monsters per cave</strong> is how many monsters can be active from one cave at a time. The <strong>map monster limit</strong> is the map-wide spawn threshold for regular monsters, including those spawned by caves.</p>
+        <p><strong>Storehouses per type</strong> is the maximum number of storehouses of each type the town can place. Rank 10 allows 16 of each type. The Town Hall’s base storage starts at 25 units each for grass, wood, food, ore and mystic ore.</p>
+      </ToolHelp>
 
-      {/* Legend */}
-      <div className="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-muted-foreground">
-        <span><span className="inline-block w-2 h-2 rounded-sm bg-amber-400/60 mr-1 align-middle" />Value changed at this rank</span>
-        {myRank !== "" && !isNaN(highlighted) && (
-          <span><span className="inline-block w-2 h-2 rounded-sm bg-sky-500/30 mr-1 align-middle" />Your current rank</span>
-        )}
-      </div>
+      <section ref={referenceRef} aria-labelledby="town-rank-reference" tabIndex={-1} className="@container min-w-0 scroll-mt-20 focus-visible:outline focus-visible:outline-ring">
+        <header className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="town-rank-reference" className="text-base font-semibold">Rank reference</h2>
+          <p className="text-xs text-muted-foreground">Highlighted values increase at that rank</p>
+        </header>
 
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="w-full text-xs border-collapse">
-          <thead>
-            <tr className="bg-muted/60 text-muted-foreground text-[11px] uppercase tracking-wide">
-              <th className="sticky left-0 bg-muted/60 px-3 py-2 text-left font-semibold w-12">Rank</th>
-              <th className="px-3 py-2 text-right font-semibold whitespace-nowrap">XP req.</th>
-              <th className="px-3 py-2 text-right font-semibold whitespace-nowrap">Upgrade time</th>
-              <th className="px-3 py-2 text-right font-semibold whitespace-nowrap">Residents</th>
-              <th className="px-3 py-2 text-right font-semibold whitespace-nowrap">Stamina pump capacity</th>
-              <th className="px-3 py-2 text-right font-semibold whitespace-nowrap">Stamina cap</th>
-              <th className="px-3 py-2 text-right font-semibold whitespace-nowrap">Dungeons</th>
-              <th className="px-3 py-2 text-right font-semibold whitespace-nowrap">Map enemies</th>
-              <th className="px-3 py-2 text-right font-semibold whitespace-nowrap">Dungeon cap</th>
-              <th className="px-3 py-2 text-right font-semibold whitespace-nowrap">Warehouse</th>
-            </tr>
-          </thead>
-          <tbody>
-            {RANKS.map((r, i) => {
-              const prev = i > 0 ? RANKS[i - 1] : undefined;
-              const isMe = !isNaN(highlighted) && r.rank === highlighted;
-              const rowBase = isMe
-                ? "bg-sky-500/10 dark:bg-sky-500/15"
-                : i % 2 === 0 ? "bg-background" : "bg-muted/20";
+        <div ref={desktopTableRef} className="hidden rounded-lg border bg-card @min-[691px]:block">
+          <RankReferenceTable label="Rank reference" entries={RANKS} metrics={columns} currentRank={currentRank} />
+        </div>
 
-              function Cell({ val, field, right = true }: { val: string | number; field: keyof RankEntry; right?: boolean }) {
-                const ch = changed(r, prev, field);
-                return (
-                  <td className={`px-3 py-1.5 tabular-nums ${right ? "text-right" : "text-left"} ${ch ? "font-semibold text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`}>
-                    {val}
-                  </td>
-                );
-              }
-
-              return (
-                <tr key={r.rank} className={`${rowBase} border-t border-border/40 hover:bg-muted/40 transition-colors`}>
-                  <td className={`sticky left-0 px-3 py-1.5 font-bold text-foreground ${isMe ? "bg-sky-500/10 dark:bg-sky-500/15" : i % 2 === 0 ? "bg-background" : "bg-muted/20"}`}>
-                    {r.rank}
-                  </td>
-                  <Cell val={fmtExp(r.exp)}           field="exp" />
-                  <Cell val={fmtTime(r.upgradeTime)}  field="upgradeTime" />
-                  <Cell val={r.maxResidents}           field="maxResidents" />
-                  <Cell val={r.staminaPump}            field="staminaPump" />
-                  <Cell val={r.staminaCap}             field="staminaCap" />
-                  <Cell val={r.maxDungeons}            field="maxDungeons" />
-                  <Cell val={r.maxEnemies}             field="maxEnemies" />
-                  <Cell val={r.maxDungeonCap}          field="maxDungeonCap" />
-                  <Cell val={r.warehouseCap}           field="warehouseCap" />
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
+        <div className="grid gap-3 @min-[691px]:hidden">
+          <div className="flex items-center gap-2">
+            <Label htmlFor="town-rank-range" className="text-xs">Ranks</Label>
+            <select id="town-rank-range" value={phoneRangeIndex} onChange={(event) => setPhoneRangeIndex(Number(event.currentTarget.value))} className="h-9 rounded-md border border-input bg-background px-2 text-sm">
+              {phoneRanges.map(({ start, end }, index) => <option key={start} value={index}>{start}–{end}</option>)}
+            </select>
+          </div>
+          <section aria-label="Upgrade and town capacity" className="space-y-1">
+            <h3 className="text-xs font-medium text-muted-foreground">Upgrade and town capacity</h3>
+            <div className="rounded-lg border bg-card">
+              <RankReferenceTable label="Upgrade and town capacity" entries={phoneEntries} metrics={phoneTownColumns} currentRank={currentRank} compact />
+            </div>
+          </section>
+          <section aria-label="Map and storehouse limits" className="space-y-1">
+            <h3 className="text-xs font-medium text-muted-foreground">Map and storehouse limits</h3>
+            <div className="rounded-lg border bg-card">
+              <RankReferenceTable label="Map and storehouse limits" entries={phoneEntries} metrics={phoneLimitColumns} currentRank={currentRank} compact />
+            </div>
+          </section>
+        </div>
+      </section>
     </div>
   );
 }

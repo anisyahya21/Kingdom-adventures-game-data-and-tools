@@ -107,7 +107,12 @@ type ItemFacilityRow = {
   sources: string[];
   facilities: string[];
 };
-type ItemReferenceSortKey = "name" | "exp";
+type ItemReferenceView = "sources" | "facilities" | "feed";
+type FacilityOutput = {
+  name: string;
+  icon?: string;
+};
+type ItemReferenceSort = "name-asc" | "name-desc" | "xp-desc" | "xp-asc";
 type AllyJobRank = "F" | "E" | "D" | "C" | "B" | "A" | "S";
 type RankedJobNeedExpProfile = JobNeedExpProfile & {
   baseName: string;
@@ -269,13 +274,9 @@ const COOKED_ITEM_FLAG = 1024;
 const AWAKENING_LEVEL_BONUS = 30;
 const MAX_AWAKENING = 99;
 const ORCHARD_FRUIT_TREE_CRAFT_GROUP = 70;
-const KNOWN_ITEM_SHOP_FLAGS: Array<{ mask: number; label: string }> = [
-  { mask: CRAFTABLE_ITEM_FLAG, label: "CRAFTABLE_ITEM_FLAG (128)" },
-  { mask: COOKED_ITEM_FLAG, label: "COOKED_ITEM_FLAG (1024)" },
-];
+const TOWN_RESOURCE_ITEM_CATEGORY = 3;
 const ALLY_PLANNER_STORAGE_KEY = "ka.shops.ally-feed-planner.v1";
 const FALLBACK_ITEM_CRAFT_FACILITIES = ["Item Workbench"];
-const FALLBACK_COOKED_CRAFT_FACILITIES = ["Cooking Station"];
 const FACILITY_SOURCE_ICON_ALIAS: Record<string, string> = {
   "Simple Stove": "Stove",
 };
@@ -385,7 +386,6 @@ function resolveItemReferenceFacilityIcon(facilityName: string, facilityId: numb
   );
 }
 
-const ITEMS_REFERENCE_SHOPS = SHOP_RECORDS.filter((shop) => shop.slug === "items-reference");
 const PRIMARY_SHOPS = SHOP_RECORDS.filter((shop) => shop.category === "shop" && shop.slug !== "items-reference");
 const COPPER_SHOPS = PRIMARY_SHOPS.filter((shop) => shop.currency !== "silver");
 const SILVER_SHOPS = PRIMARY_SHOPS.filter((shop) => shop.currency === "silver");
@@ -436,8 +436,10 @@ function parseFacilityCraftGroupMap(rawCsv: string): Map<number, string[]> {
   const map = new Map<number, Set<string>>();
   for (const row of rows.slice(headerRowIndex + 1)) {
     const name = String(row[nameIndex] ?? "").trim();
-    const craftGroup = Number(row[craftGroupIndex] ?? "");
-    if (!name || name === "#N/A" || !Number.isFinite(craftGroup) || craftGroup < 0) continue;
+    const craftGroupValue = row[craftGroupIndex]?.trim();
+    if (!name || name === "#N/A" || !craftGroupValue) continue;
+    const craftGroup = Number(craftGroupValue);
+    if (!Number.isInteger(craftGroup) || craftGroup < 0) continue;
     const bucket = map.get(craftGroup) ?? new Set<string>();
     bucket.add(name);
     map.set(craftGroup, bucket);
@@ -892,7 +894,7 @@ function ShopHeader({ selectedShop }: {
       <p>
         {selectedShop
           ? selectedShop.description
-          : "Browse shops, item requirements, and ally feed planning data in one place."}
+          : "Browse shop catalogs, item requirements, and prices."}
       </p>
     </PageHeader>
   );
@@ -921,25 +923,6 @@ function ShopTabs({ currentSlug }: { currentSlug?: ShopSlug }) {
         <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-2">
           <span className="text-[11px] font-medium text-muted-foreground mr-1">Other Facilities</span>
           {SECONDARY_FACILITIES.map((shop) => (
-            <Link key={shop.slug} href={`/shops/${shop.slug}`}>
-              <button
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                  currentSlug === shop.slug
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border bg-background text-muted-foreground hover:text-foreground hover:border-primary/40"
-                }`}
-              >
-                {SHOP_ICONS[shop.slug]}
-                {shop.shortTitle}
-              </button>
-            </Link>
-          ))}
-        </div>
-      )}
-      {ITEMS_REFERENCE_SHOPS.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-2">
-          <span className="text-[11px] font-medium text-muted-foreground mr-1">References</span>
-          {ITEMS_REFERENCE_SHOPS.map((shop) => (
             <Link key={shop.slug} href={`/shops/${shop.slug}`}>
               <button
                 className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
@@ -1191,21 +1174,6 @@ function matchesQuery(name: string, query: string): boolean {
   if (parts.length === 0) return true;
   const normalizedName = name.toLowerCase();
   return parts.every((part) => normalizedName.includes(part));
-}
-
-function getKnownItemFlagNames(shopFlag: number): string[] {
-  return KNOWN_ITEM_SHOP_FLAGS.filter((flag) => (shopFlag & flag.mask) !== 0).map((flag) => flag.label);
-}
-
-function getUnknownItemFlagBits(shopFlag: number): number[] {
-  const knownMask = KNOWN_ITEM_SHOP_FLAGS.reduce((mask, flag) => mask | flag.mask, 0);
-  const unknownMask = (shopFlag & ~knownMask) >>> 0;
-  const bits: number[] = [];
-  for (let bit = 0; bit < 31; bit += 1) {
-    const value = 1 << bit;
-    if ((unknownMask & value) !== 0) bits.push(value);
-  }
-  return bits;
 }
 
 function EquipmentTable({ rows, showWeaponType = false }: { rows: EquipmentRow[]; showWeaponType?: boolean }) {
@@ -1461,31 +1429,21 @@ export default function ShopsPage() {
   const [plannerCurrentStatInputs, setPlannerCurrentStatInputs] = useState<Partial<Record<JobParameterKey, string>>>({});
   const [studioFilter, setStudioFilter] = useState<Set<number>>(new Set());
   const [intFilter, setIntFilter] = useState<Set<number>>(new Set());
-  const [showItemReferenceDebug, setShowItemReferenceDebug] = useState(false);
-  const [showHiddenNoExpItems, setShowHiddenNoExpItems] = useState(false);
-  const [feedXpFilterEnabled, setFeedXpFilterEnabled] = useState(false);
+  const [itemReferenceView, setItemReferenceView] = useState<ItemReferenceView>("sources");
+  const [feedingSearch, setFeedingSearch] = useState("");
   const [feedXpStatFilter, setFeedXpStatFilter] = useState<Set<JobParameterKey>>(new Set());
   const [feedXpStatExcludeFilter, setFeedXpStatExcludeFilter] = useState<Set<JobParameterKey>>(new Set());
-  const [itemReferenceSortKey, setItemReferenceSortKey] = useState<ItemReferenceSortKey>("name");
-  const [itemReferenceSortDir, setItemReferenceSortDir] = useState<"asc" | "desc">("asc");
+  const [sourceSort, setSourceSort] = useState<ItemReferenceSort>("name-asc");
+  const [feedingSort, setFeedingSort] = useState<ItemReferenceSort>("name-asc");
   const [openFilterMenu, setOpenFilterMenu] = useState<string | null>(null);
-  const [openReferenceFilterMenu, setOpenReferenceFilterMenu] = useState<"shop-source" | "facility-source" | null>(null);
   const [plannerStateHydrated, setPlannerStateHydrated] = useState(false);
   const filterMenuRef = useRef<HTMLDivElement>(null);
-  const referenceFilterMenuRef = useRef<HTMLDivElement>(null);
-  const plannerSectionRef = useRef<HTMLDivElement>(null);
+  const plannerSectionRef = useRef<HTMLDetailsElement>(null);
   const feedItemDropdownRef = useRef<HTMLDivElement>(null);
   const jobDropdownRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (filterMenuRef.current && !filterMenuRef.current.contains(e.target as Node)) setOpenFilterMenu(null);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (referenceFilterMenuRef.current && !referenceFilterMenuRef.current.contains(e.target as Node)) setOpenReferenceFilterMenu(null);
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -1546,7 +1504,7 @@ export default function ShopsPage() {
   useEffect(() => {
     const currentSearch = new URLSearchParams(window.location.search);
     const q = currentSearch.get("search") ?? "";
-    if (selectedShop?.slug === "item-shop" || selectedShop?.slug === "restaurant" || selectedShop?.slug === "orchard") setItemSearch(q);
+    if (selectedShop?.slug === "items-reference" || selectedShop?.slug === "item-shop" || selectedShop?.slug === "restaurant" || selectedShop?.slug === "orchard") setItemSearch(q);
     else if (selectedShop?.slug === "furniture-shop") setFurnitureSearch(q);
     else setSearch(q);
     setItemSourceFilter(new Set());
@@ -1628,12 +1586,14 @@ export default function ShopsPage() {
     const levels = Array.from(expByLevel.keys());
     return levels.length > 0 ? Math.max(...levels) : 1;
   }, [expByLevel]);
-  const allReferenceItemRows = useMemo(() => {
+  const feedableReferenceItems = useMemo(() => {
     const byName = new Map<string, ItemRow>();
     for (const row of itemRows) {
       if (!byName.has(row.name)) byName.set(row.name, row);
     }
-    return Array.from(byName.values()).sort((a, b) => a.name.localeCompare(b.name));
+    return Array.from(byName.values())
+      .filter(hasFeedExp)
+      .sort((a, b) => a.name.localeCompare(b.name));
   }, [itemRows]);
   const itemSourcesByName = useMemo(() => {
     const byName = new Map<string, Set<string>>();
@@ -1642,7 +1602,7 @@ export default function ShopsPage() {
       const isCooked = (row.shopFlag & COOKED_ITEM_FLAG) !== 0;
       const isCraftable = (row.shopFlag & CRAFTABLE_ITEM_FLAG) !== 0;
       const isOrchard = row.craftGroup === ORCHARD_FRUIT_TREE_CRAFT_GROUP;
-      const hasMappedFacility = row.craftGroup >= 0;
+      const hasMappedFacility = facilityByCraftGroup.has(row.craftGroup);
 
       if (isCraftable && !isCooked) {
         bucket.add("Item Shop");
@@ -1680,9 +1640,9 @@ export default function ShopsPage() {
       );
     }
     return output;
-  }, [itemRows]);
+  }, [itemRows, facilityByCraftGroup]);
   const itemFacilityRows = useMemo<ItemFacilityRow[]>(() => {
-    return allReferenceItemRows.map((item) => {
+    return feedableReferenceItems.map((item) => {
       const mapped = facilityByCraftGroup.get(item.craftGroup) ?? [];
       const sources = itemSourcesByName.get(item.name) ?? [];
       const needsCraftFallback = item.craftGroup < 0 && sources.includes("Item Shop");
@@ -1690,12 +1650,7 @@ export default function ShopsPage() {
       const facilities = mapped.length > 0 ? mapped : fallback;
       return { item, sources, facilities };
     });
-  }, [allReferenceItemRows, facilityByCraftGroup, itemSourcesByName]);
-  const itemFacilityByName = useMemo(() => {
-    const map = new Map<string, ItemFacilityRow>();
-    for (const row of itemFacilityRows) map.set(row.item.name, row);
-    return map;
-  }, [itemFacilityRows]);
+  }, [feedableReferenceItems, facilityByCraftGroup, itemSourcesByName]);
   const facilityIdByName = useMemo(() => {
     const map = new Map<string, number>();
     for (const facility of FACILITIES) {
@@ -1703,6 +1658,29 @@ export default function ShopsPage() {
     }
     return map;
   }, []);
+  const facilityOutputs = useMemo(() => {
+    const byFacility = new Map<string, Map<string, FacilityOutput>>();
+    function addOutput(facility: string, output: FacilityOutput) {
+      const outputs = byFacility.get(facility) ?? new Map<string, FacilityOutput>();
+      outputs.set(output.name, output);
+      byFacility.set(facility, outputs);
+    }
+
+    for (const item of itemRows) {
+      if (item.category === TOWN_RESOURCE_ITEM_CATEGORY) continue;
+      for (const facility of facilityByCraftGroup.get(item.craftGroup) ?? []) {
+        addOutput(facility, { name: item.name, icon: getItemIcon(item.name) });
+      }
+    }
+    return [...byFacility.entries()]
+      .filter(([name]) => !/\b(?:workbench|workshop)\b/i.test(name))
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, outputs]) => ({
+        name,
+        icon: resolveItemReferenceFacilityIcon(name, facilityIdByName.get(name.toLowerCase())),
+        outputs: [...outputs.values()].sort((a, b) => a.name.localeCompare(b.name)),
+      }));
+  }, [facilityByCraftGroup, facilityIdByName, itemRows]);
   const itemSourceFilterOptions = useMemo(() => {
     const set = new Set<string>();
     for (const row of itemFacilityRows) {
@@ -1749,7 +1727,6 @@ export default function ShopsPage() {
     });
   };
   const toggleFeedXpStatFilter = (stat: JobParameterKey) => {
-    setFeedXpFilterEnabled(true);
     setFeedXpStatFilter((prev) => {
       const next = new Set(prev);
       if (next.has(stat)) {
@@ -1761,7 +1738,6 @@ export default function ShopsPage() {
     });
   };
   const toggleFeedXpStatExcludeFilter = (stat: JobParameterKey) => {
-    setFeedXpFilterEnabled(true);
     setFeedXpStatExcludeFilter((prev) => {
       const next = new Set(prev);
       if (next.has(stat)) {
@@ -1772,52 +1748,36 @@ export default function ShopsPage() {
       return next;
     });
   };
-  const setItemReferenceSort = (key: ItemReferenceSortKey) => {
-    setItemReferenceSortKey((currentKey) => {
-      if (currentKey === key) {
-        setItemReferenceSortDir((currentDir) => (currentDir === "asc" ? "desc" : "asc"));
-        return currentKey;
-      }
-      setItemReferenceSortDir(key === "exp" ? "desc" : "asc");
-      return key;
-    });
-  };
+  const isFeedingView = itemReferenceView === "feed";
+  const isFacilityView = itemReferenceView === "facilities";
   const filteredItemFacilityRows = useMemo(() => {
     const activeStats = Array.from(feedXpStatFilter);
     const excludedStats = Array.from(feedXpStatExcludeFilter);
-    const feedXpFilteringActive = feedXpFilterEnabled || activeStats.length > 0;
+    const query = isFeedingView ? feedingSearch : itemSearch;
+    const sort = isFeedingView ? feedingSort : sourceSort;
     const rows = itemFacilityRows.filter((row) => {
-      if (!matchesQuery(row.item.name, itemSearch)) return false;
-      if (!showHiddenNoExpItems && !hasFeedExp(row.item)) return false;
-      if (feedXpFilteringActive && !hasFeedExp(row.item)) return false;
+      if (!matchesQuery(row.item.name, query)) return false;
       const itemStats = BONUS_TYPE_PARAMETER_KEYS[row.item.bonusType] ?? [];
-      if (activeStats.length > 0) {
-        if (!activeStats.some((stat) => itemStats.includes(stat))) return false;
-      }
-      if (excludedStats.length > 0 && excludedStats.some((stat) => itemStats.includes(stat))) return false;
+      if (activeStats.length > 0 && !activeStats.some((stat) => itemStats.includes(stat))) return false;
+      if (excludedStats.some((stat) => itemStats.includes(stat))) return false;
+      if (isFeedingView) return true;
       if (itemSourceFilter.size > 0 && !row.sources.some((source) => itemSourceFilter.has(source))) return false;
       if (facilitySourceFilter.size === 0) return true;
       if (facilitySourceFilter.has(NO_FACILITY_SOURCE_FILTER) && row.facilities.length === 0) return true;
       return row.facilities.some((facility) => facilitySourceFilter.has(facility));
     });
     return rows.sort((a, b) => {
-      const direction = itemReferenceSortDir === "asc" ? 1 : -1;
-      if (itemReferenceSortKey === "exp") {
+      if (sort === "xp-desc" || sort === "xp-asc") {
         const diff = getAllyExpGained(a.item) - getAllyExpGained(b.item);
-        if (diff !== 0) return diff * direction;
+        if (diff !== 0) return sort === "xp-asc" ? diff : -diff;
       }
-      return a.item.name.localeCompare(b.item.name) * direction;
+      return a.item.name.localeCompare(b.item.name) * (sort === "name-desc" ? -1 : 1);
     });
-  }, [facilitySourceFilter, feedXpFilterEnabled, feedXpStatExcludeFilter, feedXpStatFilter, itemFacilityRows, itemReferenceSortDir, itemReferenceSortKey, itemSearch, itemSourceFilter, showHiddenNoExpItems]);
-  const hiddenNoExpItemCount = useMemo(
-    () => itemFacilityRows.filter((row) => !hasFeedExp(row.item)).length,
-    [itemFacilityRows]
-  );
+  }, [facilitySourceFilter, feedXpStatExcludeFilter, feedXpStatFilter, feedingSearch, feedingSort, isFeedingView, itemFacilityRows, itemSearch, itemSourceFilter, sourceSort]);
   const feedCandidateItems = useMemo(
-    () => allReferenceItemRows
-      .filter((row) => row.bonusMinValue > 0 && (BONUS_TYPE_PARAMETER_KEYS[row.bonusType]?.length ?? 0) > 0)
+    () => [...feedableReferenceItems]
       .sort((a, b) => (b.bonusMinValue - a.bonusMinValue) || a.name.localeCompare(b.name)),
-    [allReferenceItemRows]
+    [feedableReferenceItems]
   );
   const selectedShopSourceLabel = itemSourceFilter.size === 0
     ? "All shop sources"
@@ -1831,16 +1791,17 @@ export default function ShopsPage() {
         ? "No facility"
         : (Array.from(facilitySourceFilter)[0] ?? "All facility sources"))
       : `${facilitySourceFilter.size} selected`;
-  const selectedFeedXpStatLabel = feedXpStatFilter.size === 0
-    ? "All stats"
-    : feedXpStatFilter.size === 1
-      ? (JOB_PARAMETER_DISPLAY_LABELS[Array.from(feedXpStatFilter)[0] ?? "HP"] ?? "All stats")
-      : `${feedXpStatFilter.size} stats`;
+  const feedFilterSummary = [
+    feedXpStatFilter.size > 0 ? `Include ${Array.from(feedXpStatFilter, (stat) => JOB_PARAMETER_DISPLAY_LABELS[stat]).join(", ")}` : "",
+    feedXpStatExcludeFilter.size > 0 ? `Exclude ${Array.from(feedXpStatExcludeFilter, (stat) => JOB_PARAMETER_DISPLAY_LABELS[stat]).join(", ")}` : "",
+    isFeedingView && (feedingSort === "xp-desc" ? "Highest XP first" : feedingSort === "xp-asc" ? "Lowest XP first" : feedingSort === "name-desc" ? "Name Z–A" : ""),
+  ].filter(Boolean).join(" · ");
   useEffect(() => {
+    if (!plannerStateHydrated || feedCandidateItems.length === 0) return;
     if (selectedFeedItemName && feedCandidateItems.some((item) => item.name === selectedFeedItemName)) return;
     const topGradeMeat = feedCandidateItems.find((item) => item.name === "Top-Grade Meat");
     setSelectedFeedItemName(topGradeMeat?.name ?? feedCandidateItems[0]?.name ?? "");
-  }, [feedCandidateItems, selectedFeedItemName]);
+  }, [feedCandidateItems, plannerStateHydrated, selectedFeedItemName]);
   const selectedFeedItem = useMemo(
     () => feedCandidateItems.find((item) => item.name === selectedFeedItemName) ?? null,
     [feedCandidateItems, selectedFeedItemName]
@@ -1849,9 +1810,10 @@ export default function ShopsPage() {
     if (!feedItemDropdownOpen) setFeedItemQuery(selectedFeedItemName);
   }, [feedItemDropdownOpen, selectedFeedItemName]);
   useEffect(() => {
+    if (!plannerStateHydrated || jobNeedExpProfiles.length === 0) return;
     if (selectedNeedExpJobName && jobNeedExpProfiles.some((job) => job.name === selectedNeedExpJobName)) return;
     setSelectedNeedExpJobName(jobNeedExpProfiles[0]?.name ?? "");
-  }, [jobNeedExpProfiles, selectedNeedExpJobName]);
+  }, [jobNeedExpProfiles, plannerStateHydrated, selectedNeedExpJobName]);
   const selectedNeedExpJob = useMemo(
     () => jobNeedExpProfiles.find((job) => job.name === selectedNeedExpJobName) ?? null,
     [jobNeedExpProfiles, selectedNeedExpJobName]
@@ -1929,10 +1891,7 @@ export default function ShopsPage() {
     return selectedFeedCopperPerItem * feedItemsNeeded;
   }, [feedItemsNeeded, selectedFeedCopperPerItem]);
   useEffect(() => {
-    if (selectedFeedStatKeys.length === 0) {
-      setPlannerCurrentStatInputs({});
-      return;
-    }
+    if (!plannerStateHydrated || selectedFeedStatKeys.length === 0) return;
     setPlannerCurrentStatInputs((prev) => {
       const next: Partial<Record<JobParameterKey, string>> = {};
       selectedFeedStatKeys.forEach((key) => {
@@ -1940,7 +1899,7 @@ export default function ShopsPage() {
       });
       return next;
     });
-  }, [selectedFeedStatKeys]);
+  }, [plannerStateHydrated, selectedFeedStatKeys]);
   useEffect(() => {
     if (typeof window === "undefined" || !plannerStateHydrated) return;
     const payload = {
@@ -2197,49 +2156,6 @@ export default function ShopsPage() {
               </div>
             </div>
           )}
-
-          {ITEMS_REFERENCE_SHOPS.length > 0 && (
-            <div className="mt-6">
-              <h2 className="text-sm font-semibold text-muted-foreground mb-3">Items Reference</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {ITEMS_REFERENCE_SHOPS.map((shop) => (
-                  (() => {
-                    const cardIcon = resolveShopCardIcon(shop);
-                    return (
-                  <Card
-                    key={shop.slug}
-                    onClick={() => navigate(`/shops/${shop.slug}`)}
-                    className="shadow-sm hover:shadow-md hover:border-primary/30 transition-all group h-full cursor-pointer"
-                  >
-                    <CardHeader className="pb-2">
-                      <div className="w-fit">
-                        {cardIcon ? (
-                          <img
-                            src={cardIcon}
-                            alt=""
-                            className={`${isFurnitureIconPath(cardIcon) ? "h-8 w-8" : "h-6 w-6"} object-contain`}
-                            style={{ imageRendering: "pixelated" }}
-                          />
-                        ) : (
-                          <ToolIdentityArtwork artworkKey="/items-reference" />
-                        )}
-                      </div>
-                      <CardTitle className="text-base mt-2">{shop.title}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3 text-sm">
-                      <CardDescription className="text-xs leading-relaxed">{shop.description}</CardDescription>
-                      <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <ShopOwnerLink owner={shop.owner} />
-
-                      </div>
-                    </CardContent>
-                  </Card>
-                    );
-                  })()
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     );
@@ -2248,23 +2164,27 @@ export default function ShopsPage() {
   return (
     <div className="min-h-screen bg-background transition-colors">
       <div className="max-w-6xl mx-auto px-4 py-8">
-        <ShopHeader selectedShop={selectedShop} />
-        <ShopTabs currentSlug={selectedShop.slug} />
-
-        {selectedShop.slug === "items-reference" && (
-          <div className="mb-4 flex justify-start">
-            <Button
-              type="button"
-              variant="outline"
-              className="border-primary/60 bg-primary/10 text-primary hover:bg-primary/15"
-              onClick={() => plannerSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        {selectedShop.slug === "items-reference" ? (
+          <>
+            <Link href="/miscellaneous" className="mb-4 inline-flex text-sm text-primary hover:underline">
+              Back to Miscellaneous
+            </Link>
+            <PageHeader
+              className="mb-5 rounded-xl border border-border bg-primary/5 p-4"
+              artworkKey="miscellaneous-items"
+              title="Item Reference"
             >
-              Go to Ally Feed Planner
-            </Button>
-          </div>
+              <p>Find sources for feeding items and see what each facility produces.</p>
+            </PageHeader>
+          </>
+        ) : (
+          <>
+            <ShopHeader selectedShop={selectedShop} />
+            <ShopTabs currentSlug={selectedShop.slug} />
+          </>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+        {selectedShop.slug !== "items-reference" && <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
           <ShopBuildingPanel shop={selectedShop} />
           {selectedShop.workbench && (
             (() => {
@@ -2272,7 +2192,7 @@ export default function ShopsPage() {
               return facility ? <FacilityCard f={facility} /> : null;
             })()
           )}
-        </div>
+        </div>}
 
         {selectedShop.slug !== "items-reference" && (
           <Card className="shadow-sm mb-4">
@@ -2413,326 +2333,273 @@ export default function ShopsPage() {
         )}
 
         {selectedShop.slug === "items-reference" && (
-          <div className="space-y-4">
-            <Card className="shadow-sm">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Item Reference</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
+          <section className="space-y-4" aria-label="Item reference views">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Item reference view">
+              <Button type="button" variant={itemReferenceView === "sources" ? "default" : "outline"} aria-pressed={itemReferenceView === "sources"} onClick={() => setItemReferenceView("sources")}>
+                Find items
+              </Button>
+              <Button type="button" variant={isFacilityView ? "default" : "outline"} aria-pressed={isFacilityView} onClick={() => setItemReferenceView("facilities")}>
+                Facilities
+              </Button>
+              <Button type="button" variant={isFeedingView ? "default" : "outline"} aria-pressed={isFeedingView} onClick={() => setItemReferenceView("feed")}>
+                Ally Feeding
+              </Button>
+              {isFeedingView && (
+                <Button type="button" variant="ghost" onClick={() => {
+                  const planner = plannerSectionRef.current;
+                  if (planner) {
+                    planner.open = true;
+                    planner.querySelector("summary")?.focus({ preventScroll: true });
+                    planner.scrollIntoView({ block: "start" });
+                  }
+                }}>
+                  Go to Ally Feed Planner
+                </Button>
+              )}
+            </div>
+
+            {isFacilityView && (
+              <div className="rounded-lg border border-border bg-card">
+                <table aria-label="Facility outputs" className="w-full table-fixed text-left text-sm">
+                  <thead className="border-b border-border bg-card text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="w-[34%] px-2 py-2.5 font-medium sm:w-1/4 sm:px-4">Facility</th>
+                      <th scope="col" className="px-2 py-2.5 font-medium sm:px-4">Items produced</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {facilityOutputs.map(({ name, icon, outputs }) => (
+                      <tr key={name} className="align-top">
+                        <th scope="row" className="px-2 py-3 font-semibold [overflow-wrap:anywhere] sm:px-4">
+                          <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap sm:gap-2">
+                            {icon && <img src={icon} alt="" loading="lazy" className="h-6 w-6 shrink-0 object-contain [image-rendering:pixelated]" />}
+                            <span className="min-w-0">{name}</span>
+                          </div>
+                        </th>
+                        <td className="px-2 py-3 [overflow-wrap:anywhere] sm:px-4">
+                          <ul className="flex flex-wrap gap-x-4 gap-y-2">
+                            {outputs.map((output) => (
+                              <li key={output.name} className="flex min-w-0 items-center gap-1.5">
+                                {output.icon && <img src={output.icon} alt="" loading="lazy" className="h-4 w-4 shrink-0 object-contain [image-rendering:pixelated]" />}
+                                <span className="min-w-0">{output.name}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {!isFacilityView && <Card>
+              <CardContent className="space-y-3 p-3 sm:p-4">
                 <div className="flex flex-wrap items-center gap-3">
-                  <div className="relative">
-                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                    <Input value={itemSearch} onChange={(e) => setItemSearch(e.target.value)} placeholder="Search items..." className="pl-9 h-9" />
+                  <div className="relative w-full sm:max-w-xs">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                    <Input
+                      type="search"
+                      aria-label={isFeedingView ? "Search feed items" : "Search items"}
+                      value={isFeedingView ? feedingSearch : itemSearch}
+                      onChange={(e) => (isFeedingView ? setFeedingSearch : setItemSearch)(e.target.value)}
+                      placeholder={isFeedingView ? "Search feed items" : "Search items"}
+                      className="pl-9"
+                    />
                   </div>
+                  {!isFeedingView && (
+                    <label className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                      Sort
+                      <select value={sourceSort} onChange={(e) => setSourceSort(e.target.value as ItemReferenceSort)} className="h-9 rounded-md border border-input bg-background px-2 text-foreground">
+                        <option value="name-asc">Name A–Z</option>
+                        <option value="name-desc">Name Z–A</option>
+                        <option value="xp-desc">Highest XP first</option>
+                        <option value="xp-asc">Lowest XP first</option>
+                      </select>
+                    </label>
+                  )}
+                  <span className="text-sm text-muted-foreground" role="status">
+                    {itemLoading ? "Loading items…" : `${filteredItemFacilityRows.length.toLocaleString()} items`}
+                  </span>
                 </div>
 
-                <div ref={referenceFilterMenuRef} className="flex flex-wrap items-center gap-2">
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setOpenReferenceFilterMenu((prev) => prev === "shop-source" ? null : "shop-source")}
-                      className={`h-9 rounded-md border px-3 text-sm inline-flex items-center gap-2 font-medium transition-colors ${itemSourceFilter.size > 0 ? "bg-primary text-primary-foreground border-primary" : "border-input bg-background text-muted-foreground hover:text-foreground"}`}
-                    >
-                      Shop: {selectedShopSourceLabel}
-                      <ChevronDown className={`w-4 h-4 transition-transform ${openReferenceFilterMenu === "shop-source" ? "rotate-180" : ""}`} />
-                    </button>
-                    {openReferenceFilterMenu === "shop-source" && (
-                      <div className="absolute z-50 top-full mt-1 left-0 min-w-[180px] rounded-md border border-border bg-popover shadow-md text-xs overflow-hidden max-h-64 overflow-y-auto">
-                        <button
-                          type="button"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setItemSourceFilter(new Set());
-                          }}
-                          className="w-full flex items-center gap-2 px-3 py-2 hover:bg-muted transition-colors text-foreground"
-                        >
-                          <span className={`w-3.5 h-3.5 shrink-0 ${itemSourceFilter.size === 0 ? "text-primary" : "opacity-0"}`}><CheckCircle2 className="w-3.5 h-3.5" /></span>
-                          All shop sources
-                        </button>
-                        {itemSourceFilterOptions.map((source) => (
-                          <button
-                            key={source}
-                            type="button"
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              toggleItemSourceFilter(source);
-                            }}
-                            className="w-full flex items-center gap-2 px-3 py-2 hover:bg-muted transition-colors text-foreground"
-                          >
-                            <span className={`w-3.5 h-3.5 shrink-0 ${itemSourceFilter.has(source) ? "text-primary" : "opacity-0"}`}><CheckCircle2 className="w-3.5 h-3.5" /></span>
-                            {source}
-                          </button>
-                        ))}
-                      </div>
-                    )}
+                <details className="group rounded-lg border border-border bg-muted/20">
+                  <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
+                    <span className="font-medium">Feeding XP filters</span>
+                    <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+                    {feedFilterSummary && <span className="basis-full text-xs text-muted-foreground">{feedFilterSummary}</span>}
+                  </summary>
+                  <div className="space-y-3 border-t border-border p-3">
+                    <div className="grid gap-3 md:grid-cols-2">
+                      {[
+                        { label: "Include any of these stats", active: feedXpStatFilter, toggle: toggleFeedXpStatFilter },
+                        { label: "Exclude items with these stats", active: feedXpStatExcludeFilter, toggle: toggleFeedXpStatExcludeFilter },
+                      ].map(({ label, active, toggle }) => (
+                        <fieldset key={label} className="min-w-0 rounded-md border border-border px-2 pb-2 pt-1">
+                          <legend className="px-1 text-sm font-medium">{label}</legend>
+                          <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 xl:grid-cols-4">
+                            {FEED_FILTER_STAT_KEYS.map((stat) => {
+                              const icon = statIcons[JOB_PARAMETER_ICON_KEYS[stat] ?? ""];
+                              return (
+                                <label key={stat} className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-sm px-1 text-xs hover:bg-muted">
+                                  <input type="checkbox" className="shrink-0 accent-primary" checked={active.has(stat)} onChange={() => toggle(stat)} />
+                                  {icon && <img src={icon} alt="" className="h-3.5 w-3.5 shrink-0 object-contain [image-rendering:pixelated]" />}
+                                  {JOB_PARAMETER_DISPLAY_LABELS[stat]}
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </fieldset>
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      {isFeedingView && (
+                        <label className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                          Sort
+                          <select value={feedingSort} onChange={(e) => setFeedingSort(e.target.value as ItemReferenceSort)} className="h-9 rounded-md border border-input bg-background px-2 text-foreground">
+                            <option value="name-asc">Name A–Z</option>
+                            <option value="name-desc">Name Z–A</option>
+                            <option value="xp-desc">Highest XP first</option>
+                            <option value="xp-asc">Lowest XP first</option>
+                          </select>
+                        </label>
+                      )}
+                      <Button type="button" size="sm" variant="ghost" disabled={!feedFilterSummary} onClick={() => {
+                        setFeedXpStatFilter(new Set());
+                        setFeedXpStatExcludeFilter(new Set());
+                        if (isFeedingView) setFeedingSort("name-asc");
+                      }}>
+                        Reset XP filters
+                      </Button>
+                    </div>
                   </div>
-
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setOpenReferenceFilterMenu((prev) => prev === "facility-source" ? null : "facility-source")}
-                      className={`h-9 rounded-md border px-3 text-sm inline-flex items-center gap-2 font-medium transition-colors ${facilitySourceFilter.size > 0 ? "bg-primary text-primary-foreground border-primary" : "border-input bg-background text-muted-foreground hover:text-foreground"}`}
-                    >
-                      Facility: {selectedFacilitySourceLabel}
-                      <ChevronDown className={`w-4 h-4 transition-transform ${openReferenceFilterMenu === "facility-source" ? "rotate-180" : ""}`} />
-                    </button>
-                    {openReferenceFilterMenu === "facility-source" && (
-                      <div className="absolute z-50 top-full mt-1 left-0 min-w-[220px] rounded-md border border-border bg-popover shadow-md text-xs overflow-hidden max-h-64 overflow-y-auto">
-                        <button
-                          type="button"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setFacilitySourceFilter(new Set());
-                          }}
-                          className="w-full flex items-center gap-2 px-3 py-2 hover:bg-muted transition-colors text-foreground"
-                        >
-                          <span className={`w-3.5 h-3.5 shrink-0 ${facilitySourceFilter.size === 0 ? "text-primary" : "opacity-0"}`}><CheckCircle2 className="w-3.5 h-3.5" /></span>
-                          All facility sources
-                        </button>
-                        <button
-                          type="button"
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            toggleFacilitySourceFilter(NO_FACILITY_SOURCE_FILTER);
-                          }}
-                          className="w-full flex items-center gap-2 px-3 py-2 hover:bg-muted transition-colors text-foreground"
-                        >
-                          <span className={`w-3.5 h-3.5 shrink-0 ${facilitySourceFilter.has(NO_FACILITY_SOURCE_FILTER) ? "text-primary" : "opacity-0"}`}><CheckCircle2 className="w-3.5 h-3.5" /></span>
-                          No facility
-                        </button>
-                        {facilitySourceFilterOptions.map((facility) => (
-                          <button
-                            key={facility}
-                            type="button"
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              toggleFacilitySourceFilter(facility);
-                            }}
-                            className="w-full flex items-center gap-2 px-3 py-2 hover:bg-muted transition-colors text-foreground"
-                          >
-                            <span className={`w-3.5 h-3.5 shrink-0 ${facilitySourceFilter.has(facility) ? "text-primary" : "opacity-0"}`}><CheckCircle2 className="w-3.5 h-3.5" /></span>
-                            {facility}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {(itemSourceFilter.size > 0 || facilitySourceFilter.size > 0) && (
-                    <button
-                      type="button"
-                      onClick={() => {
+                </details>
+                {!isFeedingView && (
+                  <div className="space-y-3">
+                    <div className="grid items-start gap-2 sm:grid-cols-2">
+                      {[
+                        { title: "Shop sources", summary: selectedShopSourceLabel, options: itemSourceFilterOptions, active: itemSourceFilter, toggle: toggleItemSourceFilter },
+                        { title: "Facility sources", summary: selectedFacilitySourceLabel, options: [NO_FACILITY_SOURCE_FILTER, ...facilitySourceFilterOptions], active: facilitySourceFilter, toggle: toggleFacilitySourceFilter },
+                      ].map(({ title, summary, options, active, toggle }) => (
+                        <details key={title} className="group min-w-0 rounded-lg border border-border bg-muted/20">
+                          <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
+                            <span className="font-medium">{title}</span>
+                            <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+                            {active.size > 0 && <span className="basis-full text-xs text-muted-foreground">{summary}</span>}
+                          </summary>
+                          <fieldset className="grid max-h-56 gap-1 overflow-y-auto border-t border-border p-2">
+                            <legend className="sr-only">{title}</legend>
+                            {options.map((source) => (
+                              <label key={source} className="flex min-h-9 cursor-pointer items-center gap-2 rounded-sm px-2 text-sm hover:bg-muted">
+                                <input type="checkbox" className="shrink-0 accent-primary" checked={active.has(source)} onChange={() => toggle(source)} />
+                                {source === NO_FACILITY_SOURCE_FILTER ? "No facility" : source}
+                              </label>
+                            ))}
+                          </fieldset>
+                        </details>
+                      ))}
+                    </div>
+                    {(itemSourceFilter.size > 0 || facilitySourceFilter.size > 0) && (
+                      <Button type="button" size="sm" variant="ghost" onClick={() => {
                         setItemSourceFilter(new Set());
                         setFacilitySourceFilter(new Set());
-                      }}
-                      className="h-8 px-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      ✕ clear
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowItemReferenceDebug((prev) => !prev)}
-                      className={`h-8 px-3 text-xs rounded-md border font-medium transition-colors ${showItemReferenceDebug ? "bg-primary text-primary-foreground border-primary" : "border-input bg-background text-muted-foreground hover:text-foreground"}`}
-                    >
-                      {showItemReferenceDebug ? "Debug: on" : "Debug: off"}
-                    </button>
-                    <span className="text-xs text-muted-foreground">Developer only: shows raw attributes and source classification inputs.</span>
+                      }}>
+                        Clear source filters
+                      </Button>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowHiddenNoExpItems((prev) => !prev)}
-                    className="ml-auto h-7 px-2 text-[11px] rounded-md border border-input text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors"
-                  >
-                    {showHiddenNoExpItems
-                      ? "Hide hidden"
-                      : `Show hidden (${hiddenNoExpItemCount.toLocaleString()})`}
-                  </button>
-                </div>
+                )}
+              </CardContent>
+            </Card>}
 
-                <div className="rounded-lg border border-border bg-muted/20 p-3 space-y-3">
-                  <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                    <div>
-                      <div className="text-sm font-semibold text-foreground">Feeding XP filters</div>
-                      <div className="text-xs text-muted-foreground">Filter item reference rows by ally feeding XP stat and sort by XP gained.</div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setFeedXpFilterEnabled((prev) => !prev)}
-                        className={`h-9 rounded-md border px-3 text-sm font-medium transition-colors ${feedXpFilterEnabled ? "bg-primary text-primary-foreground border-primary" : "border-input bg-background text-muted-foreground hover:text-foreground"}`}
-                      >
-                        {feedXpFilterEnabled ? "Feeding XP: on" : "Feeding XP: off"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setItemReferenceSort("exp")}
-                        className={`h-9 rounded-md border px-3 text-sm font-medium transition-colors ${itemReferenceSortKey === "exp" ? "bg-primary/10 border-primary/50 text-primary" : "border-input bg-background text-muted-foreground hover:text-foreground"}`}
-                      >
-                        Sort XP {itemReferenceSortKey === "exp" ? (itemReferenceSortDir === "asc" ? "up" : "down") : ""}
-                      </button>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-muted-foreground">{selectedFeedXpStatLabel}</span>
-                    <button
-                      type="button"
-                      onClick={() => setFeedXpStatFilter(new Set())}
-                      className={`h-8 rounded-md border px-2 text-xs transition-colors ${feedXpStatFilter.size === 0 ? "bg-primary/10 border-primary/40 text-primary" : "border-input text-muted-foreground hover:text-foreground"}`}
-                    >
-                      All stats
-                    </button>
-                    {FEED_FILTER_STAT_KEYS.map((stat) => {
-                      const active = feedXpStatFilter.has(stat);
+            {!isFacilityView && !itemLoading && filteredItemFacilityRows.length === 0 && (
+              <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">No items match these filters.</p>
+            )}
+            {isFeedingView ? (
+              <div className="space-y-2" aria-label="Feed items">
+                {filteredItemFacilityRows.map(({ item }) => {
+                  const icon = getItemIcon(item.name);
+                  return (
+                    <article key={item.name} className="min-w-0 space-y-2 rounded-lg border border-border bg-card p-3 text-sm">
+                      <header className="flex flex-wrap items-center gap-2">
+                        {icon && <img src={icon} alt="" loading="lazy" className="h-7 w-7 shrink-0 object-contain [image-rendering:pixelated]" />}
+                        <h2 className="min-w-0 break-words font-semibold">{item.name}</h2>
+                        <p className="ml-auto font-medium tabular-nums text-primary">+{getAllyExpGained(item).toLocaleString()} XP per affected stat</p>
+                      </header>
+                      <div>{renderAllyBonusEffect(item, statIcons)}</div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : !isFacilityView && filteredItemFacilityRows.length > 0 && (
+              <div className="rounded-lg border border-border bg-card">
+                <table aria-label="Items and their sources" className="w-full table-fixed text-left text-sm">
+                  <thead className="border-b border-border bg-card text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="w-[29%] px-2 py-2.5 font-medium sm:w-1/4 sm:px-4">Item</th>
+                      <th scope="col" className="px-2 py-2.5 font-medium sm:px-4">Sources</th>
+                      <th scope="col" className="w-[24%] px-2 py-2.5 font-medium sm:w-1/5 sm:px-4">XP per stat</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {filteredItemFacilityRows.map(({ item, sources, facilities }) => {
+                      const icon = getItemIcon(item.name);
+                      const hasShopSource = sources.includes("Item Shop") || sources.includes("Restaurant");
+                      const hasProductionSource = hasShopSource || facilities.length > 0;
+                      const showPrice = hasShopSource && item.buyPrice > 0;
+                      const showStudio = hasProductionSource && item.studioLevel > 0;
+                      const showInt = hasProductionSource && item.craftingIntelligence > 0;
                       return (
-                        <button
-                          key={stat}
-                          type="button"
-                          onClick={() => toggleFeedXpStatFilter(stat)}
-                          className={`h-8 rounded-md border px-2 text-xs transition-colors inline-flex items-center gap-1.5 ${active ? "bg-primary text-primary-foreground border-primary" : "border-input bg-background text-muted-foreground hover:text-foreground"}`}
-                        >
-                          {statIcons[JOB_PARAMETER_ICON_KEYS[stat] ?? ""] ? (
-                            <img
-                              src={statIcons[JOB_PARAMETER_ICON_KEYS[stat] ?? ""]}
-                              alt={JOB_PARAMETER_DISPLAY_LABELS[stat]}
-                              className="h-3.5 w-3.5 object-contain"
-                            />
-                          ) : null}
-                          {JOB_PARAMETER_DISPLAY_LABELS[stat]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-muted-foreground">Exclude:</span>
-                    {FEED_FILTER_STAT_KEYS.map((stat) => {
-                      const active = feedXpStatExcludeFilter.has(stat);
-                      return (
-                        <button
-                          key={`exclude-${stat}`}
-                          type="button"
-                          onClick={() => toggleFeedXpStatExcludeFilter(stat)}
-                          className={`h-8 rounded-md border px-2 text-xs transition-colors inline-flex items-center gap-1.5 ${active ? "bg-primary text-primary-foreground border-primary" : "border-input bg-background text-muted-foreground hover:text-foreground"}`}
-                        >
-                          {statIcons[JOB_PARAMETER_ICON_KEYS[stat] ?? ""] ? (
-                            <img
-                              src={statIcons[JOB_PARAMETER_ICON_KEYS[stat] ?? ""]}
-                              alt={JOB_PARAMETER_DISPLAY_LABELS[stat]}
-                              className="h-3.5 w-3.5 object-contain"
-                            />
-                          ) : null}
-                          {JOB_PARAMETER_DISPLAY_LABELS[stat]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="overflow-x-auto rounded-lg border border-border">
-                  <table className="w-full text-sm">
-                    <thead className="bg-muted/40 text-muted-foreground">
-                      <tr>
-                        <th className="px-3 py-2 text-left font-medium">
-                          <button type="button" onClick={() => setItemReferenceSort("name")} className="inline-flex items-center gap-1 hover:text-foreground">
-                            Item {itemReferenceSortKey === "name" ? (itemReferenceSortDir === "asc" ? "up" : "down") : ""}
-                          </button>
-                        </th>
-                        <th className="px-3 py-2 text-left font-medium">Shop source(s)</th>
-                        <th className="px-3 py-2 text-left font-medium">Facility source(s)</th>
-                        <th className="px-3 py-2 text-center font-medium">Copper coin</th>
-                        <th className="px-3 py-2 text-center font-medium">Studio</th>
-                        <th className="px-3 py-2 text-center font-medium">INT</th>
-                        <th className="px-3 py-2 text-center font-medium">
-                          <button type="button" onClick={() => setItemReferenceSort("exp")} className="inline-flex items-center justify-center gap-1 hover:text-foreground">
-                            Exp gained {itemReferenceSortKey === "exp" ? (itemReferenceSortDir === "asc" ? "up" : "down") : ""}
-                          </button>
-                        </th>
-                        <th className="px-3 py-2 text-left font-medium">Ally bonus effect</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredItemFacilityRows.map((row) => {
-                        const isCraftable = (row.item.shopFlag & CRAFTABLE_ITEM_FLAG) !== 0;
-                        const isCooked = (row.item.shopFlag & COOKED_ITEM_FLAG) !== 0;
-                        const knownFlags = getKnownItemFlagNames(row.item.shopFlag);
-                        const unknownFlags = getUnknownItemFlagBits(row.item.shopFlag);
-                        const classifiedAsItemShop = isCraftable && !isCooked;
-                        const classification = classifiedAsItemShop ? "Item Shop" : "Facility only";
-                        const binaryFlag = row.item.shopFlag.toString(2).padStart(12, "0");
-                        return (
-                        <tr key={row.item.name} className="border-t border-border/70 align-top">
-                          <td className="px-3 py-2 font-medium text-foreground">
-                            <div className="flex items-center gap-1.5">
-                              {getItemIcon(row.item.name) && (
-                                <img src={getItemIcon(row.item.name)!} alt="" className="h-6 w-6 shrink-0 object-contain" style={{ imageRendering: "pixelated" }} />
-                              )}
-                              <div>{row.item.name}</div>
+                        <tr key={item.name} className="align-top">
+                          <th scope="row" className="px-2 py-3 font-semibold [overflow-wrap:anywhere] sm:px-4">
+                            <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap sm:gap-2">
+                              {icon && <img src={icon} alt="" loading="lazy" className="h-5 w-5 shrink-0 object-contain [image-rendering:pixelated] sm:h-6 sm:w-6" />}
+                              <span className="min-w-0">{item.name}</span>
                             </div>
-                            {showItemReferenceDebug && (
-                              <div className="mt-1.5 space-y-1 text-[11px] font-normal leading-4 text-muted-foreground">
-                                <div>shopFlag: {row.item.shopFlag} (0b{binaryFlag})</div>
-                                <div>known flags: {knownFlags.length > 0 ? knownFlags.join(" | ") : "none"}</div>
-                                <div>unknown flag bits: {unknownFlags.length > 0 ? unknownFlags.join(", ") : "none"}</div>
-                                <div>isCraftable(128): {String(isCraftable)} | hasCooked(1024): {String(isCooked)}</div>
-                                <div>craftGroup: {row.item.craftGroup} | category: {row.item.category} | type: {row.item.type}</div>
-                                <div>classified as: {classification}</div>
-                              </div>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 text-muted-foreground">{row.sources.length > 0 ? row.sources.join(" / ") : "-"}</td>
-                          <td className="px-3 py-2 text-muted-foreground">
-                            {row.facilities.length > 0 ? (
-                              <div className="flex flex-wrap items-center gap-2">
-                                {row.facilities.map((facilityName) => {
-                                  const facilityId = facilityIdByName.get(facilityName.toLowerCase());
-                                  const facilityIcon = resolveItemReferenceFacilityIcon(facilityName, facilityId);
+                          </th>
+                          <td className="space-y-1 px-2 py-3 [overflow-wrap:anywhere] sm:px-4">
+                            <div>{sources.join(" / ")}</div>
+                            {facilities.length > 0 && (
+                              <ul className="flex flex-wrap gap-x-3 gap-y-1">
+                                {facilities.map((name) => {
+                                  const facilityIcon = resolveItemReferenceFacilityIcon(name, facilityIdByName.get(name.toLowerCase()));
                                   return (
-                                    <span key={`${row.item.name}-${facilityName}`} className="inline-flex items-center gap-1.5 rounded border border-border/70 bg-muted/25 px-1.5 py-0.5">
-                                      {facilityIcon ? (
-                                        <img
-                                          src={facilityIcon}
-                                          alt=""
-                                          className="h-4 w-4 shrink-0 object-contain"
-                                          style={{ imageRendering: "pixelated" }}
-                                        />
-                                      ) : null}
-                                      <span>{facilityName}</span>
-                                    </span>
+                                    <li key={name} className="flex min-w-0 items-center gap-1">
+                                      {facilityIcon && <img src={facilityIcon} alt="" loading="lazy" className="h-4 w-4 shrink-0 object-contain [image-rendering:pixelated]" />}
+                                      <span className="min-w-0">{name}</span>
+                                    </li>
                                   );
                                 })}
-                              </div>
-                            ) : "-"}
-                            {showItemReferenceDebug && (
-                              <div className="mt-1 text-[11px] leading-4 text-muted-foreground/90">
-                                fallbackUsed: {String(row.facilities.length > 0 && row.item.craftGroup < 0 && row.sources.includes("Item Shop"))}
+                              </ul>
+                            )}
+                            {(showPrice || showStudio || showInt) && (
+                              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs tabular-nums text-muted-foreground">
+                                {showPrice && <span>{item.buyPrice.toLocaleString()} copper coins</span>}
+                                {showStudio && <span>Studio {item.studioLevel}</span>}
+                                {showInt && <span>INT {item.craftingIntelligence}</span>}
                               </div>
                             )}
                           </td>
-                          <td className="px-3 py-2 text-center">{row.item.buyPrice > 0 ? row.item.buyPrice.toLocaleString() : "-"}</td>
-                          <td className="px-3 py-2 text-center">{row.item.studioLevel}</td>
-                          <td className="px-3 py-2 text-center">{row.item.craftingIntelligence || "-"}</td>
-                          <td className="px-3 py-2 text-center">{getAllyExpGained(row.item) > 0 ? `+${getAllyExpGained(row.item).toLocaleString()}` : "-"}</td>
-                          <td className="px-3 py-2 text-muted-foreground">{renderAllyBonusEffect(row.item, statIcons)}</td>
+                          <td className="px-2 py-3 sm:px-4">
+                            <div className="mb-1 font-semibold tabular-nums text-primary">+{getAllyExpGained(item).toLocaleString()}</div>
+                            <div className="text-xs">{renderAllyBonusEffect(item, statIcons)}</div>
+                          </td>
                         </tr>
-                      );})}
-                    </tbody>
-                  </table>
-                </div>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
-                <div ref={plannerSectionRef} className="space-y-2 pt-1">
-                  <h3 className="text-sm font-semibold">Ally Feed Planner</h3>
-                  <p className="text-xs text-muted-foreground">Pick a job, rank, and awakening first. Max stat levels are auto-derived per stat from that profile.</p>
-                </div>
-
+            {isFeedingView && (
+              <details ref={plannerSectionRef} className="group scroll-mt-20 rounded-lg border border-border bg-card">
+                <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+                  Ally Feed Planner
+                  <ChevronDown className="ml-auto h-4 w-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <div className="space-y-4 border-t border-border p-3 sm:p-4">
+                  <p className="text-sm text-muted-foreground">Pick a job, rank, and awakening to calculate maximum stat levels.</p>
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="w-full md:w-[300px]">
                     <label className="text-xs text-muted-foreground">Feed item</label>
@@ -3049,9 +2916,10 @@ export default function ShopsPage() {
                     </div>
                   </div>
                 )}
-              </CardContent>
-            </Card>
-          </div>
+                </div>
+              </details>
+            )}
+          </section>
         )}
 
         {selectedShop.slug === "item-shop" && (

@@ -4,6 +4,7 @@ import { Link } from "wouter";
 import { type HomeArtworkStyle, type HomeCombatArtwork } from "@/components/ka/home-tool-artwork";
 import { ToolNavigationCard } from "@/components/ka/tool-navigation-card";
 import { useArtworkPreference } from "@/hooks/use-artwork-preference";
+import { useLatestUpdatesUnread } from "@/hooks/use-latest-updates";
 import { Plus, Trash2, ExternalLink, BookOpen, CalendarDays, ArrowUpRight, Palette } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -400,6 +401,7 @@ function generateId() {
 
 export default function Home({ artworkStyle, combatArtwork = "cyan", allowArtworkSwitch = artworkStyle === undefined || artworkStyle === "mixed" }: { artworkStyle?: HomeArtworkStyle; combatArtwork?: HomeCombatArtwork; allowArtworkSwitch?: boolean } = {}) {
   const [preferGameArtwork, setPreferGameArtwork] = useArtworkPreference();
+  const updatesUnread = useLatestUpdatesUnread();
   const gameArtworkEnabled = preferGameArtwork === true;
   const displayedArtwork = allowArtworkSwitch ? (gameArtworkEnabled ? "game" : "mixed") : artworkStyle ?? "mixed";
   const artworkAction = gameArtworkEnabled ? "Switch to generated artwork" : "Switch to game artwork";
@@ -433,8 +435,18 @@ export default function Home({ artworkStyle, combatArtwork = "cyan", allowArtwor
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Kingdom Adventurers</h1>
-          <Link href="/updates" className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Latest updates <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <Link
+            href="/updates"
+            className={`inline-flex min-h-11 items-center gap-1.5 text-xs font-medium hover:text-foreground focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${updatesUnread ? "text-primary" : "text-muted-foreground"}`}
+          >
+            Latest updates
+            {updatesUnread && (
+              <>
+                <Badge aria-hidden="true" className="size-[18px] justify-center rounded-full p-0 text-[10px]">1</Badge>
+                <span className="sr-only">New release available</span>
+              </>
+            )}
+            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
 

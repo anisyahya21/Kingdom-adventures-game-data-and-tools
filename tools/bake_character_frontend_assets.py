@@ -15,6 +15,7 @@ EQUIP_CSV = REPO / "data" / "sheet-research" / "raw-copies" / "KA GameData - Equ
 
 SPRITE_DIRS = ["face", "body", "hand", "shoes", "foot", "weapon", "shadow", "mouth", "eye", "hair"]
 POSE_FILES = ["wait_right.seb", "equip_wait_right.seb", "equip_wait_up.seb"]
+JOB_RANK_BY_CODE = "FEDCBAS"
 
 
 def png_dimensions(png_path: Path):
@@ -271,9 +272,20 @@ def bake_jobs():
         job_id = int_cell(row, 0)
         if job_id is None:
             continue
+        name = cell(row, 1)
+        rank_label, separator, job_name = name.partition(" ")
+        rank_code = int_cell(row, 12)
+        # The Rank B Artist record is labeled Rank D in the source name.
+        if (
+            rank_label in JOB_RANK_BY_CODE
+            and job_name.startswith(("Rank ", "Grade "))
+            and rank_code is not None
+            and 0 <= rank_code < len(JOB_RANK_BY_CODE)
+        ):
+            name = f"{JOB_RANK_BY_CODE[rank_code]}{separator}{job_name}"
         jobs.append({
             "id": job_id,
-            "name": cell(row, 1),
+            "name": name,
             "resHead": int_cell(row, 14),
             "imgHeads": [int_cell(row, 15), int_cell(row, 16), int_cell(row, 17)],
             "resBody": int_cell(row, 18),

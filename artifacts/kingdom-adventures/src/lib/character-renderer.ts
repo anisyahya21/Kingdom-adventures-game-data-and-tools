@@ -120,6 +120,11 @@ export type CharacterRenderParams = {
 let rulesPromise: Promise<CharacterRules> | null = null;
 const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
 const envelopeCache = new Map<string, Promise<RenderEnvelope | null>>();
+const previewFrames = new WeakMap<HTMLCanvasElement, {
+  envelope: Promise<RenderEnvelope | null>;
+  frames: Map<number, Promise<HTMLCanvasElement>>;
+  paint: number;
+}>();
 
 function loadCharacterRules(): Promise<CharacterRules> {
   if (!rulesPromise) {
@@ -517,19 +522,37 @@ export async function getCharacterPreviewEnvelope(
 }
 
 export async function renderCharacterPreview(canvas: HTMLCanvasElement, params: CharacterRenderParams): Promise<boolean> {
-  const envelope = await getRenderEnvelope(params);
+  const pendingEnvelope = getRenderEnvelope(params);
+  let cached = previewFrames.get(canvas);
+  if (cached?.envelope !== pendingEnvelope) {
+    cached = { envelope: pendingEnvelope, frames: new Map(), paint: 0 };
+    previewFrames.set(canvas, cached);
+  }
+  const paint = ++cached.paint;
+  const envelope = await pendingEnvelope;
   if (!envelope) return false;
+  if (previewFrames.get(canvas) !== cached || paint !== cached.paint) return true;
+
   const poseFrame = clamp(params.poseFrame, 0, 3);
-  const base = document.createElement("canvas");
-  base.width = envelope.width;
-  base.height = envelope.height;
-  const baseCtx = base.getContext("2d");
-  if (!baseCtx) return false;
-  baseCtx.imageSmoothingEnabled = false;
-  await drawFrameToCanvas(baseCtx, envelope, poseFrame);
+  let frame = cached.frames.get(poseFrame);
+  if (!frame) {
+    const base = document.createElement("canvas");
+    base.width = envelope.width;
+    base.height = envelope.height;
+    const baseCtx = base.getContext("2d");
+    if (!baseCtx) return false;
+    baseCtx.imageSmoothingEnabled = false;
+    frame = drawFrameToCanvas(baseCtx, envelope, poseFrame).then(() => base);
+    cached.frames.set(poseFrame, frame);
+  }
+
+  const base = await frame;
+  if (previewFrames.get(canvas) !== cached || paint !== cached.paint) return true;
   const scale = clamp(params.scale, 1, 16);
-  canvas.width = envelope.cropW * scale;
-  canvas.height = envelope.cropH * scale;
+  const width = envelope.cropW * scale;
+  const height = envelope.cropH * scale;
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return false;
   ctx.imageSmoothingEnabled = false;

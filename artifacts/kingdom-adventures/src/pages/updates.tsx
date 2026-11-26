@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { Link } from "wouter";
 import { releaseNotes } from "@/lib/release-notes";
+import { markLatestUpdatesOpened } from "@/hooks/use-latest-updates";
 
 function releaseDateLabel(date: string) {
   const [year, month, day] = date.split("-").map(Number);
@@ -12,6 +14,8 @@ function releaseDateLabel(date: string) {
 }
 
 export default function UpdatesPage() {
+  useEffect(markLatestUpdatesOpened, []);
+
   return (
     <div className="min-h-screen bg-background transition-colors">
       <div className="max-w-4xl mx-auto px-4 py-10 space-y-6">
