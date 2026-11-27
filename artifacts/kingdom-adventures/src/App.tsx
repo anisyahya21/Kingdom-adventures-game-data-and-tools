@@ -1,11 +1,11 @@
 import { lazy, memo, Suspense, useEffect } from "react";
-import { Route, Switch, Router as WouterRouter, useLocation } from "wouter";
+import { Route, Switch, Redirect, Router as WouterRouter, useLocation, useSearch } from "wouter";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppShell } from "@/app/app-shell";
 import { GlobalJobPreview } from "@/components/ka/global-job-preview";
 import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL, encodeCanonicalPath, getSeoMeta, getDocumentTitle, getShareImageUrl } from "@/app/seo";
-import { isIndexablePage, isKnownPage } from "@/app/seo-policy";
+import { legacyToolDestination, isIndexablePage, isKnownPage } from "@/app/seo-policy";
 import { trackPageView } from "@/lib/analytics";
 import { startProfileAccountSync } from "@/lib/account-player-profile/sync";
 import { gameAccountContext } from "@/lib/game-accounts";
@@ -198,7 +198,9 @@ function Router() {
       <Switch>
         <Route path="/">{() => <Home />}</Route>
         <Route path="/jobs-marriage">{() => <JobsMarriagePage />}</Route>
-        <Route path="/match-finder">{() => <MarriageMatcher />}</Route>
+        <Route path="/marriage/compatibility">{() => <MarriageMatcher />}</Route>
+        <Route path="/marriage/match-finder">{() => <MarriageMatcher tool="finder" />}</Route>
+        <Route path="/marriage/simulator">{() => <MarriageMatcher tool="simulator" />}</Route>
         <Route path="/marriage-diamond-cost">{() => <MarriageDiamondCost />}</Route>
         <Route path="/equipment">{() => <EquipmentStatsExchangePage />}</Route>
         <Route path="/equipment-stats">{() => <EquipmentPage />}</Route>
@@ -246,7 +248,8 @@ function Router() {
         <Route path="/runtime-world-grid-test">{() => <RuntimeWorldGridTestPage />}</Route>
         <Route path="/runtime-world-render-test">{() => <RuntimeWorldRenderTestPage />}</Route>
         <Route path="/terrain-composition-lab">{() => <TerrainCompositionLabPage />}</Route>
-        <Route path="/houses">{() => <HousesPage />}</Route>
+        <Route path="/houses">{() => <HousesPage tab="houses" />}</Route>
+        <Route path="/facilities">{() => <HousesPage tab="facilities" />}</Route>
         <Route path="/survey">{() => <SurveyPlanner />}</Route>
         <Route path="/survey-planner">{() => <SurveyPlanner />}</Route>
         <Route path="/timed-events">{() => <TimedEventsPage />}</Route>
@@ -330,14 +333,26 @@ function ProfileAccountSyncBoot() {
   return null;
 }
 
+function RoutedApp() {
+  const [pathname] = useLocation();
+  const search = useSearch();
+  const destination = legacyToolDestination(pathname, search, window.location.hash);
+  if (destination) return <Redirect to={destination} replace />;
+  return (
+    <>
+      <SeoManager />
+      <ScrollToTopOnRouteChange />
+      <StandaloneAwareShell />
+    </>
+  );
+}
+
 const App = memo(function App() {
   return (
     <TooltipProvider>
       <ProfileAccountSyncBoot />
       <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-        <SeoManager />
-        <ScrollToTopOnRouteChange />
-        <StandaloneAwareShell />
+        <RoutedApp />
       </WouterRouter>
       <Toaster />
     </TooltipProvider>

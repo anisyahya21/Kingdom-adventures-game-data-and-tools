@@ -44,14 +44,14 @@ export const PLAYTHROUGH_GUIDE_SECTION_OVERLAYS: Record<string, GuideOverlay> = 
   "Marriage Intro": {
     title: "Use the site tools for pair planning",
     description: "Jump to Match Finder and Marriage Sim for compatibility checks and outcome planning.",
-    href: "/match-finder",
+    href: "/marriage/match-finder",
     cta: "Open Match Finder",
   },
   "Lv 999 2nd Gen": {
     title: "Open the marriage simulator",
-    description: "Use the Match Finder tools to plan pairings and child outcomes while reading this section.",
-    href: "/match-finder",
-    cta: "Open Match Finder",
+    description: "Choose parents and preview child outcomes while reading this section.",
+    href: "/marriage/simulator",
+    cta: "Open Marriage Simulator",
   },
   "Early useful skills": {
     title: "Browse the site's skill reference",

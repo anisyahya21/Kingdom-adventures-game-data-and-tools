@@ -2,6 +2,7 @@ import catalog from "./search-route-catalog.json";
 
 /** Exact aliases only. Query strings and fragments remain functional. */
 export const ROUTE_ALIASES: Record<string, string> = {
+  "/match-finder": "/marriage/compatibility",
   "/monster-spawns": "/monsters",
   "/monster-spawn": "/monsters",
   "/monster-loot": "/monsters",
@@ -11,6 +12,28 @@ export const ROUTE_ALIASES: Record<string, string> = {
   "/items-reference": "/item-sources",
   "/loadout": "/combat",
 };
+
+// The edge and the client use the same mapping for old bookmarks.
+export const LEGACY_TOOL_TABS = [
+  { source: "/match-finder", tab: "finder", destination: "/marriage/match-finder" },
+  { source: "/match-finder", tab: "simulator", destination: "/marriage/simulator" },
+  { source: "/houses", tab: "facilities", destination: "/facilities" },
+];
+
+export function legacyToolDestination(path: string, search: string, hash: string) {
+  const params = new URLSearchParams(search);
+  const tab = params.get("tab");
+  const rule = LEGACY_TOOL_TABS.find(rule =>
+    rule.tab === tab && (rule.source === path || rule.destination === path));
+  const compatibility = ROUTE_ALIASES["/match-finder"];
+  const oldMarriagePage = path === "/match-finder" || (path === compatibility && tab !== null);
+  if (!rule && !oldMarriagePage) return null;
+
+  params.delete("tab");
+  if (oldMarriagePage && tab === "data") params.set("view", "interactive");
+  const query = params.toString();
+  return (rule?.destination ?? compatibility) + (query ? `?${query}` : "") + hash;
+}
 
 const knownPaths = new Set<string>(catalog.paths);
 const excluded = new Set([

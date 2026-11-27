@@ -2238,7 +2238,7 @@ function MarriageReference({ interactive }: { interactive: boolean }) {
   const viewPicker = (
     <select className={referenceSelectClass + " ml-auto"} aria-label="Compatibility view"
       value={interactive ? "interactive" : "matrix"}
-      onChange={(event) => navigate(event.target.value === "interactive" ? "/match-finder?view=interactive" : "/match-finder")}>
+      onChange={(event) => navigate(event.target.value === "interactive" ? "/marriage/compatibility?view=interactive" : "/marriage/compatibility")}>
       <option value="matrix">Compatibility table</option>
       <option value="interactive">Interactive compatibility</option>
     </select>
@@ -2246,8 +2246,8 @@ function MarriageReference({ interactive }: { interactive: boolean }) {
 
   return (
     <ReferencePage title="Marriage compatibility" fullWidth actions={[
-      { href: "/match-finder?tab=finder", label: "Match Finder", icon: "/website_icons/requested/child_mark.png", description: "Find matches for the residents in your town." },
-      { href: "/match-finder?tab=simulator", label: "Marriage Simulator", icon: "/website_icons/requested/assign_button.png", description: "Try two parents and see their possible children." },
+      { href: "/marriage/match-finder", label: "Match Finder", icon: "/website_icons/requested/child_mark.png", description: "Find matches for the residents in your town." },
+      { href: "/marriage/simulator", label: "Marriage Simulator", icon: "/website_icons/requested/assign_button.png", description: "Try two parents and see their possible children." },
       { href: "/marriage-diamond-cost", label: "Marriage Diamond Cost", icon: "/website_icons/valuable/diamond_guide.png", description: "Estimate the diamonds needed to buy parents and awaken them for a level 999 child." },
     ]}>
       {interactive ? (
@@ -2353,10 +2353,10 @@ function MarriageReference({ interactive }: { interactive: boolean }) {
   );
 }
 
-export default function MarriageMatcher() {
+export default function MarriageMatcher({ tool }: { tool?: MarriageTool }) {
   const params = new URLSearchParams(useSearch());
   const tab = params.get("tab");
-  if (tab === "finder" || tab === "simulator") return <MarriageTools key={tab} activeTab={tab} />;
+  if (tool) return <MarriageTools key={tool} activeTab={tool} />;
   return <MarriageReference interactive={tab === "data" || params.get("view") === "interactive"} />;
 }
 
@@ -2953,12 +2953,14 @@ function MarriageTools({ activeTab }: { activeTab: MarriageTool }) {
       <div className="max-w-5xl mx-auto px-4 py-10">
         <PageHeader
           icon={<Heart className="w-5 h-5 text-rose-500" />}
-          title="Marriage Match Finder & Simulator"
+          title={activeTab === "finder" ? "Match Finder" : "Marriage Simulator"}
           className="mb-6"
 
         >
           <p>
-            Compare Kingdom Adventurers marriage pairings and simulate child jobs, stats and awakening.
+            {activeTab === "finder"
+              ? "Find compatible pairs for the residents in your town."
+              : "Choose two parents to preview child jobs, stats and awakening."}
           </p>
         </PageHeader>
 
@@ -2971,10 +2973,10 @@ function MarriageTools({ activeTab }: { activeTab: MarriageTool }) {
         </div>
 
         <nav aria-label="Marriage tools" className="mb-4 grid gap-3 sm:grid-cols-2">
-          <ReferenceToolCard href="/match-finder" label="Marriage compatibility" icon="/website_icons/requested/child_mark.png" />
+          <ReferenceToolCard href="/marriage/compatibility" label="Marriage compatibility" icon="/website_icons/requested/child_mark.png" />
           {activeTab === "finder"
-            ? <ReferenceToolCard href="/match-finder?tab=simulator" label="Marriage Simulator" icon="/website_icons/requested/assign_button.png" />
-            : <ReferenceToolCard href="/match-finder?tab=finder" label="Match Finder" icon="/website_icons/requested/child_mark.png" />}
+            ? <ReferenceToolCard href="/marriage/simulator" label="Marriage Simulator" icon="/website_icons/requested/assign_button.png" />
+            : <ReferenceToolCard href="/marriage/match-finder" label="Match Finder" icon="/website_icons/requested/child_mark.png" />}
         </nav>
 
         <div className="mb-4 rounded-lg border border-red-300 bg-red-50/70 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/20 dark:text-red-300">

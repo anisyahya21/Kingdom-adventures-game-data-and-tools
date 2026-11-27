@@ -106,12 +106,12 @@ export default function UpdatesPage() {
             <li>Jobs pages now show Job ranges, ( searching Range, Deployment Range, Defog Range ). Check out <Link href="/jobs/Monarch" className="underline text-foreground">Monarch</Link>.</li>
             <li>B/ Legendary Shield (B)/(R) &amp; E/ Hat (B)/(R) are no longer missing slot or stat information, they now also show as independent items in Loadout-builder &amp; Equipment Builder.</li>
             <li>You can now add your own guide in the <a href="https://kingdom-adventures-community-tools.vercel.app/guides" className="underline text-foreground">Guides section</a>.</li>
-            <li><Link href="/match-finder?tab=simulator" className="underline text-foreground">Marriage Simulator</Link> child rank results now use the data-backed rank formula for every parent-rank combination. Mixed-rank marriages now resolve correctly, and same-rank marriages now apply the proper same-rank child-rank bonus.</li>
+            <li><Link href="/marriage/simulator" className="underline text-foreground">Marriage Simulator</Link> child rank results now use the data-backed rank formula for every parent-rank combination. Mixed-rank marriages now resolve correctly, and same-rank marriages now apply the proper same-rank child-rank bonus.</li>
             <li><Link href="/jobs" className="underline text-foreground">Jobs</Link> preset buttons are updated to C+1, B+2, A+3, S+4, and S+5 for comparing children from non-awakened parents.</li>
             <li>Added Set Awk to the <Link href="/jobs" className="underline text-foreground">Jobs Database</Link> bulk controls, letting you set all shown jobs to their max stat levels for a chosen awakening without changing their ranks.</li>
             <li>Fixed an off-by-one EXP range issue in the <Link href="/equipment-leveling-optimizer" className="underline text-foreground">Equipment Leveling Optimizer</Link>. Level cap calculations now stop at the correct target level instead of including one extra EXP row.</li>
             <li>Guide author tools have been improved. When you add your own guide, you can now manage guide links directly, including unlinking automatic links and adding your own custom links to selected words. You also receive a private edit link, so you can edit your guide later from another device.</li>
-            <li>Guide links to <Link href="/match-finder?tab=simulator" className="underline text-foreground">Marriage Simulator</Link>, <Link href="/equipment-stats" className="underline text-foreground">Equipment</Link>, and <Link href="/jobs" className="underline text-foreground">Jobs</Link> now open as popups, so readers can check details without leaving the guide.</li>
+            <li>Guide links to <Link href="/marriage/simulator" className="underline text-foreground">Marriage Simulator</Link>, <Link href="/equipment-stats" className="underline text-foreground">Equipment</Link>, and <Link href="/jobs" className="underline text-foreground">Jobs</Link> now open as popups, so readers can check details without leaving the guide.</li>
           </ol>
         </section>
 
@@ -147,7 +147,7 @@ export default function UpdatesPage() {
             <li>Added Marriage Simulator parent-source controls so child stats can optionally follow Father or Mother jobs.</li>
             <li>Marriage simulator now supports two independent simulations., Added a bottom comparison summary between Simulation 1 and Simulation 2.</li>
             <li>Added Jobs preset buttons for C+1, B+2, A+3, S+4, and S+5. It sets all jobs to that rank, with that awakening and stats maxed to that awakening, a good way to compare children from non-awakened parents.</li>
-            <li>Added copper coin upgrade cost to <Link href="/houses?tab=facilities" className="underline text-foreground">facilities</Link>.</li>
+            <li>Added copper coin upgrade cost to <Link href="/facilities" className="underline text-foreground">facilities</Link>.</li>
           </ol>
         </section>
 
@@ -162,7 +162,7 @@ export default function UpdatesPage() {
               Now <Link href="/equipment-exchange" className="underline text-foreground">equipment exchange</Link> utilizes <Link href="/sync-devices" className="underline text-foreground">Device sync</Link> if you have devices synced.
             </li>
             <li>Any place that requires a lot of personalized inputs now have an export and import button, save the text to a note and load it anytime, ( this is only a fail safe ).</li>
-            <li><Link href="/match-finder?tab=simulator" className="underline text-foreground">Marriage sim</Link> now correctly caps Max Level to 999.</li>
+            <li><Link href="/marriage/simulator" className="underline text-foreground">Marriage sim</Link> now correctly caps Max Level to 999.</li>
             <li>Imported the new improved map from KA GameData</li>
             <li>Weekly conquest layer in <Link href="/world-map" className="underline text-foreground">World Map</Link> is now more accurate and improved</li>
           </ol>

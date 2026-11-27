@@ -51,7 +51,8 @@ const ILLUSTRATED_TOOL_ARTWORK: Record<string, string> = {
 const ROUTE_ARTWORK: Record<string, string> = {
   "/valuables": "/valuables",
   "/map-rewards": "/map-rewards",
-  "/jobs": "/jobs-marriage", "/jobs-marriage": "/jobs-marriage", "/match-finder": "/match-finder",
+  "/jobs": "/jobs-marriage", "/jobs-marriage": "/jobs-marriage", "/marriage/compatibility": "/match-finder",
+  "/marriage/match-finder": "/match-finder", "/marriage/simulator": "/match-finder", "/facilities": "/houses/facilities",
   "/equipment": "/equipment", "/equipment-stats": "/equipment-stats", "/equipment-exchange": "/equipment-exchange", "/equipment-leveling-optimizer": "/equipment-leveling-optimizer",
   "/eggs-pets-monsters": "/eggs-pets-monsters", "/eggs": "/eggs", "/monsters-pets": "/monsters-pets", "/monsters": "/monsters", "/monster-pet-stats": "/monster-pet-stats", "/monster-xp": "/monster-xp",
   "/combat": "/combat", "/combat/character-builder": "/combat/character-builder", "/combat/multi-box": "/combat/multi-box", "/combat/formulas": "/combat/formulas",

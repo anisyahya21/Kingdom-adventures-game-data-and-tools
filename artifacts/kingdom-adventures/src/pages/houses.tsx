@@ -894,10 +894,9 @@ function TownHallCard({ f, timeDiscount = 0, resourceDiscount = 0 }: { f: Facili
 
 // -- Page ----------------------------------------------------------------------
 
-export default function HousesPage() {
+export default function HousesPage({ tab }: { tab: PageTab }) {
   const search = useSearch();
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<PageTab>("houses");
   const [facilityTab, setFacilityTab] = useState<FacilityTab>("env");
   const [valuables, setValuables] = useProfileValuables();
   const profileStorageError = useProfileStorageError();
@@ -912,11 +911,11 @@ export default function HousesPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(search);
-    const nextTab = params.get("tab");
-    if (nextTab === "houses" || nextTab === "facilities") {
-      setTab(nextTab);
-    }
-    const nextFacilityTab = params.get("facilityTab");
+    const nextQuery = params.get("search") ?? "";
+    const linkedFacility = tab === "facilities" && nextQuery
+      ? FACILITIES.find(f => f.name.toLowerCase() === nextQuery.trim().toLowerCase())
+      : undefined;
+    const nextFacilityTab = params.get("facilityTab") ?? linkedFacility?.tab;
     if (
       nextFacilityTab === "env" ||
       nextFacilityTab === "materials" ||
@@ -925,12 +924,11 @@ export default function HousesPage() {
       nextFacilityTab === "map"
     ) {
       setFacilityTab(nextFacilityTab);
+    } else {
+      setFacilityTab("env");
     }
-    const nextQuery = params.get("search");
-    if (nextQuery !== null) {
-      setQuery(nextQuery);
-    }
-  }, [search]);
+    setQuery(nextQuery);
+  }, [search, tab]);
 
   const q = query.trim().toLowerCase();
 
@@ -943,14 +941,11 @@ export default function HousesPage() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
 
-      <PageHeader icon={<Home className="w-5 h-5" />} title="Houses & Facilities">
+      <PageHeader icon={<Home className="w-5 h-5" />} title={tab === "houses" ? "Houses & Plots" : "Facilities"}>
         <p>
-          Plan Kingdom Adventurers houses and facilities with plot sizes, building costs, extra beds,
-          shelves, monster room slots, upgrade costs, upgrade time, HP, range, storage, production, and map unlock data.
-        </p>
-        <p>
-          Houses & Plots shows what each S / M / L / XL plot can become and what fits inside. Facilities covers
-          town infrastructure like walls, gates, roads, storehouses, resource production, indoor objects, and map-unlocked buildings.
+          {tab === "houses"
+            ? "Compare plot sizes, building costs, owner jobs, extra beds, shelves and monster room slots."
+            : "Look up facility upgrade costs, upgrade times, storage, production and map unlocks."}
         </p>
       </PageHeader>
 
@@ -961,9 +956,10 @@ export default function HousesPage() {
       >
         <div className="grid gap-3 sm:grid-cols-2">
           {PAGE_TABS.map(t => (
-            <button
+            <Link
               key={t.key}
-              onClick={() => setTab(t.key)}
+              href={t.key === "houses" ? "/houses" : "/facilities"}
+              aria-current={t.key === tab ? "page" : undefined}
               className={`rounded-xl border px-5 py-4 text-left transition-all ${
                 tab === t.key
                   ? "bg-primary text-primary-foreground border-primary shadow-md"
@@ -981,7 +977,7 @@ export default function HousesPage() {
                   </div>
                 </div>
               </div>
-            </button>
+            </Link>
           ))}
         </div>
       </FilterBar>

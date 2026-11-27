@@ -149,6 +149,10 @@
       "destination": "/_search/event-reminders.html"
     },
     {
+      "source": "/facilities",
+      "destination": "/_search/facilities.html"
+    },
+    {
       "source": "/gacha-events",
       "destination": "/_search/gacha-events.html"
     },
@@ -341,8 +345,16 @@
       "destination": "/_search/marriage-diamond-cost.html"
     },
     {
-      "source": "/match-finder",
-      "destination": "/_search/match-finder.html"
+      "source": "/marriage/compatibility",
+      "destination": "/_search/marriage/compatibility.html"
+    },
+    {
+      "source": "/marriage/match-finder",
+      "destination": "/_search/marriage/match-finder.html"
+    },
+    {
+      "source": "/marriage/simulator",
+      "destination": "/_search/marriage/simulator.html"
     },
     {
       "source": "/miscellaneous",
@@ -510,6 +522,47 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/match-finder",
+      "has": [
+        {
+          "type": "query",
+          "key": "tab",
+          "value": "finder"
+        }
+      ],
+      "destination": "/marriage/match-finder",
+      "permanent": true
+    },
+    {
+      "source": "/match-finder",
+      "has": [
+        {
+          "type": "query",
+          "key": "tab",
+          "value": "simulator"
+        }
+      ],
+      "destination": "/marriage/simulator",
+      "permanent": true
+    },
+    {
+      "source": "/houses",
+      "has": [
+        {
+          "type": "query",
+          "key": "tab",
+          "value": "facilities"
+        }
+      ],
+      "destination": "/facilities",
+      "permanent": true
+    },
+    {
+      "source": "/match-finder",
+      "destination": "/marriage/compatibility",
+      "permanent": true
+    },
     {
       "source": "/monster-spawns",
       "destination": "/monsters",

@@ -3,7 +3,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getSeoMeta, getDocumentTitle, getShareImageUrl, SITE_NAME, SITE_URL, encodeCanonicalPath } from "../src/app/seo.ts";
-import { ROUTE_ALIASES, isIndexablePage } from "../src/app/seo-policy.ts";
+import { LEGACY_TOOL_TABS, ROUTE_ALIASES, isIndexablePage } from "../src/app/seo-policy.ts";
 import { SHOP_RECORDS } from "../src/lib/shop-utils.ts";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -86,7 +86,12 @@ const expectedRewrites = [
   ...rewrites,
   { source: "/guides/:slug", destination: "/_search/community-guide.html" },
 ];
-const redirects = Object.entries(ROUTE_ALIASES).map(([source, destination]) => ({ source, destination, permanent: true }));
+const redirects = [
+  ...LEGACY_TOOL_TABS.map(({ source, tab, destination }) => ({
+    source, has: [{ type: "query", key: "tab", value: tab }], destination, permanent: true,
+  })),
+  ...Object.entries(ROUTE_ALIASES).map(([source, destination]) => ({ source, destination, permanent: true })),
+];
 if (JSON.stringify(vercel.rewrites) !== JSON.stringify(expectedRewrites) || JSON.stringify(vercel.redirects) !== JSON.stringify(redirects) || vercel.routes) {
   if (!process.argv.includes("--update-config")) throw new Error("Search routing changed; regenerate and commit vercel.json with --update-config");
   delete vercel.routes;

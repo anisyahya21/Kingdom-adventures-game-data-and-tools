@@ -17,10 +17,16 @@ const cases = [
   {path:"/",canonical:"/",rendered:true},
   {path:"/jobs",canonical:"/jobs",rendered:true},
   {path:"/jobs/Beast%20Tamer",canonical:"/jobs/Beast%20Tamer",rendered:true},
-  {path:"/houses?tab=facilities&search=Tool%20Workshop",canonical:"/houses",rendered:true},
+  {path:"/match-finder",status:308,redirectPath:"/marriage/compatibility"},
+  {path:"/match-finder?tab=finder",status:308,redirectPath:"/marriage/match-finder"},
+  {path:"/match-finder?tab=simulator",status:308,redirectPath:"/marriage/simulator"},
+  {path:"/houses?tab=facilities&search=Tool%20Workshop",status:308,redirectPath:"/facilities",search:"Tool Workshop"},
+  {path:"/facilities?search=Tool%20Workshop",canonical:"/facilities",rendered:true},
+  {path:"/marriage/compatibility",canonical:"/marriage/compatibility",rendered:true},
+  {path:"/marriage/simulator",canonical:"/marriage/simulator",rendered:true},
   {path:"/monster-pet-stats",canonical:"/monster-pet-stats",rendered:true,help:true},
   {path:"/monster-xp",canonical:"/monster-xp",rendered:true,help:true},
-  ...['/guides','/jobs-marriage','/playthrough-guide','/match-finder','/world-map','/world-map-v2','/world-builder'].map(path=>({path,canonical:path,rendered:true,point5:true})),
+  ...['/guides','/jobs-marriage','/playthrough-guide','/marriage/match-finder','/world-map','/world-map-v2','/world-builder'].map(path=>({path,canonical:path,rendered:true,point5:true})),
   {path:"/monster-spawns?monster=Skullene",status:308,redirect:"/monsters?monster=Skullene"},
   {path:"/survey-planner?search=retained",status:308,redirect:"/survey?search=retained"},
   {path:"/skill",status:308,redirect:"/skills"},
@@ -104,11 +110,11 @@ try {
             assert.ok(html.includes('Open Survey Calculator'));
             assert.ok(!html.includes('Could not load the guide.'));
           }
-          if(['/match-finder','/world-map-v2','/world-builder'].includes(item.path)) {
+          if(['/marriage/match-finder','/world-map-v2','/world-builder'].includes(item.path)) {
             const details=html.match(/<details data-tool-help[^>]*>/)?.[0];
             assert.ok(details);
             assert.doesNotMatch(details,/\bopen(?:=|\s|>)/);
-            assert.ok(html.includes(item.path==='/match-finder' ? 'In Match Finder, add your available residents' : item.path==='/world-map-v2' ? 'Switch between isometric and top-view' : 'Choose Build to select'));
+            assert.ok(html.includes(item.path==='/marriage/match-finder' ? 'In Match Finder, add your available residents' : item.path==='/world-map-v2' ? 'Switch between isometric and top-view' : 'Choose Build to select'));
           }
           result.point5ContentPresent=true;
         }
@@ -120,6 +126,12 @@ try {
           result.collapsedHelpPresent=true;
         }
         if(item.noindex) assert.ok(html.includes('content="noindex, follow"'));
+        if(item.redirectPath) {
+          const target = new URL(location,base);
+          assert.equal(target.origin,base.origin);
+          assert.equal(target.pathname,item.redirectPath);
+          if(item.search) assert.equal(target.searchParams.get("search"),item.search);
+        }
         if(item.redirect) {
           const target=new URL(location,base);
           assert.equal(target.pathname+target.search,item.redirect);
@@ -127,8 +139,8 @@ try {
         }
         if(item.sitemap) {
           assert.match(html,/<urlset/);
-          assert.equal((html.match(/<loc>/g)||[]).length,97);
-          assert.ok(!html.includes(`${SITE_URL}/monsters</loc>`));
+          const expected = await readFile(path.join(app,"public/sitemap.xml"),"utf8");
+          assert.deepEqual(html.match(/<loc>.*?<\/loc>/g), expected.match(/<loc>.*?<\/loc>/g));
           assert.ok(html.includes(`${SITE_URL}/survey</loc>`));
         }
         if(item.sitemapIndex) assert.match(html,/<sitemapindex/);

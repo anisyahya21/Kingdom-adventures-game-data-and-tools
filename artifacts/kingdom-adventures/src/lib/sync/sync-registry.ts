@@ -177,7 +177,7 @@ export const SYNC_REGISTRY: readonly SyncFeature[] = [
 
   {
     id: "match-finder-pairs",
-    route: "/match-finder",
+    route: "/marriage/compatibility",
     mode: "remote-commit",
     scope: "community",
     readEndpoint: "/ka-api/ka/shared",
@@ -197,7 +197,7 @@ export const SYNC_REGISTRY: readonly SyncFeature[] = [
 
   {
     id: "match-finder-planner",
-    route: "/match-finder",
+    route: "/marriage/match-finder",
     mode: "local-only",
     scope: "personal",
     localKeys: [

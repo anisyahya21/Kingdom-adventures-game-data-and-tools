@@ -47,9 +47,17 @@ const ROUTE_SEO: Record<string, Omit<SeoMeta, "canonicalPath">> = {
     title: "Kingdom Adventurers Marriage Diamond Cost",
     description: "Calculate the Job Center diamond and copper costs to buy and awaken parents for a level 999 child.",
   },
-  "/match-finder": {
-    title: "Kingdom Adventurers Marriage Calculator & Match Finder",
-    description: "Compare marriage compatibility, plan parent job pairings and simulate child stats and awakening in Kingdom Adventurers.",
+  "/marriage/compatibility": {
+    title: "Kingdom Adventurers Marriage Compatibility",
+    description: "Look up parent job pairs, their affinity grades and possible child jobs in the marriage compatibility table.",
+  },
+  "/marriage/match-finder": {
+    title: "Kingdom Adventurers Match Finder",
+    description: "Enter your town’s residents, choose the child jobs you want and find compatible marriage pairs.",
+  },
+  "/marriage/simulator": {
+    title: "Kingdom Adventurers Marriage Simulator",
+    description: "Choose two parents to calculate possible child jobs, stats, awakening and maximum level.",
   },
   "/equipment": {
     title: "Kingdom Adventurers Equipment Stats and Exchange",
@@ -123,8 +131,12 @@ const ROUTE_SEO: Record<string, Omit<SeoMeta, "canonicalPath">> = {
     description: "Track Kingdom Adventurers training facilities and future planning tools for training-focused town progression.",
   },
   "/houses": {
-    title: "Kingdom Adventurers Buildings & Facilities: Unlocks, Costs and Upgrades",
-    description: "Plan Kingdom Adventurers houses and facilities with plot sizes, building costs, extra beds, shelves, monster rooms, owner jobs, upgrade costs, map unlocks, HP, range, storage, and production data.",
+    title: "Kingdom Adventurers Houses & Plots",
+    description: "Compare houses, plot sizes, building costs, owner jobs, beds, shelves and monster rooms.",
+  },
+  "/facilities": {
+    title: "Kingdom Adventurers Facilities: Upgrade Costs and Times",
+    description: "Look up town facility upgrades, construction times, costs, storage, production and map unlocks.",
   },
   "/survey": {
     title: "Kingdom Adventurers Survey Planner",

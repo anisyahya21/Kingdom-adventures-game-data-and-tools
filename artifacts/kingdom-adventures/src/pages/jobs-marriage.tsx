@@ -62,8 +62,8 @@ export default function JobsMarriagePage() {
             layout="compact"
           />
           <ToolNavigationCard
-            href="/match-finder"
-            title="Match Finder & Marriage Sim"
+            href="/marriage/compatibility"
+            title="Marriage Compatibility"
             description="Find compatible pairs and preview child jobs and awakening."
             layout="compact"
           />

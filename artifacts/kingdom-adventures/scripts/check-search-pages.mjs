@@ -36,12 +36,19 @@ try {
         assert.ok(html.includes('data-prerendered-page='), `No actual application HTML: ${pathname}`);
         assert.ok(!/http:\/\/127\.0\.0\.1:\d+/.test(html), `Local build URL leaked into page HTML: ${pathname}`);
         assert.ok(!html.includes('Use bundled reference data during static rendering'));
-        if(['/jobs','/houses','/skills','/survey','/monsters','/monster-pet-stats','/jobs-marriage','/guides','/playthrough-guide','/match-finder','/world-map','/world-map-v2','/world-builder'].includes(pathname)) assert.ok(html.includes('<h1'), `Missing page heading: ${pathname}`);
+        if(['/jobs','/houses','/skills','/survey','/monsters','/monster-pet-stats','/jobs-marriage','/guides','/playthrough-guide','/marriage/match-finder','/world-map','/world-map-v2','/world-builder'].includes(pathname)) assert.ok(html.includes('<h1'), `Missing page heading: ${pathname}`);
         if(pathname==='/playthrough-guide') {
           assert.ok(html.includes('Your first step'), 'Guide content must be present before JavaScript');
           assert.ok(html.includes('Open Survey Calculator'), 'Guide links to the corresponding calculator');
           assert.ok(!html.includes('Could not load the guide.'), 'Do not publish a guide loading error');
         }
+        const routeMarkers = {
+          "/marriage/compatibility": "First parent job",
+          "/marriage/match-finder": "Quick Add",
+          "/marriage/simulator": "Select mother's job",
+          "/facilities": "Increase Know-How Journal count",
+        };
+        if(routeMarkers[pathname]) assert.ok(html.includes(routeMarkers[pathname]), `Missing tool content for ${pathname}`);
         if(pathname==='/jobs') assert.ok(html.includes('Archer'), 'Actual job records must be present before JavaScript');
         if(pathname==='/monsters') assert.ok(html.includes('Skullene'), 'Actual monster records must be present before JavaScript');
         if(['/monster-pet-stats','/monster-xp'].includes(pathname)) {
@@ -62,7 +69,7 @@ try {
       assert.ok(isIndexablePage(entry));
       assert.ok(entry === "/" || rewritePages.some(r => r.source === entry));
     }
-    for (const expected of ["/research", "/world-builder", "/briefing-room", "/item-sources", "/guides/stat-effects", "/monster-pet-stats", "/survey"]) assert.ok(entries.includes(expected));
+    for (const expected of ["/marriage/compatibility", "/marriage/match-finder", "/marriage/simulator", "/facilities", "/research", "/world-builder", "/briefing-room", "/item-sources", "/guides/stat-effects", "/monster-pet-stats", "/survey"]) assert.ok(entries.includes(expected));
     assert.ok(!sitemap.includes("<lastmod>"), "No invented lastmod timestamps");
   });
   assert.match(await readFile(path.join(output, "sitemap_index.xml"), "utf8"), /<sitemapindex/);
@@ -109,7 +116,7 @@ try {
   });
   page = await context.newPage();
   page.on('pageerror', error => pageErrors.push(error.message));
-  for (const route of ['/monster-pet-stats', '/monster-xp', '/match-finder', '/world-map-v2', '/world-builder']) {
+  for (const route of ['/monster-pet-stats', '/monster-xp', '/marriage/match-finder', '/world-map-v2', '/world-builder']) {
     await page.goto(base + route);
     await page.waitForFunction(route => document.querySelector('#root')?.getAttribute('data-client-route') === route, route);
     const help = page.locator('details[data-tool-help]');
@@ -170,10 +177,10 @@ try {
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), SITE_URL+'/monsters');
 
   await progress('Checking facilities filtered link');
-  await page.goto(base+'/houses?tab=facilities&search=Tool%20Workshop');
+  await page.goto(base+'/facilities?search=Tool%20Workshop');
   await page.getByPlaceholder('Search buildings...').waitFor();
   assert.equal(await page.getByPlaceholder('Search buildings...').inputValue(), 'Tool Workshop');
-  await page.getByRole('button', { name:/Facilities Town facilities/ }).waitFor();
+  await page.getByRole('link', { name:/Facilities Town facilities/ }).waitFor();
   checks.push('houses facilities tab and search query survive');
   await page.screenshot({ path:path.join(reports,'houses-mobile.png'), fullPage:false });
 

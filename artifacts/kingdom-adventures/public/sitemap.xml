@@ -21,6 +21,7 @@
   <url><loc>https://kingdom-adventures-community-tools.vercel.app/equipment-leveling-optimizer</loc></url>
   <url><loc>https://kingdom-adventures-community-tools.vercel.app/equipment-stats</loc></url>
   <url><loc>https://kingdom-adventures-community-tools.vercel.app/event-reminders</loc></url>
+  <url><loc>https://kingdom-adventures-community-tools.vercel.app/facilities</loc></url>
   <url><loc>https://kingdom-adventures-community-tools.vercel.app/gacha-events</loc></url>
   <url><loc>https://kingdom-adventures-community-tools.vercel.app/guides</loc></url>
   <url><loc>https://kingdom-adventures-community-tools.vercel.app/guides/stat-effects</loc></url>
@@ -66,7 +67,10 @@
   <url><loc>https://kingdom-adventures-community-tools.vercel.app/jobs/Wizard</loc></url>
   <url><loc>https://kingdom-adventures-community-tools.vercel.app/kairo-room</loc></url>
   <url><loc>https://kingdom-adventures-community-tools.vercel.app/map-rewards</loc></url>
-  <url><loc>https://kingdom-adventures-community-tools.vercel.app/match-finder</loc></url>
+  <url><loc>https://kingdom-adventures-community-tools.vercel.app/marriage-diamond-cost</loc></url>
+  <url><loc>https://kingdom-adventures-community-tools.vercel.app/marriage/compatibility</loc></url>
+  <url><loc>https://kingdom-adventures-community-tools.vercel.app/marriage/match-finder</loc></url>
+  <url><loc>https://kingdom-adventures-community-tools.vercel.app/marriage/simulator</loc></url>
   <url><loc>https://kingdom-adventures-community-tools.vercel.app/miscellaneous</loc></url>
   <url><loc>https://kingdom-adventures-community-tools.vercel.app/monster-pet-stats</loc></url>
   <url><loc>https://kingdom-adventures-community-tools.vercel.app/monster-xp</loc></url>

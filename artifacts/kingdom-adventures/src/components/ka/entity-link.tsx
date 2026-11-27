@@ -34,7 +34,7 @@ export function getEntityHref(type: KaEntityType, name: string): string | null {
     case "building":
       return getShopHref(cleanName) ?? `/houses?tab=houses&search=${encodeURIComponent(cleanName)}`;
     case "facility":
-      return `/houses?tab=facilities&search=${encodeURIComponent(cleanName)}`;
+      return `/facilities?search=${encodeURIComponent(cleanName)}`;
     case "equipment":
       return `/equipment-stats?search=${encodeURIComponent(cleanName)}`;
     case "skill":

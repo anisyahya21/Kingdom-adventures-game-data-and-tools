@@ -1324,7 +1324,7 @@ There are 2 important points to keep in mind.  They are the reason we always mar
 1. Same Rank Bonus. Children born from parents of the same rank receive some free awakening bonus (and possibly inherit more skill slots. Not confirmed). Mismatch ranks means no bonus at all.
 2. Affinity (shown in-game as Compatibility). When job pairs have higher affinity, child will receive higher Same Rank Bonus. Affinity is the data mined from game and goes from 60-100, while Compatibility is what shown in game as A B C D E
 
-[Match Finder](https://kingdom-adventures-community-tools.vercel.app/match-finder)
+[Match Finder](https://kingdom-adventures-community-tools.vercel.app/marriage/match-finder)
 
 * Part of KA Interactive Tool. Input the jobs you have along with gender (f m u for gender. "guard u" for ex), click "Calculate" at bottom/bottom-right and it find all matches for you.
 

@@ -15,7 +15,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ka/page-header";
 import { fetchAuthSession } from "@/lib/auth-session";
+import { getSeoMeta, SITE_NAME } from "@/app/seo";
+import { isKnownPage } from "@/app/seo-policy";
 import { configuredApiBase } from "@/lib/api";
+
+function analyticsPageName(route: string) {
+  if (route === "/match-finder") return "Marriage pages (combined)";
+  if (route === "/") return "Home";
+  if (!isKnownPage(route)) return route;
+  const title = getSeoMeta(route).title;
+  if (title === SITE_NAME) return route;
+  return title.replace(/^Kingdom Adventurers /, "").replace(/ - Kingdom Adventurers.*$/, "");
+}
 
 type Daily = {
   date: string;
@@ -582,9 +593,10 @@ export default function AdminPage() {
           const rows = (data?.[kind] || [])
             .map((r) => ({
               name: "route" in r ? r.route : r.toolSlug,
+              label: "route" in r ? analyticsPageName(r.route) : r.toolSlug,
               views: r.views,
             }))
-            .filter((r) => r.name.toLowerCase().includes(search.toLowerCase()));
+            .filter((r) => [r.name, r.label].some(text => text.toLowerCase().includes(search.toLowerCase())));
           const max = Math.max(1, ...rows.map((r) => r.views));
           return (
             <Card key={kind}>
@@ -614,13 +626,17 @@ export default function AdminPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          {r.name}
+                          {r.label}
+                          {r.label !== r.name && <small className="block text-muted-foreground">{r.name}</small>}
                         </a>
                       ) : (
                         <span className="break-all">{r.name}</span>
                       )}
                       <span className="shrink-0">{number(r.views)}</span>
                     </div>
+                    {kind === "pages" && r.name === "/houses" && (
+                      <small className="text-muted-foreground">Earlier views include Facilities.</small>
+                    )}
                     <div
                       className="mt-1 h-1.5 overflow-hidden rounded bg-muted"
                       aria-hidden="true"

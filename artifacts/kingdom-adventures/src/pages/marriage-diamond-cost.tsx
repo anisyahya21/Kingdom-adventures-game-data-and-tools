@@ -168,7 +168,7 @@ export default function MarriageDiamondCost() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
-      <Link href="/match-finder" className="inline-block text-sm text-primary hover:underline">← Marriage compatibility</Link>
+      <Link href="/marriage/compatibility" className="inline-block text-sm text-primary hover:underline">← Marriage compatibility</Link>
       <PageHeader title="Marriage Diamond Cost" icon={diamondGuide && <img src={diamondGuide.iconSrc} alt="" className="size-10 object-contain [image-rendering:pixelated]" />}>
         <p>Compare the Job Center cost of A- and S-rank pairings for a Lv 999 child.</p>
       </PageHeader>

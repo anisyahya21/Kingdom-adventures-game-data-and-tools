@@ -7,11 +7,13 @@ export const NAV_SECTIONS: NavSection[] = [
     children: [
       { href: "/jobs", label: "Jobs" },
       { href: "/skills", label: "Skills" },
-      { href: "/houses", label: "Houses" },
+      { href: "/houses", label: "Houses & Plots" },
+      { href: "/facilities", label: "Facilities" },
+      { href: "/marriage/compatibility", label: "Marriage Compatibility" },
       { href: "/shops", label: "Shops" },
       { href: "/item-sources", label: "Items" },
       { href: "/equipment-stats", label: "Equipments" },
-      { href: "/training-facilities", label: "Facilities" },
+      { href: "/training-facilities", label: "Training Facilities" },
       { href: "/research", label: "Research" },
       { href: "/monsters", label: "Monster Database" },
       { href: "/monster-pet-stats", label: "Pets" },
@@ -22,7 +24,8 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "Tools",
     children: [
-      { href: "/match-finder", label: "Marriage Match Finder" },
+      { href: "/marriage/match-finder", label: "Match Finder" },
+      { href: "/marriage/simulator", label: "Marriage Simulator" },
       { href: "/combat", label: "Combat Hub" },
       { href: "/equipment-exchange", label: "Equipment Exchange" },
       { href: "/equipment-leveling-optimizer", label: "Equipment lv Optimizer" },

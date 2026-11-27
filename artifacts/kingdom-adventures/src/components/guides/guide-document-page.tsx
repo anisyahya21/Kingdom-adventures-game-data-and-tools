@@ -609,21 +609,21 @@ function buildGuideLinks(): GuideLink[] {
   ].forEach((facilityName) => {
     add(
       facilityName,
-      `/houses?tab=facilities&facilityTab=map&search=${encodeURIComponent(facilityName)}`,
+      `/facilities?facilityTab=map&search=${encodeURIComponent(facilityName)}`,
     );
   });
 
-  add("Master Smithy", "/houses?tab=facilities&facilityTab=map");
+  add("Master Smithy", "/facilities?facilityTab=map");
   for (const facility of FACILITIES) {
     if (!facility?.name) continue;
-    add(facility.name, `/houses?tab=facilities&search=${encodeURIComponent(facility.name)}`);
+    add(facility.name, `/facilities?search=${encodeURIComponent(facility.name)}`);
   }
 
   add("Master Instructor", buildJobHref("Scholar"));
   add("Master Instructors", buildJobHref("Scholar"));
-  add("Watch Tower", "/houses?tab=facilities&search=Low%20Watchtower");
-  add("Watchtower", "/houses?tab=facilities&search=Low%20Watchtower");
-  add("Windmill", "/houses?tab=facilities&search=Windmill");
+  add("Watch Tower", "/facilities?search=Low%20Watchtower");
+  add("Watchtower", "/facilities?search=Low%20Watchtower");
+  add("Windmill", "/facilities?search=Windmill");
 
   addItemLink("Chaos Stone");
   addItemLink("Chaos Stones", "Chaos Stone");
@@ -645,7 +645,7 @@ function buildGuideLinks(): GuideLink[] {
   addItemLink("Iron Ore");
   addItemLink("Gold Nugget");
   addItemLink("Gold", "Gold Nugget");
-  add("Flower", "/houses?tab=facilities&search=Flowers");
+  add("Flower", "/facilities?search=Flowers");
   addItemLink("High Grade Brick");
   addItemLink("Large Nail");
   addItemLink("Sturdy Board");
@@ -670,7 +670,7 @@ function buildGuideLinks(): GuideLink[] {
   add("Item", "/shops/item-shop");
   add("Armor", "/shops/armor-shop");
   add("Weekly Conquest", "/weekly-conquest");
-  add("Friend Post Office", "/houses?tab=facilities&facilityTab=map&search=Friend%20Post%20Office");
+  add("Friend Post Office", "/facilities?facilityTab=map&search=Friend%20Post%20Office");
   add("Wooden Stick", "/equipment-stats?search=Wooden%20Stick");
   add("Magic Pendant", "/equipment-stats?search=Magic%20Pendant");
   add("Leather Armor", "/equipment-stats?search=Leather%20Armor");
@@ -679,11 +679,11 @@ function buildGuideLinks(): GuideLink[] {
   add("Lightning Staff", "/equipment-stats?search=Lightning%20Staff");
   add("Ninja Headband", "/equipment-stats?search=Ninja%20Headband");
   add("Craftsmanship V", "/skills");
-  add("Stove", "/houses?tab=facilities&search=Stove");
-  add("Simple Stove", "/houses?tab=facilities&search=Simple%20Stove");
-  add("Bonfire", "/houses?tab=facilities&search=Bonfire");
-  add("Kitchen Shelf", "/houses?tab=facilities&search=Kitchen%20Shelf");
-  add("Cooking Counter", "/houses?tab=facilities&search=Cooking%20Counter");
+  add("Stove", "/facilities?search=Stove");
+  add("Simple Stove", "/facilities?search=Simple%20Stove");
+  add("Bonfire", "/facilities?search=Bonfire");
+  add("Kitchen Shelf", "/facilities?search=Kitchen%20Shelf");
+  add("Cooking Counter", "/facilities?search=Cooking%20Counter");
 
   return Array.from(links.entries())
     .map(([label, href]) => ({ label, href }))
@@ -754,12 +754,12 @@ function getContextualGuideEntity(label: string, line: string, offset: number) {
   if (label === "flower" || label === "tomato") {
     if (/^\*\*Tomato, Flower\*\*:/i.test(line) && offset < line.indexOf(":")) {
       const facility = label === "flower" ? "Flowers" : "Tomato";
-      return { href: "/houses?tab=facilities&search=" + facility, icon: getFacilityIconByName(facility) };
+      return { href: "/facilities?search=" + facility, icon: getFacilityIconByName(facility) };
     }
     if (label === "flower") return false;
   }
   if (label === "mover" && (/^\s+facility\b/i.test(after) || /move your fighter back to mover/i.test(line))) {
-    return { href: "/houses?tab=facilities&facilityTab=map&search=Movers", icon: getFacilityIconByName("Movers") };
+    return { href: "/facilities?facilityTab=map&search=Movers", icon: getFacilityIconByName("Movers") };
   }
   if (label === "register" && /^\s+(?:your|their|our|my)\b/i.test(after)) return false;
   if (label === "field" && /on the field\b/i.test(line)) return false;
@@ -1068,7 +1068,7 @@ function guideTargetToHref(target: GuideLinkTarget) {
   if (target.type === "equipment") return buildEquipmentStatsHref(target.equipmentName);
   if (target.type === "job") return buildJobHref(target.jobName);
   if (target.type === "equipment-set") return "#guide-equipment-set";
-  if (target.type === "marriage-sim") return "/match-finder?tab=simulator";
+  if (target.type === "marriage-sim") return "/marriage/simulator";
   return target.href;
 }
 
@@ -2426,7 +2426,7 @@ function MarriageSimPreviewDialog({
           ) : null}
         </div>
 
-        <Link href="/match-finder?tab=simulator">
+        <Link href="/marriage/simulator">
           <Button variant="outline" className="w-full">Open Full Marriage Simulator</Button>
         </Link>
       </DialogContent>
