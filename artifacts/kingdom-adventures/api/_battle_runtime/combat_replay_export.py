@@ -30,7 +30,7 @@ from pathlib import Path
 from combat_runtime_data import load_data
 from combat_scenario import load_scenario
 from combat_setup import prepare_setup
-from combat_sandbox import run_scenario
+from combat_sandbox import TraceSummary, run_scenario
 
 SCHEMA = 'ka-battle-replay-1'
 EXPORTER = 'combat_replay_export.py'
@@ -48,7 +48,7 @@ ENDING_CUT_NOTE = ('endingCutTick is the last tick the engine simulated; the pla
                    'validated.')
 
 
-def ending_cut(result, events, horizon_tick=None):
+def ending_cut(result, events, horizon_tick=None, summary=None):
     """Separate the engine's Verdict/Ending from the declared-Finish tail, from the runner's record only.
 
     Nothing is invented: the boundary is folded from the runner's own event phases.
@@ -66,11 +66,14 @@ def ending_cut(result, events, horizon_tick=None):
     """
     horizon_tick = (result['ticks'] - 1) if horizon_tick is None else horizon_tick
     verdict_tick = result.get('verdictTick')
-    finish_phase = [event['tick'] for event in events if event.get('phase') == FINISH_PHASE]
-    simulated = [event['tick'] for event in events if event.get('phase') != FINISH_PHASE]
-    if simulated:
-        cut_tick = max(simulated)
+    if summary is None:
+        finish_phase = [event['tick'] for event in events if event.get('phase') == FINISH_PHASE]
+        finish_count, first_finish = len(finish_phase), min(finish_phase, default=None)
+        cut_tick = max((event['tick'] for event in events if event.get('phase') != FINISH_PHASE), default=None)
     else:
+        finish_count, first_finish = summary.finish_count, summary.first_finish
+        cut_tick = summary.last_tick
+    if cut_tick is None:
         # No trace requested: fall back to the Ending entry when resolved, else the horizon.
         cut_tick = verdict_tick if verdict_tick is not None else horizon_tick
     return dict(
@@ -79,8 +82,8 @@ def ending_cut(result, events, horizon_tick=None):
         horizonTick=horizon_tick,
         postEndingTicks=(cut_tick - verdict_tick) if verdict_tick is not None else None,
         silentTailTicks=max(0, horizon_tick - cut_tick),
-        finishPhaseEvents=len(finish_phase),
-        finishPhaseFirstTick=min(finish_phase) if finish_phase else None,
+        finishPhaseEvents=finish_count,
+        finishPhaseFirstTick=first_finish,
         endingCutReason=ENDING_CUT_NOTE,
     )
 
@@ -241,9 +244,9 @@ def fold_cells(units, events):
     return cells
 
 
-def build_catalog(units, events, equipment, skills):
+def build_catalog(units, events, equipment, skills, seen_skills=()):
     """Recovered motion/identity values for exactly the ids this run used."""
-    skill_ids, weapon_ids = set(), set()
+    skill_ids, weapon_ids = set(seen_skills), set()
     for unit in units:
         skill_ids.update(unit['skillIds'])
         if unit['weaponId']:
@@ -273,7 +276,8 @@ WINDOW_NOTE = ('finalState.windowed marks a LIVE WINDOW: the run was stopped at 
                'fight - and it must never be shown as one. ticks/horizonTick keep the declared horizon.')
 
 
-def export_replay(scenario, include_events=True, checkpoints=None, resume=None, stop_tick=None, abort=None):
+def export_replay(scenario, include_events=True, checkpoints=None, resume=None, stop_tick=None, abort=None,
+                  normalized_prefix=None):
     """Run one scenario through the authoritative pipeline and return the replay payload.
 
     `stop_tick`/`abort` are passed straight to `run_scenario`; with `stop_tick` the payload is marked
@@ -282,17 +286,33 @@ def export_replay(scenario, include_events=True, checkpoints=None, resume=None, 
     data = deepcopy(scenario)
     normalized = load_scenario(data)
     setup = prepare_setup(deepcopy(data))
+    summary = None
+    if normalized_prefix is not None and include_events:
+        saved = resume.get('traceSummary') if resume is not None else None
+        summary = deepcopy(saved) if saved is not None else TraceSummary()
     report = run_scenario(deepcopy(data), include_trace=include_events, checkpoints=checkpoints,
-                          resume=resume, stop_tick=stop_tick, abort=abort)
+                          resume=resume, stop_tick=stop_tick, abort=abort, trace_summary=summary,
+                          include_manifest=False)
     result = report['result']
     windowed = bool(result.get('windowed'))
 
     entity_names = result['names']
     units = build_units(normalized, setup, entity_names)
     id_to_unit = {unit['entityId']: unit for unit in units}
-    events = normalize_events(report.get('trace') or [], id_to_unit, build_skill_slots(units))
+    trace = report.get('trace') or []
+    # Browser checkpoints retain the exact immutable raw prefix. Its stable unit IDs and
+    # skill slots belong to this same battle, even when an input changes its future.
+    if normalized_prefix and (resume is None or len(normalized_prefix) != resume.get('traceLength', len(resume['trace']))):
+        raise ValueError('normalized event prefix does not match the resumed checkpoint')
+    offset = len(normalized_prefix) if normalized_prefix is not None else 0
+    tail = normalize_events(trace[offset:] if offset else trace, id_to_unit, build_skill_slots(units))
+    events = [*normalized_prefix, *tail] if offset else tail
     equipment, skills = load_profiles()
-    cells = fold_cells(units, events)
+    cells = fold_cells(units, events if summary is None else ())
+    if summary is not None:
+        for entity_id, cell in summary.cells.items():
+            if entity_id in id_to_unit:
+                cells[id_to_unit[entity_id]['unitId']] = list(cell)
 
     final_units = []
     for unit in units:
@@ -347,7 +367,7 @@ def export_replay(scenario, include_events=True, checkpoints=None, resume=None, 
             # `endingCutTick`, so the post-verdict silent tail and the diagnostic horizon chest
             # dispatch are not played as battle time.
             **ending_cut(result, events, horizon_tick=(
-                normalized['tickLimit'] - 1 if windowed else None)),
+                normalized['tickLimit'] - 1 if windowed else None), summary=summary),
             # Additive live-window marker (WINDOW_NOTE). Absent on every full payload.
             windowed=windowed,
             windowStopTick=result.get('windowStopTick') if windowed else None,
@@ -368,7 +388,8 @@ def export_replay(scenario, include_events=True, checkpoints=None, resume=None, 
         ),
         finish=report['finish'],
         postFinish=post_finish_block(report['finish'], result['mathDraws'], result['finishMathDraws']),
-        catalog=build_catalog(units, events, equipment, skills),
+        catalog=build_catalog(units, events if summary is None else (), equipment, skills,
+                              summary.skills if summary is not None else ()),
         metrics=report['metrics'],
         holyHerbRemaining=report['holyHerbRemaining'],
         itemRemaining=report['itemRemaining'], itemUses=report['itemUses'],

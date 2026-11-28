@@ -111,7 +111,63 @@ def finish_lifecycle(engine,verdict,policy='at-horizon'):
     return (reason%(verdict_tick,engine.tick)),dispatched
 
 
-def run_scenario(data,include_trace=False,checkpoints=None,resume=None,stop_tick=None,abort=None):
+class TraceSummary:
+    """Small snapshot of the report fields derived from an append-only combat trace."""
+    def __init__(self):
+        self.offset = 0
+        self.metrics = dict(attackAttempts=0, heals=0, commands=0, failedReleases=0)
+        self.last_prize = self.verdict_tick = self.last_tick = self.first_finish = None
+        self.finish_count = 0
+        self.cells = {}
+        self.skills = set()
+
+    def extend(self, events):
+        for event in events[self.offset:]:
+            kind, tick = event['kind'], event['tick']
+            if kind == 'attack':
+                self.metrics['attackAttempts'] += 1
+            elif kind == 'heal':
+                self.metrics['heals'] += 1
+            elif kind == 'enqueue':
+                self.metrics['commands'] += 1
+            elif kind == 'release' and not event['used']:
+                self.metrics['failedReleases'] += 1
+            elif kind == 'prize':
+                self.last_prize = tick
+            elif kind == 'verdict' and self.verdict_tick is None:
+                self.verdict_tick = tick
+            elif kind == 'cell_change':
+                self.cells[event['target']] = event['cell']
+            skill = event.get('skill', event.get('skillId'))
+            if skill is not None:
+                self.skills.add(skill)
+            if event.get('phase') == 'finish':
+                self.finish_count += 1
+                if self.first_finish is None:
+                    self.first_finish = tick
+            else:
+                self.last_tick = tick
+        self.offset = len(events)
+
+
+def copy_checkpoint_engine(engine):
+    # Destroy removes every component and listener. Copy those empty slots in native list
+    # operations. Keep independent lists and memo entries so reference identity is preserved.
+    # Master skill rows and animation definitions are read-only; frame counters live on entities.
+    memo = {id(table): table for table in
+            (engine.math.skill_rows, engine.animation_resources, engine.effect_resources)}
+    for unit in engine.world.objects.values():
+        if unit['flags'] & 2:
+            components, listeners = unit['components'], unit['listeners']
+            if components.count(None) == len(components) and listeners.count(None) == len(listeners):
+                memo[id(components)], memo[id(listeners)] = components.copy(), listeners.copy()
+                if unit.keys() == {'id', 'flags', 'components', 'listeners'}:
+                    memo[id(unit)] = dict(unit, components=memo[id(components)], listeners=memo[id(listeners)])
+    return deepcopy(engine, memo)
+
+
+def run_scenario(data,include_trace=False,checkpoints=None,resume=None,stop_tick=None,abort=None,
+                 trace_summary=None, include_manifest=True):
     """Run one scenario to the declared horizon, or to `stop_tick` when a bounded caller asks for it.
 
     `stop_tick` (optional) stops the simulation after that tick and marks the report `windowed`: a
@@ -122,7 +178,7 @@ def run_scenario(data,include_trace=False,checkpoints=None,resume=None,stop_tick
     """
     scenario=load_scenario(data)
     support=support_contract(scenario)
-    manifest=run_manifest(scenario,support)
+    manifest=run_manifest(scenario,support) if include_manifest else None
     if any(e['type']=='finish' for e in scenario['inputs']):
         raise ScenarioError('Finish/EXP/teardown is not integrated; supply a tick horizon, not a guessed finish event')
     setup=prepare_setup(scenario)
@@ -163,11 +219,12 @@ def run_scenario(data,include_trace=False,checkpoints=None,resume=None,stop_tick
     if pre is not None:
         if set(pre)!={s['name'] for s in roster}:raise ScenarioError('prePlacement must name every own and enemy fighter exactly once')
         for spec in roster:spec['prePlacement']=pre[spec['name']]
-    receipts=ReceiptLedger()
-    engine=SharedControllers(roster,scenario['mathSeed'],scenario['libSeed'],row_offset=max(3,len(enemy['fighters'])//5+1),
-        movement=True,initialization_orders=[setup['ownFormationOrder'],enemy['formationOrder']],
-        prize_candidates=special_prize_candidates(scenario['encounterId']),receipts=receipts,trace_observations=include_trace)
-    for _ in range(enemy['followerSelectionDraws']):engine.next_lib('follower_selection_deferred')
+    if resume is None:
+        receipts=ReceiptLedger()
+        engine=SharedControllers(roster,scenario['mathSeed'],scenario['libSeed'],row_offset=max(3,len(enemy['fighters'])//5+1),
+            movement=True,initialization_orders=[setup['ownFormationOrder'],enemy['formationOrder']],
+            prize_candidates=special_prize_candidates(scenario['encounterId']),receipts=receipts,trace_observations=include_trace)
+        for _ in range(enemy['followerSelectionDraws']):engine.next_lib('follower_selection_deferred')
     stock=scenario['holyHerbStock'];uses=[]
     items=scenario.get('items',{});item_counts=dict(scenario.get('itemStock',{}));item_uses=[]
     def inputs(world,phase):
@@ -230,11 +287,12 @@ def run_scenario(data,include_trace=False,checkpoints=None,resume=None,stop_tick
         # counters and the entitlement observer travel with the checkpoint, so the resumed run
         # reproduces the byte-identical tick sequence from that checkpoint on. A fresh engine starts
         # at tick -1, so the un-resumed path is unchanged.
-        engine=deepcopy(resume['engine'])
+        engine=copy_checkpoint_engine(resume['engine'])
         # The trace travels as the checkpoint's own append-only snapshot: the event dicts are shared
         # (their own tick is complete before the checkpoint is taken, so nothing rewrites them) and
         # only the list is copied, which keeps resuming cheap enough for a dense checkpoint grid.
-        engine.trace=list(resume['trace']) if resume.get('trace') is not None else engine.trace
+        if resume.get('trace') is not None:
+            engine.trace = resume['trace'][:resume.get('traceLength')]
         stock=resume['stock'];item_counts=dict(resume['itemCounts'])
         uses=deepcopy(resume['uses']);item_uses=deepcopy(resume['itemUses'])
         entitlement_watch=deepcopy(resume['entitlementWatch'])
@@ -246,10 +304,17 @@ def run_scenario(data,include_trace=False,checkpoints=None,resume=None,stop_tick
         trace=world.trace
         world.trace=[]
         try:
-            frozen=deepcopy(world)
+            frozen=copy_checkpoint_engine(world)
         finally:
             world.trace=trace
-        checkpoints.store(dict(tick=world.tick,engine=frozen,trace=list(trace),stock=stock,
+        snapshot = {}
+        if trace_summary is not None:
+            trace_summary.extend(trace)
+            snapshot['traceSummary'] = deepcopy(trace_summary)
+            # All checkpoints in a window share its append-only trace. Each one owns only
+            # the prefix ending here; resume slices that prefix into a new live list.
+            snapshot['traceLength'] = len(trace)
+        checkpoints.store(dict(tick=world.tick,engine=frozen,trace=trace if trace_summary is not None else list(trace),stock=stock,**snapshot,
             itemCounts=dict(item_counts),uses=deepcopy(uses),itemUses=deepcopy(item_uses),
             entitlementWatch=deepcopy(entitlement_watch)))
     def tick_seam(world):
@@ -280,6 +345,8 @@ def run_scenario(data,include_trace=False,checkpoints=None,resume=None,stop_tick
     else:
         stopReason,dispatched=finish_lifecycle(engine,verdict,finish_policy) if resolved else (None,[])
     # `events` aliases engine.trace: Finish draws/events belong to that same timeline.
+    if trace_summary is not None:
+        trace_summary.extend(events)
     result['finishMathDraws']=engine.math_draws-draws_before_finish
     result['mathDraws']=engine.math_draws
     result['libDraws']=engine.lib_draws
@@ -294,7 +361,8 @@ def run_scenario(data,include_trace=False,checkpoints=None,resume=None,stop_tick
     if result['verdictTick'] is None and resolved:
         # Fold the verdict tick from the runner's own `verdict` event (a window never runs the Finish
         # step that would set `engine.verdict_tick`, so the event is the only record).
-        result['verdictTick']=next((event['tick'] for event in events if event['kind']=='verdict'),None)
+        result['verdictTick']=(trace_summary.verdict_tick if trace_summary is not None else
+            next((event['tick'] for event in events if event['kind']=='verdict'),None))
     result['finishTick']=getattr(engine,'finish_tick',None) if resolved else None
     result['finishPolicy']=finish_policy
     if windowed:
@@ -308,7 +376,8 @@ def run_scenario(data,include_trace=False,checkpoints=None,resume=None,stop_tick
     # projectiles could have produced more chests, but the valid player Finish is an actual game
     # action that truncates them. Pending activity is exposed diagnostically and only the observed
     # dispatched count under this legal declared input is reported.
-    last_prize=max((event['tick'] for event in events if event['kind']=='prize'),default=None)
+    last_prize=(trace_summary.last_prize if trace_summary is not None else
+        max((event['tick'] for event in events if event['kind']=='prize'),default=None))
     result['lastPrizeTick']=last_prize
     # A window requests no Ending confirmation at all, so both stay unreported instead of borrowing
     # the value a full run would have produced.
@@ -345,7 +414,7 @@ def run_scenario(data,include_trace=False,checkpoints=None,resume=None,stop_tick
         seeds=dict(math=scenario['mathSeed'],lib=scenario['libSeed']),manifest=manifest,setup=setup,result=result,
         holyHerbUses=uses,holyHerbRemaining=stock,itemUses=item_uses,itemRemaining=item_counts,receipts=receipts.report(),
         finish=None if not resolved else finish_report(verdict,queued_prizes(engine),dispatched),
-        metrics=dict(attackAttempts=sum(e['kind']=='attack' for e in events),
+        metrics=dict(trace_summary.metrics, prizeCallbacks=result['prizeCallbacks']) if trace_summary is not None else dict(attackAttempts=sum(e['kind']=='attack' for e in events),
             heals=sum(e['kind']=='heal' for e in events),commands=sum(e['kind']=='enqueue' for e in events),
             failedReleases=sum(e['kind']=='release' and not e['used'] for e in events),
             prizeCallbacks=result['prizeCallbacks']),

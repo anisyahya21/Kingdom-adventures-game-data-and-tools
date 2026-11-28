@@ -483,18 +483,21 @@ export type ReplayTimeline = {
  * Fold the event stream into per-unit state over time. This is a *derived* view: the events remain
  * the authoritative record, and the last point of every unit is the runner's own final state.
  */
-export function foldBattleReplayTimeline(result: BattleReplayResult): ReplayTimeline {
+export function foldBattleReplayTimeline(result: BattleReplayResult,
+  baseline?: Record<string, Pick<ReplayUnitTimelinePoint, "hp" | "mp" | "state" | "stateName" | "cell">>,
+): ReplayTimeline {
   const state: Record<string, ReplayUnitTimelinePoint[]> = {};
   const current: Record<string, ReplayUnitTimelinePoint> = {};
   for (const unit of result.units) {
+    const prior = baseline?.[unit.unitId];
     const point: ReplayUnitTimelinePoint = {
       tick: 0,
       seq: -1,
-      hp: unit.startHp,
-      mp: unit.startMp,
-      state: 0,
-      stateName: null,
-      cell: [unit.cell[0], unit.cell[1]],
+      hp: prior?.hp ?? unit.startHp,
+      mp: prior?.mp ?? unit.startMp,
+      state: prior?.state ?? 0,
+      stateName: prior?.stateName ?? null,
+      cell: prior?.cell ?? [unit.cell[0], unit.cell[1]],
     };
     current[unit.unitId] = point;
     state[unit.unitId] = [point];

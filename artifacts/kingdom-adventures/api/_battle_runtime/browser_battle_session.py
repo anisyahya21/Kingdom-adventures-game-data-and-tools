@@ -38,6 +38,7 @@ path is emitted, and two identical session sequences produce byte-identical repl
 """
 import hashlib
 import json
+from bisect import bisect_left
 from copy import deepcopy
 
 from combat_interaction import (HOLY_HERB, PHASES, WINDOW_TICKS, WINDOW_TICKS_MAX,
@@ -94,7 +95,7 @@ class BrowserBattleSession:
     """
 
     def __init__(self, scenario, window_ticks=WINDOW_TICKS, max_window_ticks=WINDOW_TICKS_MAX,
-                 checkpoint_limit=DEFAULT_CHECKPOINT_LIMIT):
+                 checkpoint_limit=DEFAULT_CHECKPOINT_LIMIT, incremental=False):
         if not isinstance(scenario, dict):
             raise BrowserBattleSessionError('browser-battle-invalid-scenario',
                                             'scenario must be a JSON object')
@@ -107,6 +108,9 @@ class BrowserBattleSession:
         self.max_window_ticks = max_window_ticks
         self.window_ticks = self._window(window_ticks)
         self.checkpoint_limit = checkpoint_limit
+        # A worker owns its replay exclusively. Public Python callers can mutate returned dicts,
+        # so they retain the independent full normalization and prefix audit by default.
+        self.incremental = incremental
         # Normalizing keeps the recovered loader's own household-pet expansion and validation; the
         # branch schedule is built on the normalized copy, exactly as combat_interaction does.
         try:
@@ -150,6 +154,8 @@ class BrowserBattleSession:
         """Simulate the next bounded window from the newest checkpoint and return its replay."""
         self._require_started()
         if self.stop_tick >= self.horizon:
+            self._update_offset = len(self._displayed_events)
+            self._update_tick = self.stop_tick + 1
             return self._replay
         if window_ticks is not None:
             self.window_ticks = self._window(window_ticks)
@@ -160,7 +166,8 @@ class BrowserBattleSession:
         return self._run_window(start_tick=start_tick, stop_tick=stop, resume=resume,
                                 boundary=self.stop_tick + 1)
 
-    def use_consumable(self, item, tick, phase=None, displayed_tick=None, window_ticks=None):
+    def use_consumable(self, item, tick, phase=None, displayed_tick=None, window_ticks=None,
+                       replay_update=False):
         """Dispatch one consumable at a displayed tick without re-simulating the whole fight.
 
         The command is validated/inserted with the recovered interaction rules
@@ -192,23 +199,28 @@ class BrowserBattleSession:
         # A checkpoint at or after the command tick already holds that tick's OLD dispatch, so it can
         # never be reused for the branched schedule.
         resume = self._resume_below(entry['tick'])
+        previous_checkpoints = self._checkpoints
         self._drop_at_or_after(entry['tick'])
         index = insert_command(self.working['inputs'], entry)
         start_tick = -1 if resume is None else resume['tick']
-        stop = min(self.horizon, entry['tick'] + self.window_ticks)
+        # Publish the applied input first. Ordinary lookahead resumes on the next advance.
+        stop = min(self.horizon, entry['tick'] + (4 if replay_update else self.window_ticks))
         # The branch differs from the displayed stream only at/after the command tick, so the prefix
         # below it must be untouched; the extra tick-1 checkpoint makes a repeat click at the same
         # tick cheap.
+        extra_ticks = (entry['tick'] - 1,) if replay_update else (entry['tick'] - 1, entry['tick'])
         try:
             replay = self._run_window(start_tick=start_tick, stop_tick=stop, resume=resume,
                                       boundary=entry['tick'],
-                                      extra_ticks=(entry['tick'] - 1 if entry['tick'] > 0 else None,
-                                                   entry['tick']))
-        except BrowserBattleSessionError:
+                                      extra_ticks=extra_ticks)
+        except Exception:
             # Fail closed without leaving the branch schedule half-inserted.
             self.working['inputs'].pop(index)
+            self._checkpoints = previous_checkpoints
             raise
         self.commands.append(dict(description, scheduleIndex=index))
+        if replay_update:
+            return self.replay_update()
         event = dispatch_event(replay, description['item'], entry['tick'],
                                dispatch_rank(self.working['inputs'], index, description['item']))
         acceptance = None if event is None else acceptance_report(
@@ -280,13 +292,22 @@ class BrowserBattleSession:
     def _run_window(self, start_tick, stop_tick, resume, boundary, extra_ticks=()):
         previous = self._displayed_events
         self._run_wanted(start_tick, stop_tick, extra_ticks)
+        preserved = resume['traceLength'] if self.incremental and resume is not None else 0
+        prefix = previous[:preserved] if preserved else []
         replay = export_replay(self.working, include_events=True, resume=resume,
-                               stop_tick=stop_tick, checkpoints=self)
+                               stop_tick=stop_tick, checkpoints=self,
+                               normalized_prefix=prefix if self.incremental else None)
         records, self._pending = self._pending, []
         events = replay['events']
         if boundary is not None and previous is not None:
-            old_prefix = [event for event in previous if event['tick'] < boundary]
-            new_prefix = [event for event in events if event['tick'] < boundary]
+            # Only the gap between the checkpoint and the command was re-simulated.
+            # The older prefix is shared by construction. Check the gap with the same
+            # byte-level guard as before, including its event count and order.
+            key = lambda event: event['tick']
+            old_end = bisect_left(previous, boundary, lo=preserved, key=key)
+            new_end = bisect_left(events, boundary, lo=preserved, key=key)
+            old_prefix = previous[preserved:old_end]
+            new_prefix = events[preserved:new_end]
             if _events_digest(old_prefix) != _events_digest(new_prefix):
                 raise BrowserBattleSessionError(
                     'browser-battle-prefix-mismatch',
@@ -298,7 +319,15 @@ class BrowserBattleSession:
         self._merge(records)
         self._replay = replay
         self._displayed_events = events
+        self._update_offset = new_end if boundary is not None and previous is not None else 0
+        self._update_tick = boundary
         return replay
+
+    def replay_update(self):
+        """Wire format for a single ordered worker session; full replay remains available locally."""
+        offset = self._update_offset
+        return dict(keepEvents=offset, fromTick=self._update_tick,
+                    replay=dict(self._replay, events=self._displayed_events[offset:]))
 
     def _resume_below(self, tick):
         candidates = [record for record in self._checkpoints if record['tick'] < tick]

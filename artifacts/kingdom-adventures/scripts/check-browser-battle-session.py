@@ -113,6 +113,32 @@ def run():
     check('advance is deterministic', canonical(twin_advance), canonical(advance))
     check('consumable is deterministic', canonical(twin_result['replay']), canonical(result['replay']))
 
+    # The browser transmits a suffix. Compare its reconstruction (including metadata and stock)
+    # against the independent exporter after a rewind, a repeat click and the final window.
+    live = bridge.BrowserBattleSession(raw, window_ticks=WINDOW, incremental=True)
+    displayed = live.start()
+
+    def check_update(label):
+        nonlocal displayed
+        update = live.replay_update()
+        prefix = [event for event in displayed['events'] if event['tick'] < update['fromTick']]
+        check(label + ' preserves exactly the previous prefix', update['keepEvents'], len(prefix))
+        displayed = dict(update['replay'], events=prefix + update['replay']['events'])
+        check(label + ' equals the authoritative replay', digest(displayed),
+              digest(fresh(live.working, live.stop_tick)))
+
+    live.advance()
+    check_update('live advance')
+    for label in ('live herb', 'repeat herb'):
+        live.use_consumable(HERB, tick=tick, replay_update=True)
+        check_update(label)
+    while not live.window_status()['complete']:
+        live.advance()
+        check_update('live extension at tick ' + str(live.stop_tick))
+    live.advance()
+    check_update('advance after completion')
+    check('complete session sends no more events', live.replay_update()['replay']['events'], [])
+
     # A completed session stops windowing and refuses a tick beyond its edge.
     while not session.window_status()['complete']:
         session.advance(window_ticks=WINDOW)

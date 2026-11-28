@@ -505,14 +505,13 @@ export function generatedFrameIndexForTick(
   tick: number,
 ): number {
   if (frames.length === 0) return -1;
-  const exact = frames.findIndex((frame) => frame.tick === tick);
-  if (exact >= 0) return exact;
-  let before = -1;
-  for (let index = 0; index < frames.length; index += 1) {
-    if (frames[index].tick <= tick) before = index;
-    else break;
+  let lo = 0, hi = frames.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (frames[mid].tick < tick) lo = mid + 1;
+    else hi = mid;
   }
-  return before >= 0 ? before : 0;
+  return frames[lo]?.tick === tick ? lo : Math.max(0, lo - 1);
 }
 
 /* ------------------------------------------------------------------ */

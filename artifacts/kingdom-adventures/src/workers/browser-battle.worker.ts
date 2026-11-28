@@ -58,13 +58,16 @@ async function execute(request: BattleRequest): Promise<string> {
     python.globals.set("_browser_start_ticks", Math.max(1, Math.min(200, Math.trunc(request.ticks ?? 160))));
     return String(python.runPython(`
 # Keep rollback points across the largest 4x playback buffer (480 + one 200-tick batch).
-_browser_session = BrowserBattleSession(json.loads(_browser_scenario_json), window_ticks=_browser_start_ticks, checkpoint_limit=40)
+_browser_session = BrowserBattleSession(json.loads(_browser_scenario_json), window_ticks=_browser_start_ticks, checkpoint_limit=40, incremental=True)
 json.dumps(_browser_session.start(), separators=(',', ':'))
 `));
   }
   if (request.action === "advance") {
     python.globals.set("_browser_advance_ticks", Math.max(1, Math.min(200, Math.trunc(request.ticks ?? 100))));
-    return String(python.runPython("json.dumps(_browser_session.advance(_browser_advance_ticks), separators=(',', ':'))"));
+    return String(python.runPython(`
+_browser_session.advance(_browser_advance_ticks)
+json.dumps(_browser_session.replay_update(), separators=(',', ':'))
+`));
   }
   if (request.action === "use-item") {
     if (typeof request.item !== "string" || !Number.isInteger(request.tick)) {
@@ -72,7 +75,7 @@ json.dumps(_browser_session.start(), separators=(',', ':'))
     }
     python.globals.set("_browser_item", request.item);
     python.globals.set("_browser_tick", request.tick);
-    return String(python.runPython("json.dumps(_browser_session.use_consumable(_browser_item, _browser_tick)['replay'], separators=(',', ':'))"));
+    return String(python.runPython("json.dumps(_browser_session.use_consumable(_browser_item, _browser_tick, replay_update=True), separators=(',', ':'))"));
   }
   throw new Error("Unknown browser combat action.");
 }

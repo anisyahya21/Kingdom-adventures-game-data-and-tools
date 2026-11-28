@@ -95,8 +95,8 @@ import {
   viewProfileById,
   type BattleUnit,
 } from "@/lib/battle-replay";
-import { battlePlaybackEndTick, parseBattleReplayResult, type BattleReplayEvent, type BattleReplayResult } from "@/lib/battle-replay-result";
-import { advanceBrowserBattle, browserBattleActive, startBrowserBattle, useBrowserBattleItem } from "@/lib/browser-battle";
+import { battlePlaybackEndTick, type BattleReplayEvent, type BattleReplayResult } from "@/lib/battle-replay-result";
+import { advanceBrowserBattle, browserBattleActive, currentBrowserBattleReplay, startBrowserBattle, useBrowserBattleItem } from "@/lib/browser-battle";
 import type { FighterVitals } from "@/lib/native-fighter-gauges";
 import { downloadJson } from "@/lib/download-json";
 import { COMBAT_FEEDBACK, feedbackDraw, monsterHitOffset } from "@/lib/combat-feedback";
@@ -458,6 +458,7 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
    */
   const [branch, setBranch] = useState<BranchView | null>(null);
   const [localReplay, setLocalReplay] = useState<BattleReplayResult | null>(null);
+  const framePrefix = useRef<{ replay: BattleReplayResult; frames: ReturnType<typeof buildGeneratedFrames>; beforeTick: number } | null>(null);
   const localSession = useRef(browserBattleActive() && !initialRecord);
   const restoringRef = useRef(false);
   const advancingRef = useRef(false);
@@ -476,11 +477,11 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
   useEffect(() => {
     if (initialRecord || localSession.current || restoringRef.current || !record?.replay.finalState.windowed || !record.scenarioJson) return;
     restoringRef.current = true;
-    void startBrowserBattle(record.scenarioJson).then((payload) => {
-      const parsed = parseBattleReplayResult(JSON.parse(payload));
-      if (!parsed.result || parsed.issues.length) throw new Error(parsed.issues.join("; ") || "Invalid browser replay");
+    void startBrowserBattle(record.scenarioJson).then(() => {
+      const replay = currentBrowserBattleReplay();
+      if (!replay) throw new Error("The browser battle did not start.");
       localSession.current = true;
-      setLocalReplay(parsed.result);
+      setLocalReplay(replay);
       setStep(0);
     }).catch((error) => {
       setInteractionError(`Could not resume the browser battle: ${error instanceof Error ? error.message : String(error)}`);
@@ -549,13 +550,28 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
   );
   const frames = useMemo(() => {
     if (!displayedReplay) return [];
-    return buildGeneratedFrames(displayedReplay).filter((entry) => entry.tick <= playbackEndTick);
+    const prefix = framePrefix.current;
+    return buildGeneratedFrames(displayedReplay, prefix?.replay === displayedReplay ? prefix : undefined)
+      .filter((entry) => entry.tick <= playbackEndTick);
   }, [displayedReplay, playbackEndTick]);
   const coverage = useMemo(
     () => (displayedReplay ? generatedCoverage(displayedReplay, units, record?.warnings ?? []) : null),
     [displayedReplay, units, record],
   );
   const skillEvents = useMemo(() => (displayedReplay ? generatedSkillEvents(displayedReplay) : []), [displayedReplay]);
+  // These lookups run on every animation tick. Only index new playback data when the replay changes.
+  const stageEvents = useMemo(() => {
+    const projectiles: BattleReplayEvent[] = [], trails: BattleReplayEvent[] = [], items: BattleReplayEvent[] = [];
+    let skillBirths = false, sound = false;
+    for (const event of displayedReplay?.events ?? []) {
+      if (event.kind === "projectile_launch") projectiles.push(event);
+      if (event.kind === "effect_birth" && event.type === 17) trails.push(event);
+      if (event.kind === "effect_birth" && event.type === 15 && typeof event.skillId === "number" && event.casterUnitId) skillBirths = true;
+      if (event.kind === "battle_item") items.push(event);
+      if (event.kind === "sound_request") sound = true;
+    }
+    return { projectiles, trails, items, skillBirths, sound };
+  }, [displayedReplay]);
   const skillReleases = useMemo(() => (displayedReplay ? generatedSkillReleases(displayedReplay) : []), [displayedReplay]);
   const outcome = useMemo(() => (displayedReplay ? generatedFinishOutcome(displayedReplay) : null), [displayedReplay]);
   const rewardSummary = useMemo(() => (outcome ? generatedRewardSummary(outcome) : null), [outcome]);
@@ -711,13 +727,15 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
       if (edge >= verdictTick + 120) return;
     } else if (edge - shownTick > bufferTarget) return;
     advancingRef.current = true;
-    void advanceBrowserBattle(200).then((payload) => {
-      const parsed = parseBattleReplayResult(JSON.parse(payload));
-      if (!parsed.result || parsed.issues.length) throw new Error(parsed.issues.join("; ") || "Invalid browser replay");
-      setLocalReplay(parsed.result);
+    // An item shares this worker with lookahead. Yield after two seconds of battle time
+    // so a click cannot queue behind a full ten-second simulation window.
+    void advanceBrowserBattle(40).then(({ base, fromTick, result }) => {
+      if (busyConsumableRef.current) return;
+      framePrefix.current = base === displayedReplay ? { replay: result, frames, beforeTick: fromTick } : null;
+      setLocalReplay(result);
       if (windowEdgeStopRef.current && (
-        typeof parsed.result.finalState.verdictTick !== "number" ||
-        (parsed.result.finalState.endingCutTick ?? -1) > shownTick
+        typeof result.finalState.verdictTick !== "number" ||
+        (result.finalState.endingCutTick ?? -1) > shownTick
       )) {
         windowEdgeStopRef.current = false;
         setPlaying(true);
@@ -792,13 +810,16 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
       setBusyConsumable(row.key);
       setInteractionError(null);
       try {
-        const payload = await useBrowserBattleItem(row.key, tick);
-        const parsed = parseBattleReplayResult(JSON.parse(payload));
-        if (!parsed.result || parsed.issues.length) {
-          throw new Error(parsed.issues.join("; ") || "Invalid browser replay");
-        }
-        setLocalReplay(parsed.result);
-        setStep(generatedFrameIndexForTick(buildGeneratedFrames(parsed.result), tick));
+        const { base, fromTick, result } = await useBrowserBattleItem(row.key, tick);
+        // A lookahead that finished during this click only appended to the same session.
+        const sharedHistory = base === displayedReplay || (displayedReplay.events.length > 0 &&
+          displayedReplay.events.length <= base.events.length &&
+          base.events[0] === displayedReplay.events[0] &&
+          base.events[displayedReplay.events.length - 1] === displayedReplay.events[displayedReplay.events.length - 1]);
+        framePrefix.current = sharedHistory ? { replay: result, frames, beforeTick: fromTick } : null;
+        setLocalReplay(result);
+        // Every tick through the click, including its ordinal, is preserved.
+        setStep(generatedFrameIndexForTick(frames, tick));
         setPlaying(resumePlaying);
       } catch (error) {
         setInteractionError(`Item use failed: ${error instanceof Error ? error.message : String(error)}`);
@@ -1130,7 +1151,7 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
   const feedbackWindow = frames.slice(Math.max(0, impactEndStep - COMBAT_FEEDBACK.textLifetime + 1), impactEndStep + 1);
   const overlays = buildGeneratedStageOverlays({
     events: feedbackWindow.flatMap((recentFrame) => recentFrame.events),
-    authoritativeSkillBirths: displayedReplay.events.some((event) => event.kind === "effect_birth" && event.type === 15 && typeof event.skillId === "number" && Boolean(event.casterUnitId)),
+    authoritativeSkillBirths: stageEvents.skillBirths,
     skillBirthAnchorOf: (event) => {
       const position = event.position;
       if (!Array.isArray(position) || position.length !== 3 || !position.every((n) => typeof n === "number" && Number.isFinite(n))) return null;
@@ -1150,8 +1171,8 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
     impactEvents: impactWindow.flatMap((impactFrame) => impactFrame.events),
     impactTick: currentTick,
   });
-  const projectiles = combatProjectilesAt(displayedReplay.events, currentTick, rowOffset, viewPanX);
-  const trails = combatTrailsAt(displayedReplay.events, currentTick, rowOffset, viewPanX);
+  const projectiles = combatProjectilesAt(stageEvents.projectiles, currentTick, rowOffset, viewPanX);
+  const trails = combatTrailsAt(stageEvents.trails, currentTick, rowOffset, viewPanX);
   const monsterHits = new Map<string, number>();
   for (const recentFrame of feedbackWindow) {
     for (const event of recentFrame.events) {
@@ -1199,7 +1220,7 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
   /** the raw skill log is filtered to the displayed tick too, so no future event is ever shown */
   const visibleSkillEvents = skillEvents.filter((event) => event.tick <= currentTick);
   const consumableRows = generatedConsumableRows({
-    replay: displayedReplay,
+    replay: { ...displayedReplay, events: stageEvents.items },
     tick: currentTick,
     scenario: activeScenario,
     frameUnits: frame?.units ?? null,
@@ -1547,7 +1568,7 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
               <output className="w-8">{Math.round(soundVolume * 100 / 255)}%</output>
             </label>
             {soundError ? <span role="status" className="text-xs">Sound could not be loaded.</span> : null}
-            {soundEnabled && !displayedReplay.events.some((event) => event.kind === "sound_request")
+            {soundEnabled && !stageEvents.sound
               ? <span className="text-xs">Run this battle again to hear attack and skill sounds.</span> : null}
             <Button size="sm" disabled={busyConsumable !== null} onClick={() => { setVerdictDismissed(false); setPlaying((value) => !value); }} data-action="toggle-play" data-playing={playing}>
               {busyConsumable !== null ? "Applying…" : playing ? "Pause" : "Play"}

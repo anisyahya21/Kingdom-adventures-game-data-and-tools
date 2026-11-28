@@ -735,9 +735,25 @@ function isStatusRemoval(kind: string): boolean {
  * own final state. The per-unit HP/MP/state/cell fold is the shared `foldBattleReplayTimeline` (one
  * authoritative fold), and the animation/status lifecycle is read from the runner's own events.
  */
-export function buildGeneratedFrames(replay: BattleReplayResult): GeneratedFrame[] {
-  const timeline = foldBattleReplayTimeline(replay);
-  const events = (replay.events as BattleReplayEvent[]).slice().sort((a, b) => a.seq - b.seq);
+export function buildGeneratedFrames(replay: BattleReplayResult,
+  prefix?: { frames: GeneratedFrame[]; beforeTick: number },
+): GeneratedFrame[] {
+  // The old edge contains a synthetic closing state and must be folded again.
+  const old = replay.finalState.windowed ? prefix?.frames : undefined;
+  const count = old?.length && prefix ? Math.max(0, Math.min(old.length - 1, prefix.beforeTick - old[0].tick)) : 0;
+  const frames = count && old ? old.slice(0, count) : [];
+  const seed = frames[frames.length - 1];
+  let lo = 0;
+  if (seed) {
+    let hi = replay.events.length;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (replay.events[mid].tick <= seed.tick) lo = mid + 1;
+      else hi = mid;
+    }
+  }
+  const events = replay.events.slice(lo).sort((a, b) => a.seq - b.seq);
+  const timeline = seed ? foldBattleReplayTimeline({ ...replay, events }, seed.units) : foldBattleReplayTimeline(replay);
   const byTick = new Map<number, BattleReplayEvent[]>();
   let minTick = 0;
   let maxTick = 0;
@@ -752,7 +768,7 @@ export function buildGeneratedFrames(replay: BattleReplayResult): GeneratedFrame
     maxTick = Math.max(maxTick, replay.finalState.windowStopTick);
   }
   const ticks: number[] = [];
-  for (let tick = minTick; tick <= maxTick; tick += 1) ticks.push(tick);
+  for (let tick = seed ? seed.tick + 1 : minTick; tick <= maxTick; tick += 1) ticks.push(tick);
 
   const unitIds = Object.keys(timeline.units);
   const replayUnit = new Map(replay.units.map((unit) => [unit.unitId, unit]));
@@ -766,19 +782,21 @@ export function buildGeneratedFrames(replay: BattleReplayResult): GeneratedFrame
   /** units the runner has revived and that have not left moving 2 since (revival walk vs movement) */
   const revived: Record<string, boolean> = {};
   for (const unitId of unitIds) {
+    const prior = seed?.units[unitId];
     cursor[unitId] = 0;
-    previous[unitId] = "waiting";
-    stateTick[unitId] = 0;
-    lastClip[unitId] = { clipId: null, behavior: null, startTick: 0 };
-    animation[unitId] = { frame: null, rate: null, clip: null, startTick: 0 };
-    statuses[unitId] = new Set();
-    flights[unitId] = null;
-    revived[unitId] = false;
+    previous[unitId] = prior?.visual ?? "waiting";
+    stateTick[unitId] = prior?.stateTick ?? 0;
+    const startTick = prior?.animationStartTick ?? 0;
+    lastClip[unitId] = { clipId: prior?.clipId ?? null, behavior: prior?.clipBehavior ?? null, startTick };
+    animation[unitId] = { frame: prior?.animationFrame ?? null, rate: prior?.animationRate ?? null,
+      clip: prior?.animationClip ?? null, startTick };
+    statuses[unitId] = new Set(prior?.status);
+    flights[unitId] = prior?.flight ?? null;
+    revived[unitId] = prior?.state === 2 && prior.visual === "revival_moving";
   }
 
-  const frames: GeneratedFrame[] = [];
-  for (let index = 0; index < ticks.length; index += 1) {
-    const tick = ticks[index];
+  for (const tick of ticks) {
+    const index = frames.length;
     const applied = byTick.get(tick) ?? [];
 
     // Status fold: the runner's own status events only; removal kinds drop the tag again.
