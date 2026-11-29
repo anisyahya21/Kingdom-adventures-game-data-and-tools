@@ -7,20 +7,28 @@ type ReleaseNote = {
 };
 
 export const latestReleaseNote: ReleaseNote = {
-  date: "2026-11-26",
-  title: "Town Rank and Item Reference",
+  date: "2026-11-29",
+  title: "Marriage compatibility and awakenings",
   changes: [
-    { label: "Town Rank", href: "/town-rank", description: "Cleaned up the Town Rank page." },
-    { label: "Item Reference", href: "/shops/items-reference", description: "Moved Item Reference from Shops to Miscellaneous and redesigned the page. The new Facilities view groups items by the facility that produces them." },
-    { label: "Marriage Diamond Cost", href: "/marriage-diamond-cost", description: "Calculate the diamonds and copper needed to buy and awaken A- or S-rank parents for a Lv 999 child. Compare pairings by affinity and adjust prices for your Diamond Guides. Copper totals assume full starting stock at the Job Center." },
-    { label: "Marriage Simulator", href: "/marriage/simulator", description: "See the combined parent awakenings needed for Lv 999 and how many you’re missing. Scholar now uses Rank F." },
-    { label: "Job Center", href: "/job-center", description: "See diamond prices, starting stock, copper restock fees, and awakening points per copy. Select how many Diamond Guides you own to update the prices." },
-    { label: "Job Database", href: "/jobs", description: "Added Rank F to the filter so you can see Scholar’s stats. Fixed Rank B Artist’s sprite and updated the job previews’ idle animation." },
+    { label: "Marriage Simulator", href: "/marriage/simulator", description: "Choose either parent to see a coloured compatibility grade and percentage beside each job in the other parent’s dropdown. Father and Mother now have separate, centred panels, with job, rank and awakening on one line even on phones." },
+    { label: "Marriage Diamond Cost", href: "/marriage-diamond-cost", description: "Look up how many awakenings the parents need between them for a Lv 999 child. The A–E affinity tables show the parents’ contribution, the same-rank bonus and the total before affinity applies. The same breakdown appears for your selected pair, with softer colours in dark mode." },
   ],
 };
 
 export const releaseNotes: ReadonlyArray<ReleaseNote> = [
   latestReleaseNote,
+  {
+    date: "2026-11-26",
+    title: "Town Rank and Item Reference",
+    changes: [
+      { label: "Town Rank", href: "/town-rank", description: "Cleaned up the Town Rank page." },
+      { label: "Item Reference", href: "/shops/items-reference", description: "Moved Item Reference from Shops to Miscellaneous and redesigned the page. The new Facilities view groups items by the facility that produces them." },
+      { label: "Marriage Diamond Cost", href: "/marriage-diamond-cost", description: "Calculate the diamonds and copper needed to buy and awaken A- or S-rank parents for a Lv 999 child. Compare pairings by affinity and adjust prices for your Diamond Guides. Copper totals assume full starting stock at the Job Center." },
+      { label: "Marriage Simulator", href: "/marriage/simulator", description: "See the combined parent awakenings needed for Lv 999 and how many you’re missing. Scholar now uses Rank F." },
+      { label: "Job Center", href: "/job-center", description: "See diamond prices, starting stock, copper restock fees, and awakening points per copy. Select how many Diamond Guides you own to update the prices." },
+      { label: "Job Database", href: "/jobs", description: "Added Rank F to the filter so you can see Scholar’s stats. Fixed Rank B Artist’s sprite and updated the job previews’ idle animation." },
+    ],
+  },
   {
     date: "2026-11-17",
     title: "Map Rewards and Valuables",
