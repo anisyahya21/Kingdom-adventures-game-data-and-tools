@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, X, Search } from "lucide-react";
 import { matchesLooseSearch } from "@/lib/search-normalize";
@@ -6,6 +6,7 @@ import { matchesLooseSearch } from "@/lib/search-normalize";
 export interface SSOption {
   value: string;
   label: string;
+  detail?: string | ReactElement;
   icon?: string;
 }
 
@@ -19,6 +20,7 @@ interface Props {
   clearOnSelect?: boolean;
   disabled?: boolean;
   searchThreshold?: number | null;
+  minMenuWidth?: number;
 }
 
 export function SearchableSelect({
@@ -31,6 +33,7 @@ export function SearchableSelect({
   clearOnSelect = false,
   disabled = false,
   searchThreshold = 8,
+  minMenuWidth = 200,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -45,17 +48,19 @@ export function SearchableSelect({
   const filtered = query.trim()
     ? options.filter((o) => matchesLooseSearch(o.label, query))
     : options;
-  const useSimpleSelect = searchThreshold !== null && options.length <= searchThreshold;
+  const useSimpleSelect = searchThreshold !== null && options.length <= searchThreshold
+    && options.every((option) => !option.detail || typeof option.detail === "string");
 
   const updateDropPos = () => {
     if (!triggerRef.current) return;
     const rect = triggerRef.current.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
     const above = spaceBelow < 240 && rect.top > 240;
+    const width = Math.min(window.innerWidth, Math.max(rect.width, minMenuWidth));
     setDropStyle({
       position: "fixed",
-      left: rect.left,
-      width: Math.max(rect.width, 200),
+      left: Math.max(0, Math.min(rect.left, window.innerWidth - width)),
+      width,
       ...(above
         ? { bottom: window.innerHeight - rect.top + 2 }
         : { top: rect.bottom + 2 }),
@@ -154,6 +159,7 @@ export function SearchableSelect({
                     <img src={opt.icon} alt="" className="h-5 w-5 shrink-0 object-contain" style={{ imageRendering: "pixelated" }} />
                   )}
                   {opt.label}
+                  {opt.detail && <span className="ml-auto shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-muted-foreground">{opt.detail}</span>}
                 </button>
               ))
             )}
@@ -175,7 +181,7 @@ export function SearchableSelect({
           <option value="">{placeholder}</option>
           {options.map((opt) => (
             <option key={opt.value} value={opt.value}>
-              {opt.label}
+              {opt.detail ? `${opt.label} · ${opt.detail}` : opt.label}
             </option>
           ))}
         </select>

@@ -25,6 +25,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { EntityLink } from "@/components/ka/entity-link";
+import { AffinityBadge } from "@/components/ka/badges";
 import { PageHeader } from "@/components/ka/page-header";
 import { ToolHelp } from "@/components/ka/tool-help";
 import { CharacterPreviewCanvas } from "@/components/character-preview-canvas";
@@ -32,7 +33,7 @@ import { localSharedData } from "@/lib/local-shared-data";
 import { apiUrl } from "@/lib/api";
 import { battleTypeLabel, typeFromJobCategory } from "@/game-data/job-normalization";
 import { MARRIAGE_RANKS, canInheritParentJob, completeMarriagePairs, normJob, pairKey, type MarriageRank } from "@/game-data/job-marriage";
-import { getPossibleMarriageChildren } from "@/game-data/job-profile";
+import { getMarriagePair, getPossibleMarriageChildren } from "@/game-data/job-profile";
 import {
   AFFINITY_NUM_TO_LETTER, MAX_SIM_STAT_LEVEL, SAME_RANK_BONUS, buildSimStats, calcSim, getSimRanks,
   type SimRank, type SimResult, type SimStat,
@@ -1668,7 +1669,7 @@ function SimAwkInput({ value, onChange }: { value: number; onChange: (v: number)
           e.currentTarget.blur();
         }
       }}
-      className="h-8 text-center text-sm"
+      className="h-8 text-center text-sm text-foreground"
     />
   );
 }
@@ -1733,6 +1734,36 @@ function JobSourceIconButton({
   );
 }
 
+function SimParentJobSelect({ value, otherParent, jobNames, pairs, placeholder, onChange }: {
+  value: string;
+  otherParent: string;
+  jobNames: string[];
+  pairs: Pair[];
+  placeholder: string;
+  onChange: (job: string) => void;
+}) {
+  const options = useMemo(() => jobNames.map((job) => {
+    const option = { value: job, label: job };
+    if (!otherParent) return option;
+    const pair = getMarriagePair({ pairs }, otherParent, job);
+    const percent = pair?.affinityNum;
+    const grade = (percent != null ? AFFINITY_NUM_TO_LETTER[percent] : undefined) ?? pair?.affinity;
+    if (!grade && percent == null) return { ...option, detail: "No data" };
+    return {
+      ...option,
+      detail: (
+        <span className="inline-flex items-center gap-1 text-foreground">
+          {grade && <AffinityBadge affinity={grade} className="px-1" />}
+          {percent != null && <span className="w-[4.5ch] text-right">{percent}%</span>}
+        </span>
+      ),
+    };
+  }), [jobNames, otherParent, pairs]);
+
+  return <SearchableSelect value={value} onChange={onChange} options={options}
+    placeholder={placeholder} minMenuWidth={192} triggerClassName="h-8 text-sm" />;
+}
+
 function SimTab({
   pairs, jobs, firstGenJobNames,
 }: {
@@ -1762,8 +1793,6 @@ function SimTab({
 
   const [simOne, setSimOne] = useState<SimState>(createSimState);
   const [simTwo, setSimTwo] = useState<SimState>(createSimState);
-
-  const jobOptions = firstGenJobNames.map((n) => ({ value: n, label: n }));
 
   const calcForState = useCallback((state: SimState) => {
     if (!state.fatherJob || !state.motherJob) return null;
@@ -1817,107 +1846,67 @@ function SimTab({
 
     return (
       <div className="space-y-3 xl:max-w-[1200px]">
-        <Card className="shadow-sm">
-          <CardHeader className="pb-3">
-
+        <Card className="@container w-full max-w-[28rem] shadow-sm">
+          <CardHeader className="px-3 pt-3 pb-2">
             <CardTitle className="text-base">{title} — Parents</CardTitle>
             <CardDescription className="text-xs">Only 1st generation (Non-Marriage) jobs can marry in the game.</CardDescription>
           </CardHeader>
-          <CardContent className="pt-0">
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-              <div className="space-y-3 rounded-lg border border-border bg-background/40 p-4">
-                <div className="flex items-center gap-2">
-                  <img src="/website_icons/gender/gender_0_male.png" alt="Male" className="w-4 h-5" style={{imageRendering: "pixelated"}} />
-                  <span className="text-sm font-semibold">Father</span>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground">Job</label>
-                  <SearchableSelect
-                    value={state.fatherJob}
-                    onChange={(v) => setState((prev) => {
-                      const job = v ?? "";
-                      const ranks = getSimRanks(job, jobs);
-                      return {
-                        ...prev,
-                        fatherJob: job,
-                        fatherRank: ranks.includes(prev.fatherRank) ? prev.fatherRank : ranks[ranks.length - 1],
-                        statSource: prev.statSource === "father" && !canInheritParentJob(job) ? "child" : prev.statSource,
-                      };
-                    })}
-                    options={jobOptions}
-                    placeholder="Select father's job…"
-                    triggerClassName="h-8 text-sm"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-muted-foreground">Rank</label>
-                    <div className="flex rounded-md overflow-hidden border border-input">
-                      {getSimRanks(state.fatherJob, jobs).map((r) => (
-                        <button
-                          key={r}
-                          aria-pressed={state.fatherRank === r}
-                          onClick={() => setState((prev) => ({ ...prev, fatherRank: r }))}
-                          className={`flex-1 h-8 text-xs font-bold transition-colors ${state.fatherRank === r ? SIM_RANK_STYLE[r] + " border" : "bg-background text-muted-foreground hover:text-foreground"}`}
-                        >
-                          {r}
-                        </button>
-                      ))}
+          <CardContent className="px-3 pb-3">
+            <div className="grid gap-3">
+              {(["father", "mother"] as const).map((side) => {
+                const isFather = side === "father";
+                const label = isFather ? "Father" : "Mother";
+                const jobKey = `${side}Job` as const;
+                const rankKey = `${side}Rank` as const;
+                const awakeningKey = `${side}Awk` as const;
+                const ranks = getSimRanks(state[jobKey], jobs);
+                const updateRank = (rank: SimRank) => setState((prev) => ({ ...prev, [rankKey]: rank }));
+                return (
+                  <fieldset key={side} className="grid min-w-0 grid-cols-[minmax(0,10rem)_3rem_4.5rem] items-end gap-2 rounded-lg border border-border bg-background/40 p-2 @min-[26rem]:grid-cols-[minmax(0,10rem)_max-content_4.5rem]">
+                    <legend className="px-1">
+                      <span className="flex items-center gap-1.5 text-sm font-semibold">
+                        <img src={isFather ? "/website_icons/gender/gender_0_male.png" : "/website_icons/gender/gender_1_female.png"}
+                          alt="" className="h-4 w-3 object-contain [image-rendering:pixelated]" />
+                        {label}
+                      </span>
+                    </legend>
+                    <div className="grid min-w-0 grid-cols-1 gap-1">
+                      <span className="text-xs text-muted-foreground">Job</span>
+                      <SimParentJobSelect value={state[jobKey]} otherParent={isFather ? state.motherJob : state.fatherJob}
+                        pairs={pairs} jobNames={firstGenJobNames} placeholder="Select job…"
+                        onChange={(job) => setState((prev) => {
+                          const availableRanks = getSimRanks(job, jobs);
+                          return {
+                            ...prev,
+                            [jobKey]: job,
+                            [rankKey]: availableRanks.includes(prev[rankKey]) ? prev[rankKey] : availableRanks[availableRanks.length - 1],
+                            statSource: prev.statSource === side && !canInheritParentJob(job) ? "child" : prev.statSource,
+                          };
+                        })} />
                     </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-muted-foreground">Awakening</label>
-                    <SimAwkInput value={state.fatherAwk} onChange={(v) => setState((prev) => ({ ...prev, fatherAwk: v }))} />
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-3 rounded-lg border border-border bg-background/40 p-4">
-                <div className="flex items-center gap-2">
-                  <img src="/website_icons/gender/gender_1_female.png" alt="Female" className="w-4 h-5" style={{imageRendering: "pixelated"}} />
-                  <span className="text-sm font-semibold">Mother</span>
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-xs text-muted-foreground">Job</label>
-                  <SearchableSelect
-                    value={state.motherJob}
-                    onChange={(v) => setState((prev) => {
-                      const job = v ?? "";
-                      const ranks = getSimRanks(job, jobs);
-                      return {
-                        ...prev,
-                        motherJob: job,
-                        motherRank: ranks.includes(prev.motherRank) ? prev.motherRank : ranks[ranks.length - 1],
-                        statSource: prev.statSource === "mother" && !canInheritParentJob(job) ? "child" : prev.statSource,
-                      };
-                    })}
-                    options={jobOptions}
-                    placeholder="Select mother's job…"
-                    triggerClassName="h-8 text-sm"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-muted-foreground">Rank</label>
-                    <div className="flex rounded-md overflow-hidden border border-input">
-                      {getSimRanks(state.motherJob, jobs).map((r) => (
-                        <button
-                          key={r}
-                          aria-pressed={state.motherRank === r}
-                          onClick={() => setState((prev) => ({ ...prev, motherRank: r }))}
-                          className={`flex-1 h-8 text-xs font-bold transition-colors ${state.motherRank === r ? SIM_RANK_STYLE[r] + " border" : "bg-background text-muted-foreground hover:text-foreground"}`}
-                        >
-                          {r}
-                        </button>
-                      ))}
+                    <div className="grid gap-1">
+                      <span className="text-xs text-muted-foreground">Rank</span>
+                      <select aria-label={`${label} rank`} value={state[rankKey]}
+                        onChange={(event) => updateRank(event.target.value as SimRank)}
+                        className="h-8 rounded-md border border-input bg-background px-1 text-sm @min-[26rem]:hidden">
+                        {ranks.map((rank) => <option key={rank}>{rank}</option>)}
+                      </select>
+                      <div role="group" aria-label={`${label} rank`} className="hidden overflow-hidden rounded-md border border-input @min-[26rem]:flex">
+                        {ranks.map((rank) => (
+                          <button key={rank} type="button" aria-pressed={state[rankKey] === rank} onClick={() => updateRank(rank)}
+                            className={`h-8 min-w-6 text-xs font-bold ${state[rankKey] === rank ? SIM_RANK_STYLE[rank] + " border" : "bg-background text-muted-foreground hover:text-foreground"}`}>
+                            {rank}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-xs text-muted-foreground">Awakening</label>
-                    <SimAwkInput value={state.motherAwk} onChange={(v) => setState((prev) => ({ ...prev, motherAwk: v }))} />
-                  </div>
-                </div>
-              </div>
+                    <label className="grid gap-1 text-xs text-muted-foreground">
+                      Awakening
+                      <SimAwkInput value={state[awakeningKey]} onChange={(value) => setState((prev) => ({ ...prev, [awakeningKey]: value }))} />
+                    </label>
+                  </fieldset>
+                );
+              })}
             </div>
           </CardContent>
         </Card>

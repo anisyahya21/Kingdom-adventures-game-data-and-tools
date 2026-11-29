@@ -49,6 +49,7 @@ export interface SimResult {
   affinityLetter: string;
   affinityNum: number;
   childAwakening: number;
+  maxLevelAwakenings: AwakeningRequirement | null;
   parentAwakeningsForMaxLevel: number | null;
   missingParentAwakenings: number | null;
   childStats: SimStat[];
@@ -82,9 +83,21 @@ export function buildSimStats(
   });
 }
 
-export function getMinimumParentAwakenings(childAwakenings: number, affinity: number, fatherRank: SimRank, motherRank: SimRank) {
-  const sameRankBonus = fatherRank === motherRank ? SAME_RANK_BONUS[fatherRank] : 0;
-  return Math.max(0, Math.ceil((100 * childAwakenings) / affinity) - sameRankBonus);
+export interface AwakeningRequirement {
+  childTarget: number;
+  parents: number;
+  bonus: number;
+  requiredBeforeAffinity: number;
+}
+
+function getSameRankBonus(first: SimRank, second: SimRank) {
+  return first === second ? SAME_RANK_BONUS[first] : 0;
+}
+
+export function getAwakeningRequirement(childTarget: number, affinity: number, first: SimRank, second: SimRank): AwakeningRequirement {
+  const bonus = getSameRankBonus(first, second);
+  const requiredBeforeAffinity = Math.ceil((100 * childTarget) / affinity);
+  return { childTarget, parents: Math.max(0, requiredBeforeAffinity - bonus), bonus, requiredBeforeAffinity };
 }
 
 export function calcSim(
@@ -111,16 +124,17 @@ export function calcSim(
   if (!affinityNum) return { error: "Affinity number missing — re-run the migration script." };
   const affinityLetter = AFFINITY_NUM_TO_LETTER[affinityNum] ?? pair.affinity ?? "?";
 
-  const sameRankBonus = fatherRank === motherRank ? SAME_RANK_BONUS[fatherRank] : 0;
+  const sameRankBonus = getSameRankBonus(fatherRank, motherRank);
   const parentAwakenings = fatherAwk + motherAwk;
   const childAwakening = Math.floor((affinityNum * (parentAwakenings + sameRankBonus)) / 100);
   const childStats = buildSimStats(childJobName, childRank, childAwakening, jobs);
   // The lowest starting cap determines when all of the child's stats can reach 999.
   const lowestBaseCap = Math.min(...childStats.map((stat) => stat.baseMaxLevel ?? NaN));
   const childAwakeningsForMaxLevel = Math.max(0, Math.ceil((MAX_SIM_STAT_LEVEL - lowestBaseCap) / SIM_LEVELS_PER_AWAKENING));
-  const parentAwakeningsForMaxLevel = Number.isFinite(childAwakeningsForMaxLevel)
-    ? getMinimumParentAwakenings(childAwakeningsForMaxLevel, affinityNum, fatherRank, motherRank)
+  const maxLevelAwakenings = Number.isFinite(childAwakeningsForMaxLevel)
+    ? getAwakeningRequirement(childAwakeningsForMaxLevel, affinityNum, fatherRank, motherRank)
     : null;
+  const parentAwakeningsForMaxLevel = maxLevelAwakenings?.parents ?? null;
 
   return {
     childJob: childJobName,
@@ -128,6 +142,7 @@ export function calcSim(
     affinityLetter,
     affinityNum,
     childAwakening,
+    maxLevelAwakenings,
     parentAwakeningsForMaxLevel,
     missingParentAwakenings: parentAwakeningsForMaxLevel === null
       ? null

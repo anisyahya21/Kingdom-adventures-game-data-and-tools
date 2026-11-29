@@ -22,6 +22,11 @@ export type KaStatus = "Ready" | "In Progress" | "Research Needed";
 export type KaFacilityTabStyle = "env" | "materials" | "amenity" | "indoors" | "map";
 export type KaRank = "S" | "A" | "B" | "C" | "D";
 export type KaAffinity = "A" | "B" | "C" | "D" | "E";
+export const AWAKENING_TEXT = {
+  parents: "text-sky-700 dark:text-sky-300",
+  bonus: "text-emerald-700 dark:text-emerald-300",
+  required: "text-violet-700 dark:text-violet-300",
+};
 /** Presentation-only encounter difficulty palette; not game data. */
 export type KaDifficulty = "Easy" | "Normal" | "Hard" | "Extreme";
 

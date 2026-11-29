@@ -7,13 +7,14 @@ import { ReferenceTable, referenceSelectClass } from "@/components/ka/reference-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { AWAKENING_TEXT } from "@/design-system/category-styles";
 import { getJobCenterOffer, jobCenterDiamondPrice } from "@/game-data/job-center";
 import type { SharedJobProfileData } from "@/game-data/job-profile";
 import {
   MARRIAGE_COST_RANKS, QUICK_REFERENCE_CHILD_AWAKENINGS,
   getMarriageDiamondCost, getMarriageQuickCosts, type CostParent, type CostRank,
 } from "@/game-data/marriage-diamond-cost";
-import { calcSim, getSimRanks } from "@/game-data/marriage-simulation";
+import { calcSim, getSimRanks, type AwakeningRequirement } from "@/game-data/marriage-simulation";
 import { PLAYER_VALUABLES } from "@/game-data/player-valuables";
 import { getItemIcon } from "@/lib/equipment-icons";
 import { localSharedData } from "@/lib/local-shared-data";
@@ -109,41 +110,69 @@ function ParentInputs({ label, value, onChange, diamondGuides }: {
   );
 }
 
+function AwakeningKey() {
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-1 text-sm font-medium">
+      <span className={AWAKENING_TEXT.parents}>Parents combined</span>
+      <span>+ <span className={AWAKENING_TEXT.bonus}>Rank bonus</span></span>
+      <span>= <span className={AWAKENING_TEXT.required}>Required</span></span>
+    </p>
+  );
+}
+
+function AwakeningNumbers({ value }: { value: AwakeningRequirement }) {
+  const { parents, bonus, requiredBeforeAffinity } = value;
+  return (
+    <span className="whitespace-nowrap font-semibold tabular-nums">
+      <span className="sr-only">{parents} combined parent awakenings plus {bonus} rank bonus gives {parents + bonus} before affinity. Minimum required {requiredBeforeAffinity}.</span>
+      <span aria-hidden="true">
+        <strong className={AWAKENING_TEXT.parents}>{parents}</strong>
+        {" + "}<span className={AWAKENING_TEXT.bonus}>{bonus}</span>
+        {parents + bonus > requiredBeforeAffinity ? " ≥ " : " = "}<span className={AWAKENING_TEXT.required}>{requiredBeforeAffinity}</span>
+      </span>
+    </span>
+  );
+}
+
 function QuickCostTable({ label, columns, rows }: {
   label: string;
   columns: readonly string[];
   rows: ReturnType<typeof getMarriageQuickCosts>["ownedRows"];
 }) {
   return (
-    <ReferenceTable label={label} compact tableClassName={mobileTableClass}>
-      <thead>
-        <tr>
-          <th scope="col" className="max-sm:w-16">Affinity</th>
-          {columns.map((column) => <th key={column} scope="col" className="whitespace-normal text-right">{column}</th>)}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(({ affinity, letter, costs }) => (
-          <tr key={affinity}>
-            <th scope="row">
-              <span className="inline-flex items-center gap-1 sm:gap-2">
-                <AffinityBadge affinity={letter} className="max-sm:px-1" /> {affinity}%
-              </span>
-            </th>
-            {costs.map((cost, index) => (
-              <td key={columns[index]} className="text-right tabular-nums">
-                <div className="flex items-center justify-end gap-1 font-semibold">
-                  {format(cost.diamonds)} <CurrencyIcon currency="diamonds" />
-                </div>
-                <div className="flex items-center justify-end gap-1 text-muted-foreground">
-                  {formatCopper(cost.differentJobCopper)} / {formatCopper(cost.sameJobCopper)} <CurrencyIcon currency="copper" />
-                </div>
-              </td>
-            ))}
+    <>
+      <AwakeningKey />
+      <ReferenceTable label={label} compact tableClassName={mobileTableClass}>
+        <thead>
+          <tr>
+            <th scope="col" className="max-sm:w-16">Affinity</th>
+            {columns.map((column) => <th key={column} scope="col" className="whitespace-normal text-right">{column}</th>)}
           </tr>
-        ))}
-      </tbody>
-    </ReferenceTable>
+        </thead>
+        <tbody>
+          {rows.map(({ affinity, letter, costs }) => (
+            <tr key={affinity}>
+              <th scope="row">
+                <span className="inline-flex items-center gap-1 sm:gap-2">
+                  <AffinityBadge affinity={letter} className="max-sm:px-1" /> {affinity}%
+                </span>
+              </th>
+              {costs.map((cost, index) => (
+                <td key={columns[index]} className="text-right tabular-nums">
+                  <div className="mb-0.5 text-sm"><AwakeningNumbers value={cost.awakenings} /></div>
+                  <div className="flex items-center justify-end gap-1 font-semibold">
+                    {format(cost.diamonds)} <CurrencyIcon currency="diamonds" />
+                  </div>
+                  <div className="flex items-center justify-end gap-1 text-muted-foreground">
+                    {formatCopper(cost.differentJobCopper)} / {formatCopper(cost.sameJobCopper)} <CurrencyIcon currency="copper" />
+                  </div>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </ReferenceTable>
+    </>
   );
 }
 
@@ -170,7 +199,7 @@ export default function MarriageDiamondCost() {
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
       <Link href="/marriage/compatibility" className="inline-block text-sm text-primary hover:underline">← Marriage compatibility</Link>
       <PageHeader title="Marriage Diamond Cost" icon={diamondGuide && <img src={diamondGuide.iconSrc} alt="" className="size-10 object-contain [image-rendering:pixelated]" />}>
-        <p>Compare the Job Center cost of A- and S-rank pairings for a Lv 999 child.</p>
+        <p>Find the awakenings and Job Center cost for a Lv 999 child. <a className="font-medium text-primary underline underline-offset-2" href="#marriage-quick-costs">Look up by rank and affinity</a></p>
       </PageHeader>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -211,9 +240,13 @@ export default function MarriageDiamondCost() {
               <strong>{child.childJob}</strong>
               <RankBadge rank={child.childRank} />
               <AffinityBadge affinity={child.affinityLetter} /> <span>{child.affinityNum}% compatibility</span>
-              {child.parentAwakeningsForMaxLevel !== null && (
-                <span className="text-muted-foreground">· {child.parentAwakeningsForMaxLevel} combined awakenings for Lv 999</span>
-              )}
+            </div>
+          )}
+          {child?.maxLevelAwakenings && (
+            <div className="space-y-1 rounded-md border bg-muted/30 px-3 py-2" aria-live="polite">
+              <AwakeningKey />
+              <div className="text-lg"><AwakeningNumbers value={child.maxLevelAwakenings} /></div>
+              <p className="text-sm">At {child.affinityNum}% compatibility, this gives the {child.maxLevelAwakenings.childTarget} awakenings needed for Lv 999.</p>
             </div>
           )}
           {!simulation && <p className="text-sm text-muted-foreground">Choose both parents to estimate the cost.</p>}
@@ -265,12 +298,13 @@ export default function MarriageDiamondCost() {
       </Card>
 
       <section aria-labelledby="marriage-quick-costs" className="space-y-2">
-        <h2 id="marriage-quick-costs" className="text-lg font-semibold">Quick cost table</h2>
+        <h2 id="marriage-quick-costs" className="scroll-mt-24 text-lg font-semibold">Quick awakening and cost table</h2>
         <p className="text-sm text-muted-foreground">
-          For a child needing {QUICK_REFERENCE_CHILD_AWAKENINGS} awakenings, with both parents already owned.
+          For a child needing {QUICK_REFERENCE_CHILD_AWAKENINGS} awakenings. Give the parents the first number between them.
+          Their rank bonus counts toward the total required before affinity applies.
         </p>
         <p className="text-sm text-muted-foreground">
-          Copper assumes full starting stock and is shown for <strong className="font-semibold text-foreground">different jobs / same job</strong>.
+          Costs assume owned parents and full starting stock. Copper is shown for <strong className="font-semibold text-foreground">different jobs / same job</strong>.
           Use the estimate above for Royal.
         </p>
         <QuickCostTable

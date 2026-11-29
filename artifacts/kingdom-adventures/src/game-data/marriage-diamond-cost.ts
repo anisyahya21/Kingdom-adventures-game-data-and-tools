@@ -1,5 +1,5 @@
 import { JOB_CENTER_OFFERS, JOB_CENTER_RESTOCK_SIZE, getJobCenterOffer, jobCenterDiamondPrice } from "./job-center";
-import { AFFINITY_NUM_TO_LETTER, getMinimumParentAwakenings } from "./marriage-simulation";
+import { AFFINITY_NUM_TO_LETTER, getAwakeningRequirement } from "./marriage-simulation";
 
 export const MARRIAGE_COST_RANKS = ["A", "S"] as const;
 export type CostRank = typeof MARRIAGE_COST_RANKS[number];
@@ -85,10 +85,10 @@ export function getMarriageDiamondCost(
 }
 
 function getQuickPlan(affinity: number, first: CostRank, second: CostRank) {
-  const awakenings = getMinimumParentAwakenings(QUICK_REFERENCE_CHILD_AWAKENINGS, affinity, first, second);
-  const plan = getAwakeningPurchasePlan(awakenings, false);
+  const awakenings = getAwakeningRequirement(QUICK_REFERENCE_CHILD_AWAKENINGS, affinity, first, second);
+  const plan = getAwakeningPurchasePlan(awakenings.parents, false);
   if (!plan) throw new Error("No D-rank purchase plan for marriage quick reference");
-  return { copies: plan.totalCopies, differentJobCopper: plan.copper, sameJobCopper: copperForRestocks(plan.totalCopies) };
+  return { awakenings, copies: plan.totalCopies, differentJobCopper: plan.copper, sameJobCopper: copperForRestocks(plan.totalCopies) };
 }
 
 const quickPlans = Object.keys(AFFINITY_NUM_TO_LETTER).map(Number).sort((a, b) => b - a).map((affinity) => ({
