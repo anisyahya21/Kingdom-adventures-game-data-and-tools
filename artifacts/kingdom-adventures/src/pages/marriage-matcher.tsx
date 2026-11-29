@@ -1845,8 +1845,8 @@ function SimTab({
         : (result && !("error" in result) ? result.childJob : "");
 
     return (
-      <div className="space-y-3 xl:max-w-[1200px]">
-        <Card className="@container w-full max-w-[28rem] shadow-sm">
+      <div className="mx-auto space-y-3 xl:max-w-[1200px]">
+        <Card className="@container mx-auto w-full max-w-[28rem] shadow-sm">
           <CardHeader className="px-3 pt-3 pb-2">
             <CardTitle className="text-base">{title} — Parents</CardTitle>
             <CardDescription className="text-xs">Only 1st generation (Non-Marriage) jobs can marry in the game.</CardDescription>
