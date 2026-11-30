@@ -1,3 +1,5 @@
+import skillJobAdmission from "./skill-job-admission.json";
+
 export type SkillValue = "can" | "cannot";
 export type SkillAccessKey = "attack" | "attackMagic" | "recovery";
 export type SkillAccessMap = Partial<Record<SkillAccessKey, SkillValue>> & { casting?: SkillValue };
@@ -5,6 +7,28 @@ export type SkillAccessMap = Partial<Record<SkillAccessKey, SkillValue>> & { cas
 export type JobSkillAccessLike = {
   skillAccess?: SkillAccessMap;
 };
+
+export const JOB_GROUP_FLAG_ATTACK_MAGIC = 0x1;
+export const JOB_GROUP_FLAG_RECOVERY_MAGIC = 0x2;
+export const JOB_GROUP_FLAG_ATTACK = 0x4;
+
+/** Native job-group flags apply to every rank of the job. */
+export const JOB_GROUP_MASK_BY_JOB: Readonly<Record<string, number>> = skillJobAdmission.jobGroupMaskByJob;
+export const JOB_GROUP_INDEX_BY_JOB: Readonly<Record<string, number>> = skillJobAdmission.jobGroupIndexByJob;
+
+export function jobGroupMaskForJob(jobName: string): number | null {
+  return JOB_GROUP_MASK_BY_JOB[jobName] ?? null;
+}
+
+export function getJobGroupSkillAccess(jobName: string): Record<SkillAccessKey, SkillValue> | null {
+  const mask = jobGroupMaskForJob(jobName);
+  if (mask === null) return null;
+  return {
+    attack: (mask & JOB_GROUP_FLAG_ATTACK) !== 0 ? "can" : "cannot",
+    attackMagic: (mask & JOB_GROUP_FLAG_ATTACK_MAGIC) !== 0 ? "can" : "cannot",
+    recovery: (mask & JOB_GROUP_FLAG_RECOVERY_MAGIC) !== 0 ? "can" : "cannot",
+  };
+}
 
 export const SKILL_ACCESS_LABELS: Record<SkillAccessKey, string> = {
   attack: "Attack",

@@ -1,5 +1,13 @@
 export type JobBattleType = "combat" | "non-combat";
 
+const jobDataRanks = ["F", "E", "D", "C", "B", "A", "S"] as const;
+export type JobDataRank = (typeof jobDataRanks)[number];
+
+export function getJobDataRank(value: string | undefined): JobDataRank | undefined {
+  const code = value?.trim() ?? "";
+  return /^[0-6]$/.test(code) ? jobDataRanks[Number(code)] : undefined;
+}
+
 export function normJob(name: string) {
   return name.trim().toLowerCase();
 }

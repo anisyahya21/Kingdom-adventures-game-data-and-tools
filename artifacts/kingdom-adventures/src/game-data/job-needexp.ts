@@ -1,15 +1,18 @@
 import { parseCsv } from "@/lib/monster-truth";
+import { getJobDataRank, type JobDataRank } from "./job-normalization";
 
 export const JOB_PARAMETER_ORDER = [
   "HP", "MP", "Vigor", "ATK", "DEF", "SPEED", "LUCK", "Owned?",
   "INT", "DEX", "CONS", "MOVE", "Heart",
 ] as const;
 export type JobParameterKey = (typeof JOB_PARAMETER_ORDER)[number];
+export type JobNeedExpValues = Record<JobParameterKey, number>;
 
 export type JobNeedExpProfile = {
   name: string;
-  needExpByParameter: Record<JobParameterKey, number>;
+  needExpByParameter: JobNeedExpValues;
   maxLevelByParameter: Record<JobParameterKey, number>;
+  needExpByRank?: Partial<Record<JobDataRank, JobNeedExpValues>>;
 };
 
 /** Maps STAT_ORDER names (used in jobs.tsx) to JobParameterKey (used in the CSV). */
@@ -49,6 +52,7 @@ export function parseJobNeedExpProfiles(
 
   const header = rows[headerRowIndex].map((cell) => cell.trim());
   const nameIndex = header.findIndex((cell) => /^name$/i.test(cell));
+  const rankIndex = header.indexOf("jobRank");
   const statStartIndex = header.findIndex((cell) => /^maxLevel$/i.test(cell));
   if (nameIndex < 0 || statStartIndex < 0) return [];
 
@@ -59,9 +63,9 @@ export function parseJobNeedExpProfiles(
     const rawName = String(row[nameIndex] ?? "").trim();
     const baseName = rawName.replace(gradePrefix, "").trim();
     if (canonicalNames && canonicalNames.size > 0 && !canonicalNames.has(baseName.toLowerCase())) continue;
-    if (!baseName || profilesByBaseName.has(baseName)) continue;
+    if (!baseName) continue;
 
-    const needExpByParameter = {} as Record<JobParameterKey, number>;
+    const needExpByParameter = {} as JobNeedExpValues;
     const maxLevelByParameter = {} as Record<JobParameterKey, number>;
     JOB_PARAMETER_ORDER.forEach((parameter, index) => {
       const maxLevelIndex = statStartIndex + (index * 5);
@@ -72,7 +76,13 @@ export function parseJobNeedExpProfiles(
       needExpByParameter[parameter] = Number.isFinite(value) && value > 0 ? value : 100;
     });
 
-    profilesByBaseName.set(baseName, { name: baseName, needExpByParameter, maxLevelByParameter });
+    const profile: JobNeedExpProfile = profilesByBaseName.get(baseName) ?? { name: baseName, needExpByParameter, maxLevelByParameter };
+    const rank = getJobDataRank(row[rankIndex]);
+    if (rank) {
+      profile.needExpByRank ??= {};
+      profile.needExpByRank[rank] ??= needExpByParameter;
+    }
+    profilesByBaseName.set(baseName, profile);
   }
 
   return Array.from(profilesByBaseName.values()).sort((a, b) => a.name.localeCompare(b.name));

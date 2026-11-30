@@ -45,7 +45,7 @@ export type SharedJobProfileData = {
   weaponCategories?: string[];
 };
 
-export const JOB_RANGE_RANK_ORDER = ["D", "C", "B", "A", "S"] as const;
+export const JOB_RANGE_RANK_ORDER = ["F", "D", "C", "B", "A", "S"] as const;
 export type JobRangeRank = typeof JOB_RANGE_RANK_ORDER[number];
 export type JobRangeIndex = 0 | 1 | 2;
 

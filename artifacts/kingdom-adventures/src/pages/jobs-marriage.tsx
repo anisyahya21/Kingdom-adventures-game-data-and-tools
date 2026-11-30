@@ -190,8 +190,20 @@ export default function JobsMarriagePage() {
             </li>
           ))}
         </ul>
-        <p><EntityLink type="job" name="Scholar" className={linkClass} /> can be acquired through <Link href="/survey" className={linkClass}>surveys</Link> or from treasure crates.</p>
-        <p><EntityLink type="job" name="Monarch" className={linkClass} /> is a unique job, and you can only have one in your kingdom. Monarch rank increases as you level up your <Link href="/town-rank" className={linkClass}>Town Hall</Link>.</p>
+        <ul className="space-y-3">
+          <li className="flex items-start gap-3">
+            <span className="relative size-8 shrink-0" aria-hidden="true">
+              <CharacterPreviewCanvas jobName="Scholar" rank="F" variant={1} equipState="right" scale={3} poseFrame={0} className="absolute inset-0 size-full object-contain" />
+            </span>
+            <p><EntityLink type="job" name="Scholar" className={linkClass} /> can be acquired through <Link href="/survey" className={linkClass}>surveys</Link> or from treasure crates.</p>
+          </li>
+          <li className="flex items-start gap-3">
+            <span className="relative size-8 shrink-0" aria-hidden="true">
+              <CharacterPreviewCanvas jobName="Monarch" rank="S" variant={1} equipState="right" scale={3} poseFrame={0} className="absolute inset-0 size-full object-contain" />
+            </span>
+            <p><EntityLink type="job" name="Monarch" className={linkClass} /> is a unique job, and you can only have one in your kingdom. Monarch rank increases as you level up your <Link href="/town-rank" className={linkClass}>Town Hall</Link>.</p>
+          </li>
+        </ul>
       </section>
 
       <section className={sectionClass} aria-labelledby="skills-slots">
@@ -212,7 +224,7 @@ export default function JobsMarriagePage() {
             </tbody>
           </table>
         </div>
-        <p className="text-sm text-muted-foreground">F rank is unique to <EntityLink type="job" name="Scholar" className={linkClass} />. <EntityLink type="job" name="Monarch" className={linkClass} /> has 3 base slots at every rank, and D-rank <EntityLink type="job" name="Artist" className={linkClass} /> starts with 3.</p>
+        <p className="text-sm text-muted-foreground">F rank is unique to <EntityLink type="job" name="Scholar" className={linkClass} />. <EntityLink type="job" name="Monarch" className={linkClass} /> has 3 base slots at every rank.</p>
         <div className="flex items-start gap-2.5 text-sm">
           {skillSlotsUpIcon && <img src={skillSlotsUpIcon} alt="" width={24} height={24} className={spriteClass} />}
           <p><strong>Skill Slots Up</strong> adds one slot to a resident, up to a maximum of <strong>9</strong>. Find it in <Link href="/daily-rank-rewards" className={linkClass}>Daily Rank Rewards</Link>.</p>

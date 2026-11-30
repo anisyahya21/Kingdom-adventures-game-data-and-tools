@@ -13,8 +13,22 @@
  * Job-group masks come from `skill-job-admission.json` (Job.csv `group` -> JobGroup.csv flag).
  * Per-player ownership / learned-skill rank stays a separately declared input.
  */
-import skillJobAdmission from "@/game-data/skill-job-admission.json";
 import { SKILL_BY_ID, type SkillCatalogEntry } from "@/lib/battle-setup";
+import {
+  JOB_GROUP_FLAG_ATTACK,
+  JOB_GROUP_FLAG_ATTACK_MAGIC,
+  JOB_GROUP_FLAG_RECOVERY_MAGIC,
+  jobGroupMaskForJob,
+} from "./job-skills";
+
+export {
+  JOB_GROUP_FLAG_ATTACK,
+  JOB_GROUP_FLAG_ATTACK_MAGIC,
+  JOB_GROUP_FLAG_RECOVERY_MAGIC,
+  JOB_GROUP_INDEX_BY_JOB,
+  JOB_GROUP_MASK_BY_JOB,
+  jobGroupMaskForJob,
+} from "./job-skills";
 
 export const SKILL_FLAG_ATTACK = 0x200;
 export const SKILL_FLAG_ATTACK_MAGIC = 0x400;
@@ -34,30 +48,11 @@ export const SKILL_FLAG_FOR_BATTLE = 0x8;
 /** `Entity.AddSkill 0x1472564` and `SetSkillAt 0x14d0214` initialise invocation levels to 1. */
 export const NATIVE_DEFAULT_INVOCATION_LEVEL = 1 as const;
 
-export const JOB_GROUP_FLAG_ATTACK_MAGIC = 0x1;
-export const JOB_GROUP_FLAG_RECOVERY_MAGIC = 0x2;
-export const JOB_GROUP_FLAG_ATTACK = 0x4;
-
 /** `CanSetSkill 0x14cfe40` return bitfield; success is `+1`. */
 export const CAN_SET_SKILL_SUCCESS = 0x1;
 export const CAN_SET_SKILL_DUPLICATE = 0x200000000;
 export const CAN_SET_SKILL_SAME_TYPE = 0x300000000;
 export const CAN_SET_SKILL_JOB_GROUP_MISMATCH = 0x400000000;
-
-const admissionFile = skillJobAdmission as unknown as {
-  $comment: string;
-  source: unknown;
-  jobGroupIndexByJob: Record<string, number>;
-  jobGroupMaskByJob: Record<string, number>;
-};
-
-/** Canonical job name -> native job-group admission mask (`JobGroupData.flag_ +0x1c`). */
-export const JOB_GROUP_MASK_BY_JOB: Readonly<Record<string, number>> = admissionFile.jobGroupMaskByJob;
-export const JOB_GROUP_INDEX_BY_JOB: Readonly<Record<string, number>> = admissionFile.jobGroupIndexByJob;
-
-export function jobGroupMaskForJob(jobName: string): number | null {
-  return JOB_GROUP_MASK_BY_JOB[jobName] ?? null;
-}
 
 export function skillAdmissionFlags(skillId: number): number | null {
   return SKILL_BY_ID.get(skillId)?.flags ?? null;
