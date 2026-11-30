@@ -36,6 +36,7 @@ const sections = [
   ["acquiring-allies", "Getting allies"],
   ["skills-slots", "Skill slots"],
   ["ranks", "Ranks and stats"],
+  ["level-cap-growth", "Level caps"],
   ["awakening", "Awakening"],
   ["book-of-awakening", "Books and caps"],
 ] as const;
@@ -122,12 +123,28 @@ export default function JobsMarriagePage() {
         <PageHeader title="Jobs, Ranks & Awakening Guide" className="bg-linear-to-br from-primary/12 via-primary/5 to-transparent px-5 py-6 sm:px-7 sm:py-8 [&_h1]:text-2xl sm:[&_h1]:text-3xl">
           <p className="mt-2 sm:text-base">Choose the right job, find more skill slots, and see how far you can awaken a resident.</p>
         </PageHeader>
-        <nav aria-label="In this guide" className="flex flex-wrap gap-x-5 gap-y-2 border-t border-primary/15 px-5 py-3 text-sm sm:px-7">
-          {sections.map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="font-medium text-primary underline-offset-4 hover:underline">{label}</a>
-          ))}
-        </nav>
       </div>
+
+      <nav id="guide-tools" aria-label="Guide tools" className="mt-4 grid gap-3 sm:grid-cols-2">
+        <ToolNavigationCard
+          href="/jobs"
+          title="Job Database"
+          description="Compare jobs, stats, skills, and gear."
+          layout="compact"
+        />
+        <ToolNavigationCard
+          href="/marriage/compatibility"
+          title="Marriage Compatibility"
+          description="Find compatible pairs and preview child jobs and awakening."
+          layout="compact"
+        />
+      </nav>
+
+      <nav aria-label="In this guide" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-b border-border py-3 text-sm">
+        {sections.map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="font-medium text-primary underline-offset-4 hover:underline">{label}</a>
+        ))}
+      </nav>
 
       <section className="mt-8 space-y-4" aria-labelledby="jobs-types">
         <h2 id="jobs-types" className={headingClass}>Job types</h2>
@@ -274,18 +291,11 @@ export default function JobsMarriagePage() {
             </table>
           </div>
           <p>The Treasure Room unlocks at <Link href={`/map-rewards?level=${TREASURE_ROOM_LEVEL}`} className={linkClass}>map level {TREASURE_ROOM_LEVEL}</Link>. See <Link href="/valuables" className={linkClass}>Valuables</Link> for trophy and Crown of Courage costs.</p>
-          <p className="text-sm">When planning a marriage, use your current awakening cap for each parent.</p>
+          <p className="text-sm">When planning a marriage, use your current awakening cap for each parent. See <Link href="/marriage-diamond-cost" className={linkClass}>Marriage Diamond Cost</Link> to estimate the diamonds and copper a pair will need.</p>
           {unavailableBook && <p className="text-sm text-muted-foreground">{unavailableBook.name} gives +{unavailableBook.awakeningLimitIncrease} in the game data and requires Town Hall rank 999. The Town Hall rank cap is 99.</p>}
         </section>
       </section>
 
-      <nav className={sectionClass} aria-labelledby="guide-tools">
-        <h2 id="guide-tools" className={headingClass}>Useful tools</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <ToolNavigationCard href="/marriage/compatibility" title="Marriage Compatibility" description="Find pairs and preview child jobs, ranks, and awakening." layout="compact" />
-          <ToolNavigationCard href="/marriage-diamond-cost" title="Marriage Diamond Cost" description="Estimate the diamonds and copper needed for a pair." layout="compact" />
-        </div>
-      </nav>
     </article>
   );
 }
