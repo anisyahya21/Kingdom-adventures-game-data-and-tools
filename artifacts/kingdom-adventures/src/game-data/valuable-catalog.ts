@@ -72,6 +72,9 @@ function valuableVariant(id: number) {
     id,
     name: get(row, "name"),
     effect: get(row, "explain"),
+    awakeningLimitIncrease: get(row, "bonusCategory") === "1" && get(row, "bonusType") === "3"
+      ? Number(get(row, "bonusMinValue"))
+      : undefined,
     shop,
     arena: arenaByValuable.get(id),
     chests: chestsByValuable.get(id) ?? [],

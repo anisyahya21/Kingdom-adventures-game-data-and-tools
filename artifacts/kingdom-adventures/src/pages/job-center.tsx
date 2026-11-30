@@ -1,6 +1,8 @@
 ﻿import { useEffect, useState } from "react";
 import { BriefcaseBusiness, CalendarDays, ChevronDown } from "lucide-react";
+import { CharacterPreviewCanvas } from "@/components/character-preview-canvas";
 import { RankBadge } from "@/components/ka/badges";
+import { EntityLink } from "@/components/ka/entity-link";
 import { PageHeader } from "@/components/ka/page-header";
 import { ReferenceTable } from "@/components/ka/reference-table";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +19,7 @@ import { FACILITIES } from "@/game-data/facilities";
 import { JOB_CENTER_DIAMOND_DISCOUNT_PER_GUIDE, JOB_CENTER_OFFERS, JOB_CENTER_RESTOCK_SIZE, jobCenterDiamondPrice } from "@/game-data/job-center";
 import { PLAYER_VALUABLES } from "@/game-data/player-valuables";
 import { JOB_CENTER_DRAFTS } from "@/lib/en-event-drafts";
-import { Link } from "wouter";
+import { getItemIcon } from "@/lib/equipment-icons";
 import { getOffsetAdjustedNow, useEventHourOffset } from "@/lib/event-time";
 import { eventStatusCardClass, eventStatusClass, eventStatusLabel } from "@/lib/event-status";
 
@@ -26,6 +28,9 @@ const jobCenter = FACILITIES.find((facility) => facility.name === "Job Center");
 const diamondGuide = PLAYER_VALUABLES.find((valuable) => valuable.key === "diamond-guide");
 const diamondGuideCounts = Array.from({ length: (diamondGuide?.variantCount ?? 0) + 1 }, (_, count) => count);
 const numberFormat = new Intl.NumberFormat("en");
+const diamondIcon = getItemIcon("Diamonds");
+const copperIcon = getItemIcon("Copper Coin");
+const priceIconClass = "size-5 shrink-0 object-contain [image-rendering:pixelated]";
 
 export default function JobCenterPage() {
   const [now, setNow] = useState(() => new Date());
@@ -84,9 +89,19 @@ export default function JobCenterPage() {
             {JOB_CENTER_OFFERS.map((offer) => (
               <tr key={offer.rank}>
                 <th scope="row"><RankBadge rank={offer.rank} /></th>
-                <td className="text-right font-semibold tabular-nums">{numberFormat.format(jobCenterDiamondPrice(offer.diamondsPerCopy, diamondGuideCount))}</td>
+                <td className="text-right font-semibold tabular-nums">
+                  <span className="inline-flex items-center gap-1.5">
+                    {numberFormat.format(jobCenterDiamondPrice(offer.diamondsPerCopy, diamondGuideCount))}
+                    {diamondIcon && <img src={diamondIcon} alt="" width={20} height={20} className={priceIconClass} />}
+                  </span>
+                </td>
                 <td className="text-right tabular-nums">{offer.startingStock}</td>
-                <td className="text-right tabular-nums">{numberFormat.format(offer.copperPerRestock)}</td>
+                <td className="text-right tabular-nums">
+                  <span className="inline-flex items-center gap-1.5">
+                    {numberFormat.format(offer.copperPerRestock)}
+                    {copperIcon && <img src={copperIcon} alt="" width={20} height={20} className={priceIconClass} />}
+                  </span>
+                </td>
                 <td className="text-right tabular-nums">{offer.awakeningPointsPerCopy}</td>
               </tr>
             ))}
@@ -113,15 +128,19 @@ export default function JobCenterPage() {
                   </div>
                   <CardDescription>{entry.professions.length} professions listed for this rotation.</CardDescription>
                 </CardHeader>
-                <CardContent className="flex flex-wrap gap-2">
+                <CardContent className="grid grid-cols-2 gap-2">
                   {entry.professions.map((profession) => (
-                    <Link
+                    <EntityLink
                       key={profession}
-                      href={`/jobs/${encodeURIComponent(profession)}`}
-                      className="inline-flex rounded-md border border-border px-2.5 py-0.5 text-xs font-semibold transition-colors hover:border-primary hover:bg-primary/10 focus:outline-none"
+                      type="job"
+                      name={profession}
+                      className="flex min-h-11 min-w-0 items-center gap-2 rounded-md border border-border px-1.5 py-1 text-xs font-semibold transition-colors hover:border-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      {profession}
-                    </Link>
+                      <span className="relative size-7 shrink-0" aria-hidden="true">
+                        <CharacterPreviewCanvas jobName={profession} rank="A" variant={1} equipState="right" scale={3} poseFrame={0} className="absolute inset-0 size-full object-contain" />
+                      </span>
+                      <span className="min-w-0 break-words">{profession}</span>
+                    </EntityLink>
                   ))}
                 </CardContent>
               </Card>

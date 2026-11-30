@@ -15,10 +15,17 @@ export function pairKey(a: string, b: string) {
 }
 
 export function typeFromJobCategory(category: string | undefined, fallback?: JobBattleType): JobBattleType | undefined {
-  const normalized = category?.trim().toLowerCase();
-  if (normalized === "fighter" || normalized === "1") return "combat";
-  if (normalized === "worker" || normalized === "trader" || normalized === "0" || normalized === "2") return "non-combat";
+  const group = normalizeJobCategory(category);
+  if (group) return group === "fighter" ? "combat" : "non-combat";
   return fallback;
+}
+
+export function normalizeJobCategory(category: string | undefined) {
+  const normalized = category?.trim().toLowerCase();
+  if (normalized === "fighter" || normalized === "1") return "fighter";
+  if (normalized === "trader" || normalized === "2") return "trader";
+  if (normalized === "worker" || normalized === "0") return "worker";
+  return undefined;
 }
 
 export function battleTypeLabel(type: JobBattleType | "all" | undefined) {

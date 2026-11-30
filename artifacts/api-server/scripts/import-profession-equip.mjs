@@ -74,7 +74,7 @@ function battleTypeFromJobCategory(category) {
 
 function normalizeGameDataJobName(value) {
   return (value || "")
-    .replace(/^(?:[DCBAS] (?:Grade|Rank) )/, "")
+    .replace(/^[FDCBAS] (?:Grade|Rank) /, "")
     .trim();
 }
 
