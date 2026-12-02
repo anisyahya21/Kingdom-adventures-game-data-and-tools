@@ -7,16 +7,27 @@ type ReleaseNote = {
 };
 
 export const latestReleaseNote: ReleaseNote = {
-  date: "2026-11-29",
-  title: "Marriage compatibility and awakenings",
+  date: "2026-12-02",
+  title: "Marriage Simulator comparison",
   changes: [
-    { label: "Marriage Simulator", href: "/marriage/simulator", description: "Choose either parent to see a coloured compatibility grade and percentage beside each job in the other parent’s dropdown. Father and Mother now have separate, centred panels, with job, rank and awakening on one line even on phones." },
-    { label: "Marriage Diamond Cost", href: "/marriage-diamond-cost", description: "Look up how many awakenings the parents need between them for a Lv 999 child. The A–E affinity tables show the parents’ contribution, the same-rank bonus and the total before affinity applies. The same breakdown appears for your selected pair, with softer colours in dark mode." },
+    {
+      label: "Marriage Simulator",
+      href: "/marriage/simulator",
+      description: "Improved side-by-side comparison.",
+    },
   ],
 };
 
 export const releaseNotes: ReadonlyArray<ReleaseNote> = [
   latestReleaseNote,
+  {
+    date: "2026-11-29",
+    title: "Marriage compatibility and awakenings",
+    changes: [
+      { label: "Marriage Simulator", href: "/marriage/simulator", description: "Choose either parent to see a coloured compatibility grade and percentage beside each job in the other parent’s dropdown. Father and Mother now have separate, centred panels, with job, rank and awakening on one line even on phones." },
+      { label: "Marriage Diamond Cost", href: "/marriage-diamond-cost", description: "Look up how many awakenings the parents need between them for a Lv 999 child. The A–E affinity tables show the parents’ contribution, the same-rank bonus and the total before affinity applies. The same breakdown appears for your selected pair, with softer colours in dark mode." },
+    ],
+  },
   {
     date: "2026-11-26",
     title: "Town Rank and Item Reference",

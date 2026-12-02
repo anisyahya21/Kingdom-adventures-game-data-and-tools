@@ -25,18 +25,19 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { EntityLink } from "@/components/ka/entity-link";
-import { AffinityBadge } from "@/components/ka/badges";
+import { AffinityBadge, RankBadge } from "@/components/ka/badges";
 import { PageHeader } from "@/components/ka/page-header";
 import { ToolHelp } from "@/components/ka/tool-help";
 import { CharacterPreviewCanvas } from "@/components/character-preview-canvas";
 import { localSharedData } from "@/lib/local-shared-data";
+import { getStatIcon, type StatIconMap } from "@/lib/stat-icons";
 import { apiUrl } from "@/lib/api";
 import { battleTypeLabel, typeFromJobCategory } from "@/game-data/job-normalization";
 import { MARRIAGE_RANKS, canInheritParentJob, completeMarriagePairs, normJob, pairKey, type MarriageRank } from "@/game-data/job-marriage";
 import { getMarriagePair, getPossibleMarriageChildren } from "@/game-data/job-profile";
 import {
-  AFFINITY_NUM_TO_LETTER, MAX_SIM_STAT_LEVEL, SAME_RANK_BONUS, buildSimStats, calcSim, getSimRanks,
-  type SimRank, type SimResult, type SimStat,
+  AFFINITY_NUM_TO_LETTER, MAX_SIM_STAT_LEVEL, SAME_RANK_BONUS, calcSim, getSimRanks,
+  type SimRank, type SimResult, type SimStatSource,
 } from "@/game-data/marriage-simulation";
 import { KA_AFFINITY_BADGE_CLASS, KA_RANK_BADGE_CLASS, KA_RANK_BORDER_CLASS, KA_RANK_HEADER_CLASS } from "@/design-system/category-styles";
 
@@ -61,6 +62,7 @@ type JobData = {
 type SharedPair = { id: string; jobA: string; jobB: string; children: string[]; affinityNum?: number };
 type MatcherSharedData = {
   jobs: Record<string, JobData>;
+  statIcons?: Record<string, string>;
   pairs?: SharedPair[];
   marriageMatcher?: {
     rankSlots: Array<{ id: string; rank: string; jobName: string; males: number; females: number; unassigned: number }>;
@@ -1764,23 +1766,226 @@ function SimParentJobSelect({ value, otherParent, jobNames, pairs, placeholder, 
     placeholder={placeholder} minMenuWidth={192} triggerClassName="h-8 text-sm" />;
 }
 
+type SimState = {
+  fatherJob: string;
+  motherJob: string;
+  fatherRank: SimRank;
+  motherRank: SimRank;
+  fatherAwk: number;
+  motherAwk: number;
+  statSource: SimStatSource;
+};
+
+const COMPARISON_STAT_VIEWS = [
+  ["maxValue", "Max value"],
+  ["base", "Base value"],
+  ["inc", "Growth"],
+  ["maxLevel", "Max level"],
+] as const;
+
+const SIMULATION_COLUMNS = [
+  {
+    fill: "bg-sky-500/10", header: "border-t-sky-500",
+    name: "text-sky-800 dark:text-sky-300", lead: "bg-sky-500/20 text-sky-900 dark:text-sky-200",
+  },
+  {
+    fill: "bg-violet-500/10", header: "border-t-violet-500",
+    name: "text-violet-800 dark:text-violet-300", lead: "bg-violet-500/20 text-violet-900 dark:text-violet-200",
+  },
+] as const;
+
+type ComparedSimulation = {
+  state: SimState;
+  result: SimResult;
+};
+
+function simulationComparisonJob(result: SimResult) {
+  return result.statSourceJob ?? result.childJob;
+}
+
+function SimulationComparison({
+  simulations, statIcons,
+}: {
+  simulations: [ComparedSimulation, ComparedSimulation];
+  statIcons: StatIconMap;
+}) {
+  type View = (typeof COMPARISON_STAT_VIEWS)[number][0];
+  const [view, setView] = useState<View>("maxValue");
+  const [differencesOnly, setDifferencesOnly] = useState(false);
+
+  const firstStats = simulations[0].result.childStats;
+  const secondStats = new Map(simulations[1].result.childStats.map((stat) => [stat.key, stat]));
+  const rows = firstStats.map((stat) => {
+    const first = stat[view];
+    const second = secondStats.get(stat.key)?.[view] ?? null;
+    return { stat, first, second, difference: first === null || second === null ? null : second - first };
+  }).filter((row) => !differencesOnly || row.difference !== 0);
+
+  const outcomes = [
+    { label: "Affinity", value: ({ result }: ComparedSimulation) => (
+      <span className="inline-flex items-center gap-1">
+        <AffinityBadge affinity={result.affinityLetter} className="px-1" /> {result.affinityNum}%
+      </span>
+    ) },
+    { label: "Child awakening", value: ({ result }: ComparedSimulation) => result.childAwakening },
+    {
+      label: "Parent awakenings entered", compact: true,
+      value: ({ state }: ComparedSimulation) => state.fatherAwk + state.motherAwk,
+    },
+    { label: "Parent awakenings for Lv " + MAX_SIM_STAT_LEVEL, value: ({ result }: ComparedSimulation) => (
+      result.parentAwakeningsForMaxLevel === null || result.missingParentAwakenings === null
+        ? <span className="text-muted-foreground">Unavailable</span>
+        : <>
+            <strong>{result.missingParentAwakenings} more</strong>{" "}
+            <span className="text-[10px] text-muted-foreground @min-[600px]:text-xs">of {result.parentAwakeningsForMaxLevel} total</span>
+          </>
+    ) },
+  ];
+
+  function renderSimulationValue(value: number | null, index: 0 | 1, leading: boolean) {
+    const tone = SIMULATION_COLUMNS[index];
+    return (
+      <td className={"px-1 py-0.5 @min-[600px]:py-1.5 " + (leading ? tone.lead + " font-bold" : tone.fill)}>
+        {value === null ? <span aria-label="Unavailable" className="text-muted-foreground">—</span> : value.toLocaleString()}
+      </td>
+    );
+  }
+
+  function renderSimulationHeader({ state, result }: ComparedSimulation, index: number) {
+    const job = simulationComparisonJob(result);
+    const tone = SIMULATION_COLUMNS[index];
+    return (
+      <th scope="col" className={tone.fill + " " + tone.header + " border-t-[3px] p-1.5 @min-[600px]:p-3"}>
+        <div className={"flex min-w-0 flex-col items-center gap-1 text-center @min-[600px]:gap-3 " +
+          (index === 0 ? "@min-[600px]:flex-row @min-[600px]:text-left" : "@min-[600px]:flex-row-reverse @min-[600px]:text-right")}>
+          <div className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-lg @min-[600px]:h-14 @min-[600px]:w-14 " + tone.fill}>
+            <CharacterPreviewCanvas
+              jobName={job}
+              rank={result.childRank}
+              variant={2}
+              equipState="right"
+              scale={2}
+              poseFrame={0}
+              label={job + " sprite"}
+              className="h-7 w-auto max-w-full object-contain @min-[600px]:h-12"
+            />
+          </div>
+          <div className="min-w-0">
+            <div className={"text-[10px] leading-tight @min-[600px]:text-xs " + tone.name}>Simulation {index + 1}</div>
+            <div className="mt-0.5 text-xs font-bold leading-tight @min-[600px]:text-lg">
+              <EntityLink type="job" name={job}>{job}</EntityLink>{" "}
+              <RankBadge rank={result.childRank} className="inline-flex px-1 align-middle leading-tight" />
+            </div>
+            <div className="mt-0.5 break-words text-[10px] font-normal text-muted-foreground @min-[600px]:text-xs">
+              {state.fatherJob} × {state.motherJob}
+            </div>
+          </div>
+        </div>
+      </th>
+    );
+  }
+
+  return (
+    <Card className="@container gap-0 border-primary/20 py-0 shadow-sm">
+      <CardHeader className="px-2.5 pt-3 pb-2 @min-[600px]:px-5 @min-[600px]:pt-5 @min-[600px]:pb-3">
+        <CardTitle role="heading" aria-level={2}>Simulation Comparison</CardTitle>
+      </CardHeader>
+      <CardContent className="px-2.5 pb-3 @min-[600px]:px-5 @min-[600px]:pb-5">
+        <div className="overflow-hidden rounded-lg border border-border">
+          <table aria-label="Simulation outcomes and stats" className="w-full table-fixed border-separate border-spacing-0 text-center text-xs tabular-nums @min-[600px]:text-sm">
+            <colgroup><col className="w-[28%]" /><col className="w-[44%]" /><col className="w-[28%]" /></colgroup>
+            <thead>
+              <tr>
+                {renderSimulationHeader(simulations[0], 0)}
+                <th scope="col" className="border-x border-border bg-muted/50 p-1.5 font-semibold">
+                  Comparison
+                  <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground @min-[600px]:text-xs">Arrows point to the higher stat</span>
+                </th>
+                {renderSimulationHeader(simulations[1], 1)}
+              </tr>
+            </thead>
+            <tbody>
+              {outcomes.map(({ label, value, compact }) => (
+                <tr key={label} className={compact ? "hidden @min-[600px]:table-row" : undefined}>
+                  <td className={SIMULATION_COLUMNS[0].fill + " border-t border-border px-1 py-1"}>{value(simulations[0])}</td>
+                  <th scope="row" className="border-x border-t border-border bg-muted/50 px-1 py-1 text-[10px] font-semibold @min-[600px]:text-xs">{label}</th>
+                  <td className={SIMULATION_COLUMNS[1].fill + " border-t border-border px-1 py-1"}>{value(simulations[1])}</td>
+                </tr>
+              ))}
+              <tr>
+                <td colSpan={3} className="border-t border-border bg-muted/30 p-1.5 @min-[600px]:px-3">
+                  <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 @min-[600px]:justify-between">
+                    <p className="text-[10px] text-muted-foreground @min-[600px]:text-xs">
+                      Stat sources · Sim 1 {simulationComparisonJob(simulations[0].result)} · Sim 2 {simulationComparisonJob(simulations[1].result)}
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                      <div role="group" aria-label="Stat view" className="flex flex-wrap justify-center gap-0.5 rounded-md border border-border bg-background/50 p-0.5">
+                        {COMPARISON_STAT_VIEWS.map(([key, label]) => (
+                          <Button key={key} type="button" size="sm" variant={view === key ? "secondary" : "ghost"}
+                            aria-pressed={view === key} onClick={() => setView(key)}
+                            className="h-7 px-1.5 text-[10px] @min-[600px]:h-8 @min-[600px]:px-2 @min-[600px]:text-xs"
+                          >{label}</Button>
+                        ))}
+                      </div>
+                      <label className="inline-flex min-h-7 cursor-pointer items-center gap-1.5 text-[10px] @min-[600px]:text-xs">
+                        <input type="checkbox" className="size-3.5 accent-primary" checked={differencesOnly} onChange={(event) => setDifferencesOnly(event.currentTarget.checked)} />
+                        Differences only
+                      </label>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+            <tbody>
+              {rows.map(({ stat, first, second, difference }) => {
+                const icon = getStatIcon(statIcons, stat.key);
+                const lead = difference === null || difference === 0
+                  ? null
+                  : { index: difference < 0 ? 0 : 1, amount: Math.abs(difference) };
+                return (
+                  <tr key={stat.key} className="[&>*]:border-t [&>*]:border-border">
+                    {renderSimulationValue(first, 0, lead?.index === 0)}
+                    <th scope="row" className="border-x bg-muted/50 px-1 py-0.5 font-semibold @min-[600px]:px-2 @min-[600px]:py-1">
+                      <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
+                        <span className="inline-flex items-center gap-1 text-[11px] leading-tight @min-[600px]:w-32 @min-[600px]:gap-1.5 @min-[600px]:text-sm">
+                          {icon && <img src={icon} alt="" className="size-4 shrink-0 object-contain @min-[600px]:size-5" />}
+                          {stat.key === "Gather" ? "Construction" : stat.key}
+                        </span>
+                        {lead === null ? (
+                          <span className="text-[10px] font-medium text-muted-foreground @min-[600px]:w-20 @min-[600px]:text-xs">
+                            {difference === null ? "—" : "Tie"}
+                          </span>
+                        ) : (
+                          <span className={"inline-flex items-center justify-center gap-0.5 whitespace-nowrap rounded px-1 py-0.5 text-[9px] leading-none @min-[600px]:w-20 @min-[600px]:text-xs " + SIMULATION_COLUMNS[lead.index].lead}>
+                            <span className="sr-only">Simulation {lead.index + 1} has </span>
+                            {lead.index === 0 && <span aria-hidden="true">◀</span>}
+                            {lead.amount.toLocaleString()} <span className="sr-only @min-[600px]:not-sr-only">more</span>
+                            {lead.index === 1 && <span aria-hidden="true">▶</span>}
+                          </span>
+                        )}
+                      </div>
+                    </th>
+                    {renderSimulationValue(second, 1, lead?.index === 1)}
+                  </tr>
+                );
+              })}
+              {rows.length === 0 && <tr><td colSpan={3} className="border-t border-border p-3 text-muted-foreground">All stats match in this view.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function SimTab({
-  pairs, jobs, firstGenJobNames,
+  pairs, jobs, firstGenJobNames, statIcons,
 }: {
   pairs: Pair[];
   jobs: Record<string, JobData>;
   firstGenJobNames: string[];
+  statIcons: StatIconMap;
 }) {
-  type SimState = {
-    fatherJob: string;
-    motherJob: string;
-    fatherRank: SimRank;
-    motherRank: SimRank;
-    fatherAwk: number;
-    motherAwk: number;
-    statSource: "child" | "father" | "mother";
-  };
-
   const createSimState = (): SimState => ({
     fatherJob: "",
     motherJob: "",
@@ -1804,7 +2009,8 @@ function SimTab({
       state.fatherAwk,
       state.motherAwk,
       pairs,
-      jobs
+      jobs,
+      state.statSource,
     );
   }, [jobs, pairs]);
 
@@ -1819,31 +2025,13 @@ function SimTab({
     return () => window.clearInterval(timer);
   }, []);
 
-  const displayStatsFor = useCallback((state: SimState, result: SimResult | { error: string } | null) => {
-    if (!result || "error" in result) return [];
-    if (state.statSource === "child") {
-      return result.childStats;
-    }
-    const sourceJob = state.statSource === "father" ? state.fatherJob : state.motherJob;
-    return buildSimStats(sourceJob, result.childRank, result.childAwakening, jobs);
-  }, [jobs]);
-
-  const displayStatsOne = useMemo(() => displayStatsFor(simOne, resultOne), [displayStatsFor, resultOne, simOne]);
-  const displayStatsTwo = useMemo(() => displayStatsFor(simTwo, resultTwo), [displayStatsFor, resultTwo, simTwo]);
-
   function renderSimBlock(
     title: string,
     state: SimState,
     setState: React.Dispatch<React.SetStateAction<SimState>>,
     result: SimResult | { error: string } | null,
-    displayStats: SimStat[]
   ) {
-    const sourceJobName = state.statSource === "father"
-      ? state.fatherJob
-      : state.statSource === "mother"
-        ? state.motherJob
-        : (result && !("error" in result) ? result.childJob : "");
-
+    const job = result && !("error" in result) ? simulationComparisonJob(result) : "";
     return (
       <div className="mx-auto space-y-3 xl:max-w-[1200px]">
         <Card className="@container mx-auto w-full max-w-[28rem] shadow-sm">
@@ -1948,10 +2136,13 @@ function SimTab({
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <p className="text-xs text-muted-foreground flex items-center gap-1">Child <CroppedBabyIcon className="h-3.5 w-3.5" /> Job</p>
-                    <EntityLink type="job" name={result.childJob} className="text-sm font-semibold hover:no-underline">
-                      {result.childJob}
+                    <p className="text-xs text-muted-foreground flex items-center gap-1"><CroppedBabyIcon className="h-3.5 w-3.5" /> {job === result.childJob ? "Child job" : "Simulated job"}</p>
+                    <EntityLink type="job" name={job} className="text-sm font-semibold hover:no-underline">
+                      {job}
                     </EntityLink>
+                    {job !== result.childJob && (
+                      <p className="text-xs text-muted-foreground">Default child: {result.childJob}</p>
+                    )}
                   </div>
                   <div className="space-y-1">
                     <p className="text-xs text-muted-foreground flex items-center gap-1">Child <CroppedBabyIcon className="h-3.5 w-3.5" /> Rank</p>
@@ -1978,13 +2169,13 @@ function SimTab({
                   </div>
                   <div className="col-span-2 flex items-center justify-center sm:col-span-4 xl:col-span-1 xl:justify-self-end">
                     <CharacterPreviewCanvas
-                      jobName={result.childJob}
+                      jobName={job}
                       rank={result.childRank}
                       variant={2}
                       equipState="right"
                       scale={2}
                       poseFrame={previewPoseFrame}
-                      label={`Child ${result.childRank} ${result.childJob}`}
+                      label={`Child ${result.childRank} ${job}`}
                       className="h-16 w-auto max-w-[112px] shrink-0"
                     />
                   </div>
@@ -1998,7 +2189,7 @@ function SimTab({
                   <div className="space-y-1.5">
                     <CardTitle className="text-base flex items-center gap-2">
                       <BarChart2 className="w-4 h-4 text-muted-foreground" />
-                      Child <CroppedBabyIcon className="h-4 w-4" /> Stats Source - {state.statSource === "father" ? "Father" : state.statSource === "mother" ? "Mother" : "Child"} ({sourceJobName || "not selected"})
+                      Child <CroppedBabyIcon className="h-4 w-4" /> Stats Source - {state.statSource === "father" ? "Father" : state.statSource === "mother" ? "Mother" : "Child"} ({job})
                     </CardTitle>
                     <p className="text-xs font-medium text-muted-foreground">Choose child <CroppedBabyIcon className="h-3.5 w-3.5" /> source:</p>
                     <CardDescription className="text-xs">
@@ -2029,14 +2220,14 @@ function SimTab({
                 </div>
               </CardHeader>
               <CardContent className="p-0">
-                {displayStats.every((stat) => stat.base === null) && (
-                  <p className="px-4 pb-3 text-sm text-muted-foreground">No Rank {result.childRank} stats are recorded for {sourceJobName}.</p>
+                {result.childStats.every((stat) => stat.base === null) && (
+                  <p className="px-4 pb-3 text-sm text-muted-foreground">No Rank {result.childRank} stats are recorded for {job}.</p>
                 )}
                 <div className="overflow-x-auto">
                   <div className="grid grid-cols-[80px_1fr_1fr_1fr_1fr] bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground border-b border-border min-w-[400px]">
                     <span>Stat</span><span className="text-right">Base Val</span><span className="text-right">Growth</span><span className="text-right">Max Lvl</span><span className="text-right">Max Val</span>
                   </div>
-                  {displayStats.map((s) => (
+                  {result.childStats.map((s) => (
                     <div key={s.key} className="grid grid-cols-[80px_1fr_1fr_1fr_1fr] px-4 py-2 text-sm border-b border-border last:border-0 hover:bg-muted/20 transition-colors min-w-[400px]">
                       <span className="font-medium">{s.label}</span>
                       <span className="text-right text-muted-foreground">{s.base ?? "—"}</span>
@@ -2058,59 +2249,19 @@ function SimTab({
     resultOne && !("error" in resultOne) &&
     resultTwo && !("error" in resultTwo);
 
-  const compareTopStat = (stats: Array<{ label: string; maxValue: number | null }>) => {
-    const top = [...stats]
-      .filter((s) => s.maxValue !== null)
-      .sort((a, b) => (b.maxValue ?? 0) - (a.maxValue ?? 0))[0];
-    return top ? `${top.label} (${(top.maxValue ?? 0).toLocaleString()})` : "—";
-  };
-
   return (
     <div className="space-y-4">
-      {renderSimBlock("Simulation 1", simOne, setSimOne, resultOne, displayStatsOne)}
-      {renderSimBlock("Simulation 2", simTwo, setSimTwo, resultTwo, displayStatsTwo)}
+      {renderSimBlock("Simulation 1", simOne, setSimOne, resultOne)}
+      {renderSimBlock("Simulation 2", simTwo, setSimTwo, resultTwo)}
 
       {bothCalculated && (
-        <Card className="shadow-sm border-primary/20">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Simulation Comparison</CardTitle>
-            <CardDescription className="text-xs">Quick comparison between Simulation 1 and Simulation 2 results.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-md border border-border p-3">
-                <p className="text-xs text-muted-foreground mb-2">Simulation 1</p>
-                <div className="space-y-1 text-sm">
-                  <p>
-                    <span className="text-muted-foreground">Child job:</span>{" "}
-                    <EntityLink type="job" name={(resultOne as SimResult).childJob} className="hover:no-underline">
-                      {(resultOne as SimResult).childJob}
-                    </EntityLink>
-                  </p>
-                  <p><span className="text-muted-foreground">Child rank:</span> {(resultOne as SimResult).childRank}</p>
-                  <p><span className="text-muted-foreground">Affinity:</span> {(resultOne as SimResult).affinityLetter} ({(resultOne as SimResult).affinityNum}%)</p>
-                  <p><span className="text-muted-foreground">Awakening:</span> {(resultOne as SimResult).childAwakening}</p>
-                  <p><span className="text-muted-foreground">Top max stat:</span> {compareTopStat(displayStatsOne)}</p>
-                </div>
-              </div>
-              <div className="rounded-md border border-border p-3">
-                <p className="text-xs text-muted-foreground mb-2">Simulation 2</p>
-                <div className="space-y-1 text-sm">
-                  <p>
-                    <span className="text-muted-foreground">Child job:</span>{" "}
-                    <EntityLink type="job" name={(resultTwo as SimResult).childJob} className="hover:no-underline">
-                      {(resultTwo as SimResult).childJob}
-                    </EntityLink>
-                  </p>
-                  <p><span className="text-muted-foreground">Child rank:</span> {(resultTwo as SimResult).childRank}</p>
-                  <p><span className="text-muted-foreground">Affinity:</span> {(resultTwo as SimResult).affinityLetter} ({(resultTwo as SimResult).affinityNum}%)</p>
-                  <p><span className="text-muted-foreground">Awakening:</span> {(resultTwo as SimResult).childAwakening}</p>
-                  <p><span className="text-muted-foreground">Top max stat:</span> {compareTopStat(displayStatsTwo)}</p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <SimulationComparison
+          simulations={[
+            { state: simOne, result: resultOne },
+            { state: simTwo, result: resultTwo },
+          ]}
+          statIcons={statIcons}
+        />
       )}
     </div>
   );
@@ -3310,6 +3461,7 @@ function MarriageTools({ activeTab }: { activeTab: MarriageTool }) {
             pairs={pairsLoadedFromApi ? pairs : apiPairs ?? pairs}
             jobs={sharedData?.jobs ?? {}}
             firstGenJobNames={sortedJobNames}
+            statIcons={sharedData?.statIcons}
           />
         )}
 

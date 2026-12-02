@@ -1,8 +1,10 @@
+import { canInheritParentJob } from "./job-marriage";
 import { getDisplayJobRanks } from "./job-normalization";
 import { getMarriagePair, getPossibleMarriageChildren, type ProfileJob, type SharedJobProfileData } from "./job-profile";
 
 const SIM_RANKS = ["F", "D", "C", "B", "A", "S"] as const;
 export type SimRank = typeof SIM_RANKS[number];
+export type SimStatSource = "child" | "father" | "mother";
 
 export const SAME_RANK_BONUS: Record<SimRank, number> = { F: 0, D: 1, C: 2, B: 3, A: 4, S: 5 };
 const SIM_RANK_VALUE: Record<SimRank, number> = { F: 0, D: 1, C: 2, B: 3, A: 4, S: 5 };
@@ -45,6 +47,7 @@ const SIM_STATS: Array<{ key: string; label: string }> = [
 
 export interface SimResult {
   childJob: string;
+  statSourceJob: string;
   childRank: SimRank;
   affinityLetter: string;
   affinityNum: number;
@@ -106,6 +109,7 @@ export function calcSim(
   fatherAwk: number, motherAwk: number,
   pairs: NonNullable<SharedJobProfileData["pairs"]>,
   jobs: Record<string, Pick<ProfileJob, "ranks">>,
+  statSource: SimStatSource = "child",
 ): SimResult | { error: string } {
   const pair = getMarriagePair({ pairs }, fatherJob, motherJob);
   if (!pair) return { error: "This pair has no compatible marriage data." };
@@ -127,8 +131,10 @@ export function calcSim(
   const sameRankBonus = getSameRankBonus(fatherRank, motherRank);
   const parentAwakenings = fatherAwk + motherAwk;
   const childAwakening = Math.floor((affinityNum * (parentAwakenings + sameRankBonus)) / 100);
-  const childStats = buildSimStats(childJobName, childRank, childAwakening, jobs);
-  // The lowest starting cap determines when all of the child's stats can reach 999.
+  const parentJob = statSource === "father" ? fatherJob : statSource === "mother" ? motherJob : null;
+  const statSourceJob = parentJob && canInheritParentJob(parentJob) ? parentJob : childJobName;
+  const childStats = buildSimStats(statSourceJob, childRank, childAwakening, jobs);
+  // The lowest starting cap determines when all stats for the selected job can reach 999.
   const lowestBaseCap = Math.min(...childStats.map((stat) => stat.baseMaxLevel ?? NaN));
   const childAwakeningsForMaxLevel = Math.max(0, Math.ceil((MAX_SIM_STAT_LEVEL - lowestBaseCap) / SIM_LEVELS_PER_AWAKENING));
   const maxLevelAwakenings = Number.isFinite(childAwakeningsForMaxLevel)
@@ -138,6 +144,7 @@ export function calcSim(
 
   return {
     childJob: childJobName,
+    statSourceJob,
     childRank,
     affinityLetter,
     affinityNum,
