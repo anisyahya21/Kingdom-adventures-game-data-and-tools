@@ -1845,7 +1845,7 @@ function SimulationComparison({
   function renderSimulationValue(value: number | null, index: 0 | 1, leading: boolean) {
     const tone = SIMULATION_COLUMNS[index];
     return (
-      <td className={"px-1 py-0.5 @min-[600px]:py-1.5 " + (leading ? tone.lead + " font-bold" : tone.fill)}>
+      <td className={"px-1 py-0.5 " + (leading ? tone.lead + " font-bold" : tone.fill)}>
         {value === null ? <span aria-label="Unavailable" className="text-muted-foreground">—</span> : value.toLocaleString()}
       </td>
     );
@@ -1855,10 +1855,10 @@ function SimulationComparison({
     const job = simulationComparisonJob(result);
     const tone = SIMULATION_COLUMNS[index];
     return (
-      <th scope="col" className={tone.fill + " " + tone.header + " border-t-[3px] p-1.5 @min-[600px]:p-3"}>
-        <div className={"flex min-w-0 flex-col items-center gap-1 text-center @min-[600px]:gap-3 " +
+      <th scope="col" className={tone.fill + " " + tone.header + " border-t-[3px] p-1.5 @min-[600px]:p-2"}>
+        <div className={"flex min-w-0 flex-col items-center gap-1 text-center @min-[600px]:gap-2 " +
           (index === 0 ? "@min-[600px]:flex-row @min-[600px]:text-left" : "@min-[600px]:flex-row-reverse @min-[600px]:text-right")}>
-          <div className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-lg @min-[600px]:h-14 @min-[600px]:w-14 " + tone.fill}>
+          <div className={"flex h-8 w-8 shrink-0 items-center justify-center rounded-lg @min-[600px]:h-10 @min-[600px]:w-10 " + tone.fill}>
             <CharacterPreviewCanvas
               jobName={job}
               rank={result.childRank}
@@ -1867,12 +1867,12 @@ function SimulationComparison({
               scale={2}
               poseFrame={0}
               label={job + " sprite"}
-              className="h-7 w-auto max-w-full object-contain @min-[600px]:h-12"
+              className="h-7 w-auto max-w-full object-contain @min-[600px]:h-9"
             />
           </div>
           <div className="min-w-0">
             <div className={"text-[10px] leading-tight @min-[600px]:text-xs " + tone.name}>Simulation {index + 1}</div>
-            <div className="mt-0.5 text-xs font-bold leading-tight @min-[600px]:text-lg">
+            <div className="mt-0.5 text-xs font-bold leading-tight @min-[600px]:text-base">
               <EntityLink type="job" name={job}>{job}</EntityLink>{" "}
               <RankBadge rank={result.childRank} className="inline-flex px-1 align-middle leading-tight" />
             </div>
@@ -1886,19 +1886,19 @@ function SimulationComparison({
   }
 
   return (
-    <Card className="@container gap-0 border-primary/20 py-0 shadow-sm">
-      <CardHeader className="px-2.5 pt-3 pb-2 @min-[600px]:px-5 @min-[600px]:pt-5 @min-[600px]:pb-3">
+    <Card className="@container mx-auto w-full max-w-[42rem] border-primary/20 shadow-sm">
+      <CardHeader className="px-2.5 pt-2.5 pb-2 @min-[600px]:px-3">
         <CardTitle role="heading" aria-level={2}>Simulation Comparison</CardTitle>
       </CardHeader>
-      <CardContent className="px-2.5 pb-3 @min-[600px]:px-5 @min-[600px]:pb-5">
+      <CardContent className="px-2.5 pb-2.5 @min-[600px]:px-3">
         <div className="overflow-hidden rounded-lg border border-border">
-          <table aria-label="Simulation outcomes and stats" className="w-full table-fixed border-separate border-spacing-0 text-center text-xs tabular-nums @min-[600px]:text-sm">
+          <table aria-label="Simulation outcomes and stats" className="w-full table-fixed border-separate border-spacing-0 text-center text-xs leading-tight tabular-nums @min-[600px]:text-sm">
             <colgroup><col className="w-[28%]" /><col className="w-[44%]" /><col className="w-[28%]" /></colgroup>
             <thead>
               <tr>
                 {renderSimulationHeader(simulations[0], 0)}
                 <th scope="col" className="border-x border-border bg-muted/50 p-1.5 font-semibold">
-                  Comparison
+                  Difference
                   <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground @min-[600px]:text-xs">Arrows point to the higher stat</span>
                 </th>
                 {renderSimulationHeader(simulations[1], 1)}
@@ -1907,31 +1907,26 @@ function SimulationComparison({
             <tbody>
               {outcomes.map(({ label, value, compact }) => (
                 <tr key={label} className={compact ? "hidden @min-[600px]:table-row" : undefined}>
-                  <td className={SIMULATION_COLUMNS[0].fill + " border-t border-border px-1 py-1"}>{value(simulations[0])}</td>
-                  <th scope="row" className="border-x border-t border-border bg-muted/50 px-1 py-1 text-[10px] font-semibold @min-[600px]:text-xs">{label}</th>
-                  <td className={SIMULATION_COLUMNS[1].fill + " border-t border-border px-1 py-1"}>{value(simulations[1])}</td>
+                  <td className={SIMULATION_COLUMNS[0].fill + " border-t border-border px-1 py-0.5"}>{value(simulations[0])}</td>
+                  <th scope="row" className="border-x border-t border-border bg-muted/50 px-1 py-0.5 text-[10px] font-semibold @min-[600px]:text-xs">{label}</th>
+                  <td className={SIMULATION_COLUMNS[1].fill + " border-t border-border px-1 py-0.5"}>{value(simulations[1])}</td>
                 </tr>
               ))}
               <tr>
-                <td colSpan={3} className="border-t border-border bg-muted/30 p-1.5 @min-[600px]:px-3">
-                  <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 @min-[600px]:justify-between">
-                    <p className="text-[10px] text-muted-foreground @min-[600px]:text-xs">
-                      Stat sources · Sim 1 {simulationComparisonJob(simulations[0].result)} · Sim 2 {simulationComparisonJob(simulations[1].result)}
-                    </p>
-                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-                      <div role="group" aria-label="Stat view" className="flex flex-wrap justify-center gap-0.5 rounded-md border border-border bg-background/50 p-0.5">
-                        {COMPARISON_STAT_VIEWS.map(([key, label]) => (
-                          <Button key={key} type="button" size="sm" variant={view === key ? "secondary" : "ghost"}
-                            aria-pressed={view === key} onClick={() => setView(key)}
-                            className="h-7 px-1.5 text-[10px] @min-[600px]:h-8 @min-[600px]:px-2 @min-[600px]:text-xs"
-                          >{label}</Button>
-                        ))}
-                      </div>
-                      <label className="inline-flex min-h-7 cursor-pointer items-center gap-1.5 text-[10px] @min-[600px]:text-xs">
-                        <input type="checkbox" className="size-3.5 accent-primary" checked={differencesOnly} onChange={(event) => setDifferencesOnly(event.currentTarget.checked)} />
-                        Differences only
-                      </label>
+                <td colSpan={3} className="border-t border-border bg-muted/30 p-1">
+                  <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+                    <div role="group" aria-label="Stat view" className="flex flex-wrap justify-center gap-0.5 rounded-md border border-border bg-background/50 p-0.5">
+                      {COMPARISON_STAT_VIEWS.map(([key, label]) => (
+                        <Button key={key} type="button" size="sm" variant={view === key ? "secondary" : "ghost"}
+                          aria-pressed={view === key} onClick={() => setView(key)}
+                          className="h-7 px-1.5 text-[10px] @min-[600px]:px-2 @min-[600px]:text-xs"
+                        >{label}</Button>
+                      ))}
                     </div>
+                    <label className="inline-flex min-h-7 cursor-pointer items-center gap-1.5 text-[10px] @min-[600px]:text-xs">
+                      <input type="checkbox" className="size-3.5 accent-primary" checked={differencesOnly} onChange={(event) => setDifferencesOnly(event.currentTarget.checked)} />
+                      Differences only
+                    </label>
                   </div>
                 </td>
               </tr>
@@ -1945,10 +1940,10 @@ function SimulationComparison({
                 return (
                   <tr key={stat.key} className="[&>*]:border-t [&>*]:border-border">
                     {renderSimulationValue(first, 0, lead?.index === 0)}
-                    <th scope="row" className="border-x bg-muted/50 px-1 py-0.5 font-semibold @min-[600px]:px-2 @min-[600px]:py-1">
+                    <th scope="row" className="border-x bg-muted/50 px-1 py-0.5 font-semibold @min-[600px]:px-2">
                       <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5">
                         <span className="inline-flex items-center gap-1 text-[11px] leading-tight @min-[600px]:w-32 @min-[600px]:gap-1.5 @min-[600px]:text-sm">
-                          {icon && <img src={icon} alt="" className="size-4 shrink-0 object-contain @min-[600px]:size-5" />}
+                          {icon && <img src={icon} alt="" className="size-4 shrink-0 object-contain" />}
                           {stat.key === "Gather" ? "Construction" : stat.key}
                         </span>
                         {lead === null ? (
