@@ -8,13 +8,14 @@ type ReleaseNote = {
 
 export const latestReleaseNote: ReleaseNote = {
   date: "2026-12-02",
-  title: "Marriage Simulator comparison",
+  title: "Marriage Simulator and Gacha Events",
   changes: [
     {
       label: "Marriage Simulator",
       href: "/marriage/simulator",
       description: "Improved side-by-side comparison.",
     },
+    { label: "Gacha Events", href: "/gacha-events", description: "Updated the page with a cleaner design." },
   ],
 };
 

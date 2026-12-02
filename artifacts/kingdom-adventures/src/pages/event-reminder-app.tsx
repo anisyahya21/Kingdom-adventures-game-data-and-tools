@@ -15,7 +15,7 @@ import {
   type BrowserPushStatus,
 } from "@/lib/web-push";
 import { buildLocalAutomaticWeeklyConquestTimeline } from "@/lib/weekly-conquest";
-import { ALL_GACHA_EVENTS, buildGachaEventWindow, type GachaEvent } from "@/pages/gacha-events";
+import { ALL_GACHA_EVENTS, buildGachaEventWindow, type GachaEvent } from "@/game-data/gacha-rotation";
 import { getNextWarioDungeonSpawn } from "@/lib/wairo-schedule";
 
 type ReminderMode = "start" | "one-hour-and-start";
