@@ -663,71 +663,77 @@ function LoadoutComparison({
   const [view, setView] = useState<"loadout" | "stat">("loadout");
   const formatStat = (value: number) => value.toLocaleString("en-US");
   const statLabel = (stat: string, compact = false) => (
-    <span className="inline-flex items-center gap-1.5">
-      {statIcons[stat] && <img src={statIcons[stat]} alt="" className="size-4 shrink-0 object-contain [image-rendering:pixelated]" />}
+    <span className="inline-flex items-center gap-0.5 sm:gap-1.5">
+      {statIcons[stat] && <img src={statIcons[stat]} alt="" className="size-3 shrink-0 object-contain [image-rendering:pixelated] max-[359px]:hidden sm:size-4" />}
       <span title={compact ? stat : undefined}>{compact ? (STAT_SHORT[stat] ?? stat) : stat}</span>
     </span>
   );
-  const gear = ({ itemName, level }: SlotEntry) => {
+  const gear = ({ itemName, level }: SlotEntry, inTable = false) => {
     if (!itemName) return <span className="text-xs text-muted-foreground">Empty slot</span>;
     const icon = getEquipmentIcon(equipIcons, itemName);
     const rank = itemName.match(RANKED_EQUIPMENT_NAME)?.[0].trim()[0];
 
+    const name = (
+      <span className={`min-w-0 break-words font-medium sm:text-sm sm:leading-5 ${inTable ? "text-[10px] leading-[13px]" : "text-xs leading-tight"}`}>
+        {rank && <span className="mr-1 text-[inherit] text-muted-foreground sm:text-xs" aria-label={`Rank ${rank}`}>{rank}</span>}
+        {itemName.replace(RANKED_EQUIPMENT_NAME, "")}
+      </span>
+    );
+    const levelLabel = <span className={`whitespace-nowrap text-[11px] leading-4 text-muted-foreground tabular-nums sm:rounded sm:border sm:border-border sm:bg-muted/50 sm:px-1.5 sm:py-0.5 sm:text-xs sm:text-foreground ${inTable ? "ml-1 sm:ml-0" : "ml-auto sm:ml-0"}`}>Lv {level}</span>;
+
     return (
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-        {icon && <img src={icon} alt="" className="size-7 shrink-0 object-contain [image-rendering:pixelated]" />}
-        <span className="min-w-0 break-words text-sm font-medium">
-          {rank && <span className="mr-1 text-xs text-muted-foreground" aria-label={`Rank ${rank}`}>{rank}</span>}
-          {itemName.replace(RANKED_EQUIPMENT_NAME, "")}
-        </span>
-        <span className="shrink-0 rounded border border-border bg-muted/50 px-1.5 py-0.5 text-xs tabular-nums">Lv {level}</span>
+      <div className={`flex min-w-0 gap-x-1.5 sm:flex-wrap sm:items-center sm:gap-x-2 sm:gap-y-1 ${inTable ? "items-start leading-tight" : "items-center"}`}>
+        {icon && <img src={icon} alt="" className={`shrink-0 object-contain [image-rendering:pixelated] sm:size-7 ${inTable ? "size-5" : "size-4"}`} />}
+        {inTable
+          ? <span className="min-w-0 sm:contents">{name}{levelLabel}</span>
+          : <>{name}{levelLabel}</>}
       </div>
     );
   };
-  const accent = (index: number) => index % 2 === 0 ? "text-primary" : "text-amber-700 dark:text-amber-300";
+  const accent = (index: number) => index % 2 === 0 ? "text-primary dark:text-violet-200" : "text-amber-700 dark:text-amber-300";
   const loadoutName = (label: string, index: number) => (
-    <span className={`inline-flex items-baseline gap-2 font-semibold ${accent(index)}`}>
+    <span className={`inline-flex items-baseline gap-1 break-words font-semibold sm:gap-2 ${accent(index)}`}>
       <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-current" />
       {label}
     </span>
   );
 
   return (
-    <Card className="mt-4 shadow-sm" aria-labelledby="equipment-loadout-comparison-heading">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0 px-3 pb-4 pt-4 sm:px-6 sm:pt-6">
-        <CardTitle id="equipment-loadout-comparison-heading" className="text-lg">Equipment Loadout Comparison</CardTitle>
+    <Card className="-mx-4 mt-4 shadow-sm sm:mx-0" aria-labelledby="equipment-loadout-comparison-heading">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-1.5 space-y-0 px-2.5 py-2 sm:gap-3 sm:px-6 sm:pb-4 sm:pt-6">
+        <CardTitle id="equipment-loadout-comparison-heading" className="text-sm sm:text-lg"><span className="hidden sm:inline">Equipment </span>Loadout Comparison</CardTitle>
         <div className="flex items-center gap-2">
-          <span id="equipment-loadout-view-label" className="text-sm font-medium text-muted-foreground">View</span>
-          <div className="inline-flex gap-1 rounded-lg border border-border bg-muted/50 p-1" role="group" aria-labelledby="equipment-loadout-view-label">
-            <Button type="button" size="sm" variant={view === "loadout" ? "secondary" : "ghost"} aria-pressed={view === "loadout"} aria-controls="equipment-comparison-loadouts" onClick={() => setView("loadout")}>
+          <span id="equipment-loadout-view-label" className="text-xs font-medium text-muted-foreground sm:text-sm">View</span>
+          <div className="inline-flex gap-1 rounded-lg border border-border bg-muted/50 p-0.5 sm:p-1" role="group" aria-labelledby="equipment-loadout-view-label">
+            <Button type="button" size="sm" className="h-9 px-2.5 text-xs sm:h-8" variant={view === "loadout" ? "secondary" : "ghost"} aria-pressed={view === "loadout"} aria-controls="equipment-comparison-loadouts" onClick={() => setView("loadout")}>
               By loadout
             </Button>
-            <Button type="button" size="sm" variant={view === "stat" ? "secondary" : "ghost"} aria-pressed={view === "stat"} aria-controls="equipment-comparison-stats" onClick={() => setView("stat")}>
+            <Button type="button" size="sm" className="h-9 px-2.5 text-xs sm:h-8" variant={view === "stat" ? "secondary" : "ghost"} aria-pressed={view === "stat"} aria-controls="equipment-comparison-stats" onClick={() => setView("stat")}>
               By stat
             </Button>
           </div>
         </div>
       </CardHeader>
-      <CardContent className="px-3 sm:px-6">
+      <CardContent className="px-2.5 pb-2.5 sm:px-6 sm:pb-6">
         <div id="equipment-comparison-loadouts" hidden={view !== "loadout"}>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-1.5 sm:gap-3 md:grid-cols-2">
             {loadouts.map((loadout, index) => (
-              <article key={loadout.id} className={`min-w-0 rounded-lg border border-t-2 border-border bg-muted/40 p-3 ${index % 2 === 0 ? "border-t-primary" : "border-t-amber-500"}`}>
-                <h3 className="mb-3 text-sm">{loadoutName(loadout.label, index)}</h3>
+              <article key={loadout.id} className={`min-w-0 rounded-lg border border-t-2 border-border bg-muted/40 p-1.5 sm:p-3 ${index % 2 === 0 ? "border-t-primary dark:border-t-violet-300" : "border-t-amber-500"}`}>
+                <h3 className="mb-1 text-xs sm:mb-3 sm:text-sm">{loadoutName(loadout.label, index)}</h3>
                 <dl className="divide-y divide-border rounded-md border border-border bg-background">
                   {CHAR_SLOTS.map((slot) => (
-                    <div key={slot} className="grid min-h-11 grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-2 px-2 py-1.5 sm:grid-cols-[5.25rem_minmax(0,1fr)]">
-                      <dt className="text-xs font-medium text-muted-foreground">{slot}</dt>
+                    <div key={slot} className="grid min-h-6 grid-cols-[minmax(0,1fr)] items-center px-1.5 py-0.5 sm:min-h-11 sm:grid-cols-[5.25rem_minmax(0,1fr)] sm:gap-2 sm:px-2 sm:py-1.5">
+                      <dt className="sr-only text-xs font-medium text-muted-foreground sm:not-sr-only">{slot}</dt>
                       <dd className="min-w-0">{gear(loadout.slots[slot])}</dd>
                     </div>
                   ))}
                 </dl>
-                <h4 className="mb-2 mt-4 text-sm font-semibold">Equipment stat totals</h4>
-                <dl className="grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-4">
+                <h4 className="sr-only font-semibold sm:not-sr-only sm:mb-2 sm:mt-4 sm:text-sm">Equipment stat totals</h4>
+                <dl className="mt-1 grid grid-cols-6 gap-x-1 gap-y-0.5 sm:mt-0 sm:grid-cols-4 sm:gap-x-3 sm:gap-y-2 md:grid-cols-3 lg:grid-cols-4">
                   {STAT_ORDER.map((stat) => (
-                    <div key={stat} className="border-t border-border pt-1.5">
-                      <dt className="text-xs text-muted-foreground">{statLabel(stat, true)}</dt>
-                      <dd className="text-sm font-semibold tabular-nums">{formatStat(loadout.totals[stat])}</dd>
+                    <div key={stat} className="border-t border-border sm:pt-1.5">
+                      <dt className="text-[11px] leading-4 text-muted-foreground sm:text-xs">{statLabel(stat, true)}</dt>
+                      <dd className="text-[11px] font-semibold leading-4 tabular-nums sm:text-sm">{formatStat(loadout.totals[stat])}</dd>
                     </div>
                   ))}
                 </dl>
@@ -736,26 +742,26 @@ function LoadoutComparison({
           </div>
         </div>
         <div id="equipment-comparison-stats" hidden={view !== "stat"}>
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-sm font-semibold">Equipment stat totals</h3>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-              {loadouts.map((loadout, index) => <span key={loadout.id}>{loadoutName(loadout.label, index)}</span>)}
-            </div>
+          <div className="mb-1 flex flex-wrap gap-x-3 gap-y-1 text-xs sm:mb-3">
+            {loadouts.map((loadout, index) => <span key={loadout.id}>{loadoutName(loadout.label, index)}</span>)}
           </div>
-          <dl className="grid gap-2 md:grid-cols-2">
+          <dl aria-label="Equipment stat totals" className="grid grid-cols-2 gap-0.5 sm:gap-2">
             {STAT_ORDER.map((stat) => {
-              const max = Math.max(1, ...loadouts.map((loadout) => loadout.totals[stat]));
+              const max = Math.max(1, ...loadouts.map(({ totals }) => totals[stat]));
 
               return (
-                <div key={stat} className="grid grid-cols-[minmax(6.75rem,1fr)_minmax(0,1.5fr)] items-center gap-2 rounded-md bg-muted/50 px-2.5 py-2">
-                  <dt className="text-xs font-medium">{statLabel(stat)}</dt>
-                  <dd className="grid gap-1">
+                <div key={stat} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1 rounded-md bg-muted/50 px-1.5 py-0.5 sm:grid-cols-[minmax(6.75rem,1fr)_minmax(0,2fr)] sm:gap-3 sm:px-3 sm:py-2">
+                  <dt className="text-[11px] font-medium leading-[13px] sm:text-xs">
+                    <span className="block w-9 max-[359px]:w-6 sm:hidden">{statLabel(stat, true)}</span>
+                    <span className="hidden sm:inline">{statLabel(stat)}</span>
+                  </dt>
+                  <dd className="grid sm:gap-1">
                     {loadouts.map(({ id, label, totals }, index) => (
-                      <div key={id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-right" title={label}>
-                        <div aria-hidden="true" className={`h-1 overflow-hidden rounded-full bg-muted-foreground/20 ${accent(index)}`}>
+                      <div key={id} className="grid grid-cols-[minmax(0,1fr)_2.125rem] items-center gap-1 sm:grid-cols-[minmax(0,1fr)_2.75rem] sm:gap-2">
+                        <div aria-hidden="true" className={`h-[3px] overflow-hidden rounded-full bg-muted-foreground/20 sm:h-1.5 ${accent(index)}`}>
                           <div className="h-full rounded-full bg-current" style={{ width: `${100 * Math.max(0, totals[stat]) / max}%` }} />
                         </div>
-                        <span className="min-w-10 text-xs font-semibold tabular-nums">
+                        <span className="text-right text-[11px] font-semibold leading-3 tabular-nums sm:text-xs sm:leading-4">
                           <span className="sr-only">{label} </span>{formatStat(totals[stat])}
                         </span>
                       </div>
@@ -765,23 +771,28 @@ function LoadoutComparison({
               );
             })}
           </dl>
-          <details open className="mt-4 border-t border-border">
-            <summary className="cursor-pointer py-3 text-sm font-semibold">Equipment by slot</summary>
+          <details open className="mt-1.5 border-t border-border sm:mt-4">
+            <summary className="cursor-pointer py-1.5 text-xs font-semibold sm:py-3 sm:text-sm">Equipment<span className="hidden sm:inline"> by slot</span></summary>
             <div className="overflow-x-auto rounded-md border border-border">
               <table className={`w-full border-collapse text-left text-sm ${loadouts.length <= 2 ? "table-fixed" : ""}`}>
                 <thead className="bg-muted/50">
                   <tr>
-                    <th scope="col" className="w-[4.75rem] px-2 py-2 font-medium sm:w-24">Slot</th>
+                    <th scope="col" className="hidden w-24 px-2 py-2 text-sm font-medium sm:table-cell">Slot</th>
                     {loadouts.map((loadout, index) => (
-                      <th key={loadout.id} scope="col" className="min-w-24 break-words px-2 py-2">{loadoutName(loadout.label, index)}</th>
+                      <th key={loadout.id} scope="col" className="min-w-24 break-words px-1.5 py-1 text-xs sm:px-2 sm:py-2 sm:text-sm">{loadoutName(loadout.label, index)}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {CHAR_SLOTS.map((slot) => (
                     <tr key={slot}>
-                      <th scope="row" className="px-2 py-2 text-xs font-medium text-muted-foreground">{slot}</th>
-                      {loadouts.map((loadout) => <td key={loadout.id} className="px-2 py-2">{gear(loadout.slots[slot])}</td>)}
+                      <th scope="row" className="hidden px-2 py-2 text-xs font-medium text-muted-foreground sm:table-cell">{slot}</th>
+                      {loadouts.map((loadout) => (
+                        <td key={loadout.id} className="px-1.5 py-0.5 sm:px-2 sm:py-2">
+                          <span className="sr-only sm:hidden">{slot}: </span>
+                          {gear(loadout.slots[slot], true)}
+                        </td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
