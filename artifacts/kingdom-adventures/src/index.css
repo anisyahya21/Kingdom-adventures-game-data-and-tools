@@ -244,6 +244,35 @@
   overflow-x: visible;
 }
 
+.ka-sticky-table-region {
+  --ka-table-sticky-top: calc(3.5rem + 1px);
+  overflow: clip;
+}
+
+[role="dialog"] .ka-sticky-table-region {
+  --ka-table-sticky-top: 0px;
+}
+
+/* A wide table needs a single scrollport for both axes so the header
+   and its columns stay aligned as the user pans. */
+.ka-sticky-table-region[data-horizontal-overflow] {
+  --ka-table-sticky-top: 0px;
+  max-block-size: min(72dvh, calc(100dvh - 5rem));
+  overflow: auto;
+}
+
+.ka-sticky-table-region > table > thead {
+  position: sticky;
+  inset-block-start: var(--ka-table-sticky-top);
+  z-index: 35;
+  background-color: var(--color-card);
+  box-shadow: 0 1px 0 var(--color-border);
+}
+
+.ka-sticky-table-region > table > thead > tr > :is(th, td) {
+  top: auto;
+}
+
 .ka-guide-document-page {
   width: 100%;
   max-width: 100%;

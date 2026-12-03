@@ -2,6 +2,7 @@ import { Fragment, useState, useCallback, useEffect, useMemo, useRef } from "rea
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams, useLocation, useSearch } from "wouter";
 import { ReferenceToolCard, ReferenceTable, referenceSelectClass } from "@/components/ka/reference-table";
+import { StickyTableRegion } from "@/components/ka/sticky-table-region";
 import {
   Loader2, X, Swords, Hammer,
   Check, Star, Briefcase, ImageIcon, Heart, ArrowUpDown, Plus,
@@ -1538,8 +1539,8 @@ function AdvancedCompareDialog({
             </div>
           )}
 
-          <div className="rounded-lg border border-border overflow-hidden">
-            <div className="overflow-x-auto">
+          <div className="rounded-lg border border-border overflow-clip">
+            <StickyTableRegion role="region" aria-label="Advanced Compare results">
               <table
                 className="w-max table-fixed border-collapse text-sm"
                 style={{ minWidth: `${tableMinWidth}px` }}
@@ -1770,7 +1771,7 @@ function AdvancedCompareDialog({
                   })}
                 </tbody>
               </table>
-            </div>
+            </StickyTableRegion>
           </div>
         </div>
       </DialogContent>
@@ -2298,8 +2299,8 @@ function JobsTable({
           </div>
         )
       ) : (
-        <div className="border border-border rounded-lg overflow-hidden">
-          <div className="overflow-x-auto hidden md:block">
+        <div className="border border-border rounded-lg overflow-clip">
+          <StickyTableRegion role="region" aria-label="Advanced Job Table results" className="hidden md:block">
             <table className="w-full border-collapse" style={{ minWidth: `${220 + STAT_ORDER.length * 75}px` }}>
               <thead>
                 <tr className="bg-muted/50 border-b border-border">
@@ -2346,7 +2347,7 @@ function JobsTable({
                 )}
               </tbody>
             </table>
-          </div>
+          </StickyTableRegion>
           <div className="md:hidden divide-y divide-border bg-card/70">
             {sortedEntries.length === 0 ? (
               <div className="text-center py-12 text-sm text-muted-foreground">

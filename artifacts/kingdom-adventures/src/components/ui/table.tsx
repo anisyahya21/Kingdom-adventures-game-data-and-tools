@@ -1,18 +1,19 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { StickyTableRegion } from "@/components/ka/sticky-table-region"
 
 const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
 >(({ className, ...props }, ref) => (
-  <div className="relative w-full overflow-auto">
+  <StickyTableRegion className="relative w-full">
     <table
       ref={ref}
       className={cn("w-full caption-bottom text-sm", className)}
       {...props}
     />
-  </div>
+  </StickyTableRegion>
 ))
 Table.displayName = "Table"
 

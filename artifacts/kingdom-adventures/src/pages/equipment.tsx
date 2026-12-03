@@ -16,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SearchableSelect } from "@/components/searchable-select";
 import { PageHeader } from "@/components/ka/page-header";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { StickyTableRegion } from "@/components/ka/sticky-table-region";
 import { loadSharedReferenceData, fetchSharedWithFallback, localSharedData } from "@/lib/local-shared-data";
 import { apiUrl } from "@/lib/api";
 import { getEquipmentIcon, getEquipmentIconKeys } from "@/lib/equipment-icons";
@@ -1901,8 +1902,8 @@ export default function EquipmentPage() {
             )}
 
             {/* Equipment Table */}
-            <Card className="shadow-sm mb-6 overflow-hidden hidden md:block">
-              <div className="overflow-x-auto">
+            <Card className="shadow-sm mb-6 overflow-clip hidden md:block">
+              <StickyTableRegion role="region" aria-label="Equipment stats results">
                 <table className="w-full text-sm border-collapse">
                   <thead>
                     <tr className="bg-muted/60 border-b border-border">
@@ -2206,7 +2207,7 @@ export default function EquipmentPage() {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </StickyTableRegion>
               <div className="px-4 py-2 border-t border-border bg-muted/30 text-xs text-muted-foreground flex items-center justify-between">
                 <span>{rowsToShow === "all" ? `${filtered.length}` : `${visibleItems.length} of ${filtered.length}`} visible | {items.length} total | click item name to view base and growth</span>
                 {selectedUids.size > 0 && !compareMode && (

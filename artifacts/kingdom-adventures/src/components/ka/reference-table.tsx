@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { Link } from "wouter";
 import { ArrowRight } from "lucide-react";
+import { StickyTableRegion } from "./sticky-table-region";
 
 const toolCardClass = "group flex min-h-28 w-full items-center justify-between gap-4 rounded-lg border border-primary/35 bg-card px-4 py-3 text-left hover:border-primary hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -46,11 +47,11 @@ export function ReferenceTable({ label, children, compact = false, tableClassNam
   tableClassName?: string;
 }) {
   return (
-    <div
+    <StickyTableRegion
       role="region"
       aria-label={label}
       tabIndex={0}
-      className="overflow-x-auto rounded-lg border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="rounded-lg border border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <table className={`w-full border-separate border-spacing-0 whitespace-nowrap text-left text-sm
         [&_td]:border-b [&_td]:border-border/60 [&_td]:px-3 [&_td]:py-2
@@ -62,6 +63,6 @@ export function ReferenceTable({ label, children, compact = false, tableClassNam
         ${compact ? "[&_td]:text-xs [&_th]:text-xs" : ""} ${tableClassName}`}>
         {children}
       </table>
-    </div>
+    </StickyTableRegion>
   );
 }
