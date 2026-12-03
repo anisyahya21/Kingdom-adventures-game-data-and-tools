@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { usePlaythroughGuideMarkdown } from "@/lib/playthrough-guide";
 import { parseCsv } from "@/lib/monster-truth";
 import { SearchableSelect } from "@/components/searchable-select";
@@ -466,6 +467,74 @@ function getSurveyTerrainLabel(terrain: number) {
   return TERRAIN_NAMES[terrain] ?? `Unmapped terrain (${terrain})`;
 }
 
+type SurveyBonus = { name: string; unlimited: boolean; variants: Survey[] };
+const SURVEY_BONUSES_BY_JOB = new Map<number, SurveyBonus[]>();
+const listedSurveys = GROUPED_SURVEYS.filter((group) => group.name !== "Other").flatMap((group) => group.surveys);
+for (const survey of listedSurveys) {
+  if (!survey.jobGroupId) continue;
+  const name = stripSurveyPrefix(formatSurveyName(survey));
+  const unlimited = survey.maxEarnableRewardCount === -1;
+  const bonuses = SURVEY_BONUSES_BY_JOB.get(survey.jobGroupId) ?? [];
+  const bonus = bonuses.find((entry) => entry.name === name && entry.unlimited === unlimited);
+  if (bonus) bonus.variants.push(survey);
+  else bonuses.push({ name, unlimited, variants: [survey] });
+  SURVEY_BONUSES_BY_JOB.set(survey.jobGroupId, bonuses);
+}
+
+function SurveyBonusSprite({ name, unlimited, variants }: SurveyBonus) {
+  const terrains = [...new Set(variants.map((survey) => survey.terrain))];
+  const locations = terrains.map(getSurveyTerrainLabel);
+  const label = `${name}${unlimited ? " (unlimited)" : ""} · ${locations.join(", ")}`;
+  const icon = getSurveyNameSectionFacilityIcon(name);
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button type="button" variant="ghost" className="min-h-10 shrink-0 gap-0.5 border-border bg-muted/55 p-0 dark:border-foreground/20 md:gap-1 md:px-1.5" aria-label={label} title={label}>
+          <span className="flex items-center justify-center gap-0.5" aria-hidden="true">
+            {isMasterInstructorSurveyName(name) ? (
+              <CharacterPreviewCanvas
+                jobName="Scholar"
+                rank="F"
+                variant={1}
+                equipState="right"
+                scale={2.1}
+                poseFrame={0}
+                className="h-10 w-auto"
+              />
+            ) : icon ? (
+              <AlphaTrimmedIcon src={icon} alt="" className="h-10 w-9 object-contain md:w-11" />
+            ) : (
+              <span className="text-xs">{name}</span>
+            )}
+            {unlimited && (
+              <span className="text-[22px] leading-none text-amber-700 dark:text-amber-300">∞</span>
+            )}
+          </span>
+          <span className="flex items-center md:gap-0.5" aria-hidden="true">
+            {terrains.map((terrain) => {
+              const image = SURVEY_TERRAIN_PREVIEW_IMAGES[terrain];
+              return image ? (
+                <img key={terrain} src={image} alt="" className="ka-pixel-art h-7 w-6 object-contain md:w-8" />
+              ) : null;
+            })}
+          </span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto max-w-[calc(100vw-2rem)] space-y-1 px-3 py-2 text-sm">
+        <p className="font-semibold">{name}</p>
+        <p className="text-xs">+{SURVEY_BONUS_PERCENTAGE_POINTS} percentage points to success chance</p>
+        {unlimited && <p className="text-xs">∞ Unlimited rewards</p>}
+        <ul className="text-xs text-muted-foreground">
+          {variants.map((survey) => (
+            <li key={survey.id}>{getSurveyTerrainLabel(survey.terrain)} · Area Lv. {survey.minAreaLevel}+</li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 function SurveyTerrainPreview({ terrain, className = "" }: { terrain: number; className?: string }) {
   const image = SURVEY_TERRAIN_PREVIEW_IMAGES[terrain];
   const label = getSurveyTerrainLabel(terrain);
@@ -658,7 +727,8 @@ function renderLine(line: string, index: number, imageMap: Record<string, string
 }
 
 // --- App constants and CSV-driven derived data ---
-const SURVEY_BONUS_HINT = "+20% success when using a bonus job";
+const SURVEY_BONUS_PERCENTAGE_POINTS = 20;
+const SURVEY_BONUS_HINT = `+${SURVEY_BONUS_PERCENTAGE_POINTS} percentage points to success chance with the bonus job`;
 
 const EQUIP_SLOTS = [
   { key: "weapon", label: "Weapon", icon: Sword, slotType: "Weapon" as const },
@@ -831,7 +901,7 @@ export default function SurveyPlanner() {
   }
 
   const baseSuccess = interpSuccess(survey, totalHeart);
-  const bonusAmount = jobIsBonusForSurvey ? 20 : 0;
+  const bonusAmount = jobIsBonusForSurvey ? SURVEY_BONUS_PERCENTAGE_POINTS : 0;
   const success = Math.min(100, Math.round((baseSuccess + bonusAmount) * 10) / 10);
 
   return (
@@ -847,12 +917,12 @@ export default function SurveyPlanner() {
           <CardTitle>Jobs — Survey Capable</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-xs text-muted-foreground mb-3">Note: only jobs that can build Survey Corps HQ are listed below.</div>
           <div className="space-y-3 text-sm">
             {surveyCapableJobFamilies.map((family) => {
               const lowestSurveyRank = family.variants.find((variant) => variant.rankNumber >= 4);
+              const bonuses = SURVEY_BONUSES_BY_JOB.get(family.group);
               return (
-                <div key={family.group} className="rounded-md border border-border/50 bg-muted/10 p-3">
+                <div key={family.group} className="flex flex-col items-start gap-x-4 gap-y-1 rounded-md border border-border/50 bg-muted/10 px-3 py-2 md:grid md:grid-cols-[11rem_minmax(0,1fr)] md:items-center md:py-1">
                   <div className="font-medium flex items-center gap-2">
                     <div className="flex items-center gap-2">
                       <CharacterPreviewCanvas
@@ -869,6 +939,14 @@ export default function SurveyPlanner() {
                     </div>
                     <span className="text-xs font-normal text-muted-foreground">Rank {lowestSurveyRank?.rankLabel ?? "B"}+</span>
                   </div>
+                  {bonuses?.length ? (
+                    <div role="group" aria-label={`Survey bonuses for ${family.name}`} className="flex min-w-0 items-start gap-2 md:items-center md:gap-3">
+                      <span className="min-h-10 content-center text-xs font-semibold text-emerald-700 dark:text-emerald-400">Bonus</span>
+                      <div className="flex min-w-0 flex-wrap items-center gap-1 md:gap-2">
+                        {bonuses.map((bonus) => <SurveyBonusSprite key={`${bonus.name}-${bonus.unlimited}`} {...bonus} />)}
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               );
             })}
