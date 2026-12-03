@@ -7,20 +7,27 @@ type ReleaseNote = {
 };
 
 export const latestReleaseNote: ReleaseNote = {
-  date: "2026-12-02",
-  title: "Marriage Simulator and Gacha Events",
+  date: "2026-12-03",
+  title: "Equipment Stats",
   changes: [
-    {
-      label: "Marriage Simulator",
-      href: "/marriage/simulator",
-      description: "Improved side-by-side comparison.",
-    },
-    { label: "Gacha Events", href: "/gacha-events", description: "Updated the page with a cleaner design." },
+    { label: "Equipment Stats", href: "/equipment-stats", description: "Enhanced the equipment loadout comparison in Equipment Stats." },
   ],
 };
 
 export const releaseNotes: ReadonlyArray<ReleaseNote> = [
   latestReleaseNote,
+  {
+    date: "2026-12-02",
+    title: "Marriage Simulator and Gacha Events",
+    changes: [
+      {
+        label: "Marriage Simulator",
+        href: "/marriage/simulator",
+        description: "Improved side-by-side comparison.",
+      },
+      { label: "Gacha Events", href: "/gacha-events", description: "Updated the page with a cleaner design." },
+    ],
+  },
   {
     date: "2026-11-29",
     title: "Marriage compatibility and awakenings",

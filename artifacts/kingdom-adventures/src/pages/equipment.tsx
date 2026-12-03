@@ -649,6 +649,151 @@ type LoadoutSlot = Record<CharSlot, SlotEntry>;
 interface LoadoutStateItem { id: string; label: string; slots: LoadoutSlot; }
 type LoadoutState = LoadoutStateItem[];
 
+type ComparedLoadout = LoadoutStateItem & { totals: Record<string, number> };
+
+function LoadoutComparison({
+  loadouts,
+  equipIcons,
+  statIcons,
+}: {
+  loadouts: ComparedLoadout[];
+  equipIcons: Record<string, string>;
+  statIcons: Record<string, string>;
+}) {
+  const [view, setView] = useState<"loadout" | "stat">("loadout");
+  const formatStat = (value: number) => value.toLocaleString("en-US");
+  const statLabel = (stat: string, compact = false) => (
+    <span className="inline-flex items-center gap-1.5">
+      {statIcons[stat] && <img src={statIcons[stat]} alt="" className="size-4 shrink-0 object-contain [image-rendering:pixelated]" />}
+      <span title={compact ? stat : undefined}>{compact ? (STAT_SHORT[stat] ?? stat) : stat}</span>
+    </span>
+  );
+  const gear = ({ itemName, level }: SlotEntry) => {
+    if (!itemName) return <span className="text-xs text-muted-foreground">Empty slot</span>;
+    const icon = getEquipmentIcon(equipIcons, itemName);
+    const rank = itemName.match(RANKED_EQUIPMENT_NAME)?.[0].trim()[0];
+
+    return (
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        {icon && <img src={icon} alt="" className="size-7 shrink-0 object-contain [image-rendering:pixelated]" />}
+        <span className="min-w-0 break-words text-sm font-medium">
+          {rank && <span className="mr-1 text-xs text-muted-foreground" aria-label={`Rank ${rank}`}>{rank}</span>}
+          {itemName.replace(RANKED_EQUIPMENT_NAME, "")}
+        </span>
+        <span className="shrink-0 rounded border border-border bg-muted/50 px-1.5 py-0.5 text-xs tabular-nums">Lv {level}</span>
+      </div>
+    );
+  };
+  const accent = (index: number) => index % 2 === 0 ? "text-primary" : "text-amber-700 dark:text-amber-300";
+  const loadoutName = (label: string, index: number) => (
+    <span className={`inline-flex items-baseline gap-2 font-semibold ${accent(index)}`}>
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-current" />
+      {label}
+    </span>
+  );
+
+  return (
+    <Card className="mt-4 shadow-sm" aria-labelledby="equipment-loadout-comparison-heading">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0 px-3 pb-4 pt-4 sm:px-6 sm:pt-6">
+        <CardTitle id="equipment-loadout-comparison-heading" className="text-lg">Equipment Loadout Comparison</CardTitle>
+        <div className="flex items-center gap-2">
+          <span id="equipment-loadout-view-label" className="text-sm font-medium text-muted-foreground">View</span>
+          <div className="inline-flex gap-1 rounded-lg border border-border bg-muted/50 p-1" role="group" aria-labelledby="equipment-loadout-view-label">
+            <Button type="button" size="sm" variant={view === "loadout" ? "secondary" : "ghost"} aria-pressed={view === "loadout"} aria-controls="equipment-comparison-loadouts" onClick={() => setView("loadout")}>
+              By loadout
+            </Button>
+            <Button type="button" size="sm" variant={view === "stat" ? "secondary" : "ghost"} aria-pressed={view === "stat"} aria-controls="equipment-comparison-stats" onClick={() => setView("stat")}>
+              By stat
+            </Button>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="px-3 sm:px-6">
+        <div id="equipment-comparison-loadouts" hidden={view !== "loadout"}>
+          <div className="grid gap-3 md:grid-cols-2">
+            {loadouts.map((loadout, index) => (
+              <article key={loadout.id} className={`min-w-0 rounded-lg border border-t-2 border-border bg-muted/40 p-3 ${index % 2 === 0 ? "border-t-primary" : "border-t-amber-500"}`}>
+                <h3 className="mb-3 text-sm">{loadoutName(loadout.label, index)}</h3>
+                <dl className="divide-y divide-border rounded-md border border-border bg-background">
+                  {CHAR_SLOTS.map((slot) => (
+                    <div key={slot} className="grid min-h-11 grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-2 px-2 py-1.5 sm:grid-cols-[5.25rem_minmax(0,1fr)]">
+                      <dt className="text-xs font-medium text-muted-foreground">{slot}</dt>
+                      <dd className="min-w-0">{gear(loadout.slots[slot])}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <h4 className="mb-2 mt-4 text-sm font-semibold">Equipment stat totals</h4>
+                <dl className="grid grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-4 md:grid-cols-3 lg:grid-cols-4">
+                  {STAT_ORDER.map((stat) => (
+                    <div key={stat} className="border-t border-border pt-1.5">
+                      <dt className="text-xs text-muted-foreground">{statLabel(stat, true)}</dt>
+                      <dd className="text-sm font-semibold tabular-nums">{formatStat(loadout.totals[stat])}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </article>
+            ))}
+          </div>
+        </div>
+        <div id="equipment-comparison-stats" hidden={view !== "stat"}>
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="text-sm font-semibold">Equipment stat totals</h3>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              {loadouts.map((loadout, index) => <span key={loadout.id}>{loadoutName(loadout.label, index)}</span>)}
+            </div>
+          </div>
+          <dl className="grid gap-2 md:grid-cols-2">
+            {STAT_ORDER.map((stat) => {
+              const max = Math.max(1, ...loadouts.map((loadout) => loadout.totals[stat]));
+
+              return (
+                <div key={stat} className="grid grid-cols-[minmax(6.75rem,1fr)_minmax(0,1.5fr)] items-center gap-2 rounded-md bg-muted/50 px-2.5 py-2">
+                  <dt className="text-xs font-medium">{statLabel(stat)}</dt>
+                  <dd className="grid gap-1">
+                    {loadouts.map(({ id, label, totals }, index) => (
+                      <div key={id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-right" title={label}>
+                        <div aria-hidden="true" className={`h-1 overflow-hidden rounded-full bg-muted-foreground/20 ${accent(index)}`}>
+                          <div className="h-full rounded-full bg-current" style={{ width: `${100 * Math.max(0, totals[stat]) / max}%` }} />
+                        </div>
+                        <span className="min-w-10 text-xs font-semibold tabular-nums">
+                          <span className="sr-only">{label} </span>{formatStat(totals[stat])}
+                        </span>
+                      </div>
+                    ))}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+          <details open className="mt-4 border-t border-border">
+            <summary className="cursor-pointer py-3 text-sm font-semibold">Equipment by slot</summary>
+            <div className="overflow-x-auto rounded-md border border-border">
+              <table className={`w-full border-collapse text-left text-sm ${loadouts.length <= 2 ? "table-fixed" : ""}`}>
+                <thead className="bg-muted/50">
+                  <tr>
+                    <th scope="col" className="w-[4.75rem] px-2 py-2 font-medium sm:w-24">Slot</th>
+                    {loadouts.map((loadout, index) => (
+                      <th key={loadout.id} scope="col" className="min-w-24 break-words px-2 py-2">{loadoutName(loadout.label, index)}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {CHAR_SLOTS.map((slot) => (
+                    <tr key={slot}>
+                      <th scope="row" className="px-2 py-2 text-xs font-medium text-muted-foreground">{slot}</th>
+                      {loadouts.map((loadout) => <td key={loadout.id} className="px-2 py-2">{gear(loadout.slots[slot])}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function createLoadout(label: string, baseSlots?: Partial<LoadoutSlot>): LoadoutStateItem {
   const slots: LoadoutSlot = {
     Head: { itemName: "", level: 1 },
@@ -1294,7 +1439,7 @@ export default function EquipmentPage() {
           totals[s] += getItemStatAtLevel(item, s, entry.level);
         }
       }
-      return { id: loadoutItem.id, label: loadoutItem.label, totals };
+      return { ...loadoutItem, totals };
     });
   }, [loadout, items, getItemStatAtLevel]);
 
@@ -2417,31 +2562,7 @@ export default function EquipmentPage() {
                     );
                   })}
                 </div>
-                <div className="rounded-lg bg-muted/50 border border-border px-4 py-3 mt-4">
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">Equipment loadout Comparison</p>
-                  <div className="space-y-3">
-                    {loadoutTotals.map((loadoutItem) => (
-                      <div key={loadoutItem.id} className="rounded-lg border border-border bg-background p-3">
-                        <div className="flex items-center justify-between gap-3">
-                          <div>
-                            <div className="text-sm font-medium text-foreground">{loadoutItem.label}</div>
-                            <div className="text-xs text-muted-foreground">{CHAR_SLOTS.map((slot) => loadout.find((lo) => lo.id === loadoutItem.id)?.slots[slot].itemName || "-").join(" | ")}</div>
-                          </div>
-                          <span className="text-[11px] text-muted-foreground">{Object.values(loadoutItem.totals).some((val) => val > 0) ? "Configured" : "Empty"}</span>
-                        </div>
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {STAT_ORDER.filter((stat) => loadoutItem.totals[stat] > 0).map((stat) => (
-                            <span key={stat} className="inline-flex items-center gap-1 rounded-full border border-border bg-muted/30 px-2 py-1 text-[11px]">
-                              {statIcons[stat] && <img src={statIcons[stat]} alt={stat} className="w-3 h-3 object-contain" />}
-                              <span className="font-medium">{stat}</span>
-                              <span className="tabular-nums">{loadoutItem.totals[stat]}</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <LoadoutComparison loadouts={loadoutTotals} equipIcons={equipIcons} statIcons={statIcons} />
               </CardContent>
             </Card>
 
