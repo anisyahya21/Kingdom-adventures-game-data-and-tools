@@ -26,6 +26,8 @@ import {
 import { buildGlobalSearchEntries } from "./global-search";
 import { NAV_SECTIONS } from "./navigation";
 
+const DESKTOP_TOOLBAR_ICON_SIZE = "md:[&>svg]:size-[30px]";
+
 export function SiteHeader() {
   const [pathname, navigate] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -293,14 +295,14 @@ export function SiteHeader() {
       <div className="w-full min-w-0 px-2 sm:px-4 h-14 flex items-center justify-between gap-0.5 sm:gap-3">
         <div className="flex shrink-0 items-center gap-0.5">
           {pathname !== "/" && (
-            <Button variant="ghost" size="icon" className="h-11 w-8 min-[350px]:w-9 sm:w-11" onClick={goBack} title="Go back">
-              <ArrowLeft className="h-5 w-5 sm:h-[30px] sm:w-[30px]" />
+            <Button variant="ghost" size="icon" className={`h-11 w-8 min-[350px]:w-9 sm:w-11 ${DESKTOP_TOOLBAR_ICON_SIZE}`} onClick={goBack} title="Go back">
+              <ArrowLeft />
             </Button>
           )}
 
           <div ref={menuRef}>
-            <Button variant="ghost" size="icon" className="h-11 w-8 min-[350px]:w-9 sm:w-11" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen}>
-              <Menu className="h-5 w-5 sm:h-[30px] sm:w-[30px]" />
+            <Button variant="ghost" size="icon" className={`h-11 w-8 min-[350px]:w-9 sm:w-11 ${DESKTOP_TOOLBAR_ICON_SIZE}`} onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen}>
+              <Menu />
             </Button>
 
             {menuOpen && (
@@ -384,6 +386,11 @@ export function SiteHeader() {
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => navigate("/player-profile")}>Edit profile</DropdownMenuItem>
+                {authSession.user?.isAdmin && (
+                  <DropdownMenuItem asChild>
+                    <Link href="/admin">Admin</Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => void logout()}>Log out</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -394,13 +401,13 @@ export function SiteHeader() {
             </Button>
           )}
 
-          <Button variant="ghost" size="icon" className="hidden h-11 w-11 shrink-0 sm:inline-flex" onClick={() => setDark((d) => !d)} title={dark ? "Switch to light mode" : "Switch to dark mode"}>
-            {dark ? <Sun className="h-[30px] w-[30px]" /> : <Moon className="h-[30px] w-[30px]" />}
+          <Button variant="ghost" size="icon" className={`hidden h-11 w-11 shrink-0 sm:inline-flex ${DESKTOP_TOOLBAR_ICON_SIZE}`} onClick={() => setDark((d) => !d)} title={dark ? "Switch to light mode" : "Switch to dark mode"}>
+            {dark ? <Sun /> : <Moon />}
           </Button>
 
           <div ref={searchRef}>
-            <Button ref={searchButtonRef} type="button" variant="ghost" size="icon" className="h-11 w-8 shrink-0 min-[350px]:w-9 sm:w-11" onClick={() => setSearchOpen(!searchOpen)} aria-label={searchOpen ? "Close site search" : "Search site"} aria-expanded={searchOpen} aria-controls="site-search-panel">
-              <Search className="h-5 w-5 sm:h-[30px] sm:w-[30px]" aria-hidden="true" />
+            <Button ref={searchButtonRef} type="button" variant="ghost" size="icon" className={`h-11 w-8 shrink-0 min-[350px]:w-9 sm:w-11 ${DESKTOP_TOOLBAR_ICON_SIZE}`} onClick={() => setSearchOpen(!searchOpen)} aria-label={searchOpen ? "Close site search" : "Search site"} aria-expanded={searchOpen} aria-controls="site-search-panel">
+              <Search aria-hidden="true" />
             </Button>
 
             {searchOpen && (
