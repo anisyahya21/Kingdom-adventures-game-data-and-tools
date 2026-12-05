@@ -1,5 +1,5 @@
 /** Deterministic metadata documents, followed by rendering the actual public app. */
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { access, readFile, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getSeoMeta, getDocumentTitle, getShareImageUrl, SITE_NAME, SITE_URL, encodeCanonicalPath } from "../src/app/seo.ts";
@@ -11,8 +11,12 @@ const output = path.join(root, "dist/public");
 const shared = JSON.parse(await readFile(path.join(root, "../api-server/data/ka_shared.json"), "utf8"));
 const app = await readFile(path.join(root, "src/App.tsx"), "utf8");
 const staticPaths = [...app.matchAll(/<Route path="([^":]+)"/g)].map(m => m[1]);
+const standaloneDocuments = new Map([
+  ["/marriage/guide", "marriage/guide/index.html"],
+]);
 const paths = [...new Set([
   ...staticPaths,
+  ...standaloneDocuments.keys(),
   ...Object.keys(shared.jobs).map(name => `/jobs/${name}`),
   ...SHOP_RECORDS.map(shop => `/shops/${shop.slug}`),
 ])].sort();
@@ -62,10 +66,15 @@ await mkdir(path.join(output, "_search"), { recursive: true });
 const canonicalPaths = paths.filter(p => !ROUTE_ALIASES[p]);
 const rewrites = [];
 for (const pathname of canonicalPaths) {
-  const relative = pathname === "/" ? "index.html" : `_search${pathname}.html`;
+  const standalone = standaloneDocuments.get(pathname);
+  const relative = standalone ?? (pathname === "/" ? "index.html" : `_search${pathname}.html`);
   const filename = path.join(output, relative);
-  await mkdir(path.dirname(filename), { recursive: true });
-  await writeFile(filename, documentFor(pathname));
+  if (standalone) {
+    await access(filename);
+  } else {
+    await mkdir(path.dirname(filename), { recursive: true });
+    await writeFile(filename, documentFor(pathname));
+  }
   if (pathname !== "/") rewrites.push({ source: encodeCanonicalPath(pathname), destination: `/${relative}` });
 }
 await writeFile(path.join(output, "_search/community-guide.html"), documentFor("/guides", { dynamicGuide: true }));
