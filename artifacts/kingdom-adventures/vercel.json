@@ -345,6 +345,10 @@
       "destination": "/_search/marriage-diamond-cost.html"
     },
     {
+      "source": "/marriage/guide",
+      "destination": "/marriage/guide/index.html"
+    },
+    {
       "source": "/marriage/compatibility",
       "destination": "/_search/marriage/compatibility.html"
     },

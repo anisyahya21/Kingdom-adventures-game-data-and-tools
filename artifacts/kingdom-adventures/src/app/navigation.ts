@@ -51,6 +51,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "Guides",
     children: [
+      { href: "/marriage/guide/", label: "Marriage Guide", external: true },
       { href: "/jobs-marriage", label: "Jobs & Awakening" },
       { href: "/playthrough-guide", label: "Playthrough" },
       { href: "/guides", label: "Guides & Tips" },

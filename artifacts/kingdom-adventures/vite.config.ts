@@ -68,6 +68,12 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      input: [
+        path.resolve(import.meta.dirname, "index.html"),
+        path.resolve(import.meta.dirname, "marriage/guide/index.html"),
+      ],
+    },
   },
   server: {
     port,
