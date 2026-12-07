@@ -13,6 +13,7 @@ const NotFound = lazy(() => import("@/pages/not-found"));
 const Home = lazy(() => import("@/pages/home"));
 const JobsMarriagePage = lazy(() => import("@/pages/jobs-marriage"));
 const MarriageMatcher = lazy(() => import("@/pages/marriage-matcher"));
+const MarriageGuide = lazy(() => import("@/pages/marriage-guide"));
 const MarriageDiamondCost = lazy(() => import("@/pages/marriage-diamond-cost"));
 const EquipmentPage = lazy(() => import("@/pages/equipment"));
 const EquipmentExchangePage = lazy(() => import("@/pages/equipment-exchange"));
@@ -198,6 +199,7 @@ function Router() {
       <Switch>
         <Route path="/">{() => <Home />}</Route>
         <Route path="/jobs-marriage">{() => <JobsMarriagePage />}</Route>
+        <Route path="/marriage/guide">{() => <MarriageGuide />}</Route>
         <Route path="/marriage/compatibility">{() => <MarriageMatcher />}</Route>
         <Route path="/marriage/match-finder">{() => <MarriageMatcher tool="finder" />}</Route>
         <Route path="/marriage/simulator">{() => <MarriageMatcher tool="simulator" />}</Route>

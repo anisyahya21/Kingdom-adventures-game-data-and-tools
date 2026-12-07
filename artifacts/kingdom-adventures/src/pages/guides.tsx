@@ -154,6 +154,7 @@ export default function GuidesPage() {
         <ToolNavigationCard href="/combat/formulas" title="Combat Formulas" description="How damage, skill targeting, attack coverage, and speed work." />
         <ToolNavigationCard href="/guides/what-is-the-best-job" title="What is the best Job." description="Compare what jobs can build, equip, and do in battle, and choose your first level 999 character." />
         <ToolNavigationCard href={BUILT_IN_GUIDE.href} title={BUILT_IN_GUIDE.title} description={BUILT_IN_GUIDE.description} detail={BUILT_IN_GUIDE.note} />
+        <ToolNavigationCard href="/marriage/guide" title="Marriage Guide" description="How to marry residents, what children inherit, and how to plan a Lv 999 child." artworkKey="/match-finder" />
         <ToolNavigationCard href="/jobs-marriage" title="Jobs, Ranks & Awakening" description="Job types, skill slots, level caps and awakening, with links to the marriage calculator." />
 
         {loading ? (

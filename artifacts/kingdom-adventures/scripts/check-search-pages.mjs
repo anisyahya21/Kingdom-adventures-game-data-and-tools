@@ -43,6 +43,7 @@ try {
           assert.ok(!html.includes('Could not load the guide.'), 'Do not publish a guide loading error');
         }
         const routeMarkers = {
+          "/marriage/guide": "How to Marry",
           "/marriage/compatibility": "First parent job",
           "/marriage/match-finder": "Quick Add",
           "/marriage/simulator": "Select mother's job",
@@ -60,15 +61,6 @@ try {
       assert.ok(html.includes(`content="${isIndexablePage(pathname) ? "index, follow" : "noindex, follow"}"`));
     });
   }
-  const standalonePages = config.rewrites.filter(r => r.destination.endsWith(".html") && !r.destination.startsWith("/_search") && !r.source.includes(":"));
-  for (const rule of standalonePages) {
-    const html = await readFile(path.join(output, rule.destination), "utf8");
-    check(`standalone HTML ${rule.source}`, () => {
-      assert.equal((html.match(/rel="canonical"/g) || []).length, 1);
-      assert.ok(html.includes(`href="${SITE_URL}${rule.source}"`), `Wrong canonical ${rule.source}`);
-      assert.match(html, /<h1\b/);
-    });
-  }
   const sitemap = await readFile(path.join(output, "sitemap.xml"), "utf8");
   const entries = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => new URL(m[1]).pathname);
   check("sitemap canonical unique indexable destinations", () => {
@@ -76,7 +68,7 @@ try {
     for (const entry of entries) {
       assert.ok(!ROUTE_ALIASES[decodeURIComponent(entry)]);
       assert.ok(isIndexablePage(entry));
-      assert.ok(entry === "/" || [...rewritePages, ...standalonePages].some(r => r.source === entry));
+      assert.ok(entry === "/" || rewritePages.some(r => r.source === entry));
     }
     for (const expected of ["/marriage/compatibility", "/marriage/guide", "/marriage/match-finder", "/marriage/simulator", "/facilities", "/research", "/world-builder", "/briefing-room", "/item-sources", "/guides/stat-effects", "/monster-pet-stats", "/survey"]) assert.ok(entries.includes(expected));
     assert.ok(!sitemap.includes("<lastmod>"), "No invented lastmod timestamps");

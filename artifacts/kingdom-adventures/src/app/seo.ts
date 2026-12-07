@@ -47,6 +47,10 @@ const ROUTE_SEO: Record<string, Omit<SeoMeta, "canonicalPath">> = {
     title: "Kingdom Adventurers Marriage Diamond Cost",
     description: "Calculate the Job Center diamond and copper costs to buy and awaken parents for a level 999 child.",
   },
+  "/marriage/guide": {
+    title: "Marriage Guide",
+    description: "How to marry residents, what children inherit, and how to plan a Lv 999 child in Kingdom Adventurers.",
+  },
   "/marriage/compatibility": {
     title: "Kingdom Adventurers Marriage Compatibility",
     description: "Look up parent job pairs, their affinity grades and possible child jobs in the marriage compatibility table.",

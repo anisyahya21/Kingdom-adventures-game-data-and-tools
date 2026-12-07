@@ -350,7 +350,7 @@
     },
     {
       "source": "/marriage/guide",
-      "destination": "/marriage/guide/index.html"
+      "destination": "/_search/marriage/guide.html"
     },
     {
       "source": "/marriage/match-finder",
