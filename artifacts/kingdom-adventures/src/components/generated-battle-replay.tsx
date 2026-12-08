@@ -979,19 +979,13 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
           <CardHeader>
             <CardTitle>No generated battle</CardTitle>
             <CardDescription>
-              No battle has been run in this session, so nothing generated can be shown. The recovered
-              reference replay stays available below.
+              Run a battle in the simulator to watch your team’s fight here.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             <Button asChild size="sm">
               <Link href="/battle-setup" data-action="back-to-setup">
                 Back to Setup
-              </Link>
-            </Button>
-            <Button asChild size="sm" variant="outline">
-              <Link href="/battle-replay" data-action="use-reference-replay">
-                Use reference replay
               </Link>
             </Button>
           </CardContent>
@@ -1012,9 +1006,6 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
               <Link href="/battle-setup" data-action="back-to-setup">
                 Back to Setup
               </Link>
-            </Button>
-            <Button asChild size="sm" variant="outline">
-              <Link href="/battle-replay">Use reference replay</Link>
             </Button>
           </CardContent>
         </Card>
@@ -1293,9 +1284,6 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
               <Link href="/battle-setup">Raw setup (diagnostics)</Link>
             </Button>
           ) : null}
-          <Button asChild size="sm" variant="outline">
-            <Link href="/battle-replay">Reference replay</Link>
-          </Button>
         </div> : null}
       </div>
 

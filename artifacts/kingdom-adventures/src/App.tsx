@@ -31,10 +31,8 @@ const EggsPetsMonstersPage = lazy(() => import("@/pages/eggs-pets-monsters"));
 const ShopsPage = lazy(() => import("@/pages/shops"));
 const ResearchPage = lazy(() => import("@/pages/research"));
 const TrainingFacilitiesPage = lazy(() => import("@/pages/training-facilities"));
-const SyncDevicesPage = lazy(() => import("@/pages/sync-devices"));
 const WorldMapPage = lazy(() => import("@/pages/world-map"));
 const ChaosSetupLabPage = lazy(() => import("@/pages/chaos-setup-lab"));
-const Map2TestingPage = lazy(() => import("@/pages/map-2-testing"));
 const HousesPage = lazy(() => import("@/pages/houses"));
 const TownRankPage = lazy(() => import("@/pages/town-rank"));
 const GachaEventsPage = lazy(() => import("@/pages/gacha-events"));
@@ -50,9 +48,8 @@ const ItemSourcesPage = lazy(() => import("@/pages/item-sources"));
 const DailyRankRewardsPage = lazy(() => import("@/pages/daily-rank-rewards"));
 const JobCenterPage = lazy(() => import("@/pages/job-center"));
 const KairoRoomPage = lazy(() => import("@/pages/kairo-room"));
-const BattleReplayPage = lazy(() => import("@/pages/battle-replay"));
+const CombatReplayPage = lazy(() => import("@/pages/combat-replay"));
 const BattleSetupPage = lazy(() => import("@/pages/battle-setup"));
-const StrategySearchPage = lazy(() => import("@/pages/strategy-search"));
 const PlayerBattlePage = lazy(() => import("@/pages/player-battle"));
 const PlaythroughGuidePage = lazy(() => import("@/pages/playthrough-guide"));
 const GuidesPage = lazy(() => import("@/pages/guides"));
@@ -60,21 +57,17 @@ const StatEffectsGuidePage = lazy(() => import("@/pages/stat-effects-guide"));
 const BestJobGuidePage = lazy(() => import("@/pages/best-job-guide"));
 const BestJobGuideDesigns = lazy(() => import("@/pages/best-job-guide-designs"));
 const BEST_JOB_DESIGNS_PATH = "/guides/what-is-the-best-job/designs";
-const AddGuidePage = lazy(() => import("@/pages/add-guide"));
 const AddFriendsPage = lazy(() => import("@/pages/add-friends"));
 const CommunityGuidePage = lazy(() => import("@/pages/community-guide"));
 const IconLibraryPage = lazy(() => import("@/pages/icon-library"));
 const UpdatesPage = lazy(() => import("@/pages/updates"));
 const SurveyPlanner = lazy(() => import("@/pages/survey-planner"));
-const TestPage = lazy(() => import("./pages/Test"));
-const RuntimeWorldGridTestPage = lazy(() => import("@/pages/runtime-world-grid-test"));
 const RuntimeWorldRenderTestPage = lazy(() => import("@/pages/runtime-world-render-test"));
 const WorldMapV2Page = lazy(() => import("@/pages/world-map-v2"));
 const MapRewardsPage = lazy(() => import("@/pages/map-rewards"));
 const WorldBuilderPage = lazy(() => import("@/pages/world-builder"));
 const MiscellaneousPage = lazy(() => import("@/pages/miscellaneous"));
 const ValuablesPage = lazy(() => import("@/pages/valuables"));
-const TerrainCompositionLabPage = lazy(() => import("@/pages/terrain-composition-lab"));
 const AdminPage = lazy(() => import("@/pages/admin"));
 const PlayerProfilePage = lazy(() => import("@/pages/player-profile"));
 
@@ -221,6 +214,7 @@ function Router() {
         <Route path="/combat/multi-box/favorites">{() => <MultiBoxFarmingPage />}</Route>
         <Route path="/combat/multi-box/match-stats">{() => <MultiBoxFarmingPage />}</Route>
         <Route path="/combat/multi-box/simulator">{() => <MultiBoxFarmingPage />}</Route>
+        <Route path="/combat/replay">{() => <CombatReplayPage />}</Route>
         <Route path="/combat/formulas">{() => <CombatFormulasPage />}</Route>
         <Route path="/loadout">{() => <CombatPage />}</Route>
         <Route path="/eggs-pets-monsters">{() => <EggsPetsMonstersPage />}</Route>
@@ -238,7 +232,6 @@ function Router() {
         <Route path="/shops/:slug">{(params) => isKnownPage(`/shops/${params.slug}`) ? <ShopsPage /> : <NotFound />}</Route>
         <Route path="/research">{() => <ResearchPage />}</Route>
         <Route path="/training-facilities">{() => <TrainingFacilitiesPage />}</Route>
-        <Route path="/sync-devices">{() => <SyncDevicesPage />}</Route>
         <Route path="/world-map">{() => <WorldMapPage />}</Route>
         <Route path="/world-map-v2">{() => <WorldMapV2Page />}</Route>
         <Route path="/map-rewards">{() => <MapRewardsPage />}</Route>
@@ -246,10 +239,7 @@ function Router() {
         <Route path="/miscellaneous">{() => <MiscellaneousPage />}</Route>
         <Route path="/valuables">{() => <ValuablesPage />}</Route>
         <Route path="/chaos-setup-lab">{() => <ChaosSetupLabPage />}</Route>
-        <Route path="/map-2-testing">{() => <Map2TestingPage />}</Route>
-        <Route path="/runtime-world-grid-test">{() => <RuntimeWorldGridTestPage />}</Route>
         <Route path="/runtime-world-render-test">{() => <RuntimeWorldRenderTestPage />}</Route>
-        <Route path="/terrain-composition-lab">{() => <TerrainCompositionLabPage />}</Route>
         <Route path="/houses">{() => <HousesPage tab="houses" />}</Route>
         <Route path="/facilities">{() => <HousesPage tab="facilities" />}</Route>
         <Route path="/survey">{() => <SurveyPlanner />}</Route>
@@ -261,9 +251,7 @@ function Router() {
         <Route path="/daily-rank-rewards">{() => <DailyRankRewardsPage />}</Route>
         <Route path="/job-center">{() => <JobCenterPage />}</Route>
         <Route path="/kairo-room">{() => <KairoRoomPage />}</Route>
-        <Route path="/battle-replay">{() => <BattleReplayPage />}</Route>
         <Route path="/battle-setup">{() => <BattleSetupPage />}</Route>
-        <Route path="/strategy-search">{() => <StrategySearchPage />}</Route>
         <Route path="/battle">{() => <PlayerBattlePage />}</Route>
         <Route path="/gacha-events">{() => <GachaEventsPage />}</Route>
         <Route path="/town-rank">{() => <TownRankPage />}</Route>
@@ -275,11 +263,9 @@ function Router() {
         <Route path="/add-friends">{() => <AddFriendsPage />}</Route>
         <Route path="/icon-library">{() => <IconLibraryPage />}</Route>
         <Route path="/updates">{() => <UpdatesPage />}</Route>
-        <Route path="/add-guide">{() => <AddGuidePage />}</Route>
         <Route path="/admin">{() => <AdminPage />}</Route>
         <Route path="/player-profile">{() => <PlayerProfilePage />}</Route>
         <Route path="/playthrough-guide">{() => <PlaythroughGuidePage />}</Route>
-        <Route path="/test">{() => <TestPage />}</Route>
         <Route>{() => <NotFound />}</Route>
       </Switch>
     </Suspense>

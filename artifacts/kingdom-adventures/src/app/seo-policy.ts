@@ -37,9 +37,9 @@ export function legacyToolDestination(path: string, search: string, hash: string
 
 const knownPaths = new Set<string>(catalog.paths);
 const excluded = new Set([
-  "/admin", "/test", "/icon-library", "/map-2-testing",
-  "/runtime-world-grid-test", "/runtime-world-render-test", "/terrain-composition-lab",
-  "/player-profile", "/sync-devices", "/add-guide", "/combat/multi-box/favorites",
+  "/admin", "/icon-library",
+  "/runtime-world-render-test",
+  "/combat/replay", "/player-profile", "/combat/multi-box/favorites",
 ]);
 
 export function canonicalPath(pathname: string) {

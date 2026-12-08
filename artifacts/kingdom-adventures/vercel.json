@@ -61,20 +61,12 @@
       "destination": "/_search/add-friends.html"
     },
     {
-      "source": "/add-guide",
-      "destination": "/_search/add-guide.html"
-    },
-    {
       "source": "/admin",
       "destination": "/_search/admin.html"
     },
     {
       "source": "/battle",
       "destination": "/_search/battle.html"
-    },
-    {
-      "source": "/battle-replay",
-      "destination": "/_search/battle-replay.html"
     },
     {
       "source": "/battle-setup",
@@ -115,6 +107,10 @@
     {
       "source": "/combat/multi-box/simulator",
       "destination": "/_search/combat/multi-box/simulator.html"
+    },
+    {
+      "source": "/combat/replay",
+      "destination": "/_search/combat/replay.html"
     },
     {
       "source": "/daily-rank-rewards",
@@ -333,10 +329,6 @@
       "destination": "/_search/kairo-room.html"
     },
     {
-      "source": "/map-2-testing",
-      "destination": "/_search/map-2-testing.html"
-    },
-    {
       "source": "/map-rewards",
       "destination": "/_search/map-rewards.html"
     },
@@ -391,10 +383,6 @@
     {
       "source": "/research",
       "destination": "/_search/research.html"
-    },
-    {
-      "source": "/runtime-world-grid-test",
-      "destination": "/_search/runtime-world-grid-test.html"
     },
     {
       "source": "/runtime-world-render-test",
@@ -461,24 +449,8 @@
       "destination": "/_search/skills.html"
     },
     {
-      "source": "/strategy-search",
-      "destination": "/_search/strategy-search.html"
-    },
-    {
       "source": "/survey",
       "destination": "/_search/survey.html"
-    },
-    {
-      "source": "/sync-devices",
-      "destination": "/_search/sync-devices.html"
-    },
-    {
-      "source": "/terrain-composition-lab",
-      "destination": "/_search/terrain-composition-lab.html"
-    },
-    {
-      "source": "/test",
-      "destination": "/_search/test.html"
     },
     {
       "source": "/timed-events",

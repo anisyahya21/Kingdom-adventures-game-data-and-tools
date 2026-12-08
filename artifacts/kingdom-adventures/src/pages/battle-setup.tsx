@@ -978,7 +978,7 @@ export default function BattleSetupPage() {
       setComparisonState({ status: "error", message: stored.reason });
       return;
     }
-    navigate("/battle-replay?mode=generated");
+    navigate("/combat/replay");
   };
 
   /**
@@ -1007,7 +1007,7 @@ export default function BattleSetupPage() {
         variant?.title ?? null,
         run.scenarioJson,
       );
-      navigate("/battle-replay?mode=generated");
+      navigate("/combat/replay");
     } catch (error) {
       if (error instanceof BattleSetupAdapterError) {
         setRunState({
@@ -1088,24 +1088,6 @@ export default function BattleSetupPage() {
               Loading the combat engine in your browser and starting this fight. Duplicate submissions are disabled.
             </p>
           ) : null}
-        </CardContent>
-      </Card>
-
-      <Card data-strategy-search-link>
-        <CardHeader>
-          <CardTitle className="text-base">Strategy Search (local)</CardTitle>
-          <CardDescription>
-            Bounded local search over candidate strategies through this same authoritative runner,
-            with downloadable scenarios and a replayable best candidate. Engine-owned metrics only;
-            box-farming numbers stay provisional until Finish/reward settlement is native-validated.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button asChild type="button" variant="outline" size="sm">
-            <Link href="/strategy-search" data-action="open-strategy-search">
-              Open Strategy Search
-            </Link>
-          </Button>
         </CardContent>
       </Card>
 

@@ -601,7 +601,7 @@ export default function PlayerBattlePage({ embedded = false }: { embedded?: bool
         variant.title,
         run.scenarioJson,
       );
-      navigate("/battle-replay?mode=generated");
+      navigate("/combat/replay");
     } catch (error) {
       if (error instanceof BattleSetupAdapterError) {
         setRunState({
@@ -861,7 +861,7 @@ export default function PlayerBattlePage({ embedded = false }: { embedded?: bool
               }}>
               Raw setup editor
             </Button>
-            <Link href="/battle-replay?mode=generated" className="text-xs font-medium underline">
+            <Link href="/combat/replay" className="text-xs font-medium underline">
               Generated replay
             </Link>
           </div>

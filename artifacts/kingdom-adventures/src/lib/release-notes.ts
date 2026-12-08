@@ -7,15 +7,22 @@ type ReleaseNote = {
 };
 
 export const latestReleaseNote: ReleaseNote = {
-  date: "2026-12-03",
-  title: "Equipment Stats",
+  date: "2026-12-08",
+  title: "Job pages",
   changes: [
-    { label: "Equipment Stats", href: "/equipment-stats", description: "Enhanced the equipment loadout comparison in Equipment Stats." },
+    { label: "Jobs", href: "/jobs", description: "Improved the job pages." },
   ],
 };
 
 export const releaseNotes: ReadonlyArray<ReleaseNote> = [
   latestReleaseNote,
+  {
+    date: "2026-12-03",
+    title: "Equipment Stats",
+    changes: [
+      { label: "Equipment Stats", href: "/equipment-stats", description: "Enhanced the equipment loadout comparison in Equipment Stats." },
+    ],
+  },
   {
     date: "2026-12-02",
     title: "Marriage Simulator and Gacha Events",

@@ -235,27 +235,6 @@ export const SYNC_REGISTRY: readonly SyncFeature[] = [
       "not exist yet. Do not set readEndpoint/writeEndpoint until it does.",
   },
 
-  // ── Device Link ───────────────────────────────────────────────────────────────
-
-  {
-    id: "device-link",
-    route: "/sync-devices",
-    mode: "local-only",
-    scope: "link",
-    // Exact key names as defined by LOCAL_DEVICE_ID_KEY / LOCAL_DEVICE_NAME_KEY
-    // in sync-devices.tsx.
-    localKeys: ["kaSyncCurrentDeviceId", "kaSyncCurrentDeviceName"],
-    // readEndpoint listed for documentation; device-link API calls are managed
-    // directly by sync-devices.tsx, not through the shared feature sync hooks.
-    readEndpoint: "/ka-api/ka/sync/devices",
-    statusLabel: "Device Link",
-    enabled: true,
-    notes:
-      "Link plane only. Carries device identity, not feature payloads. " +
-      "syncedDevices are persisted in the shared state file; one-time syncCodes " +
-      "remain in-memory and expire quickly. Sync Center UI must distinguish " +
-      "durable linked devices from short-lived linking codes.",
-  },
 
 ] satisfies readonly SyncFeature[];
 

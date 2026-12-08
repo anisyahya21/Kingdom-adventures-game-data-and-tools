@@ -2566,8 +2566,8 @@ function UnverifiedRuntimeWorldRenderTestPage({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h1 className="text-lg font-semibold">Engine-Driven Isometric Render Test</h1>
             <div className="flex items-center gap-2 text-xs">
-              <a href="/runtime-world-grid-test" className="rounded border border-border bg-card px-2 py-1 hover:bg-muted">
-                Open top-view grid test
+              <a href="/world-map-v2" className="rounded border border-border bg-card px-2 py-1 hover:bg-muted">
+                Open Maps
               </a>
               <a href="/runtime-world-render-test" className="rounded border border-border bg-card px-2 py-1 hover:bg-muted">
                 Open isometric render test

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import RuntimeWorldGridTestPage from "@/pages/runtime-world-grid-test";
+import WorldMapTopView from "@/pages/world-map-top-view";
 import RuntimeWorldRenderTestPage from "@/pages/runtime-world-render-test";
 import { PageHeader } from "@/components/ka/page-header";
 import { ToolHelp } from "@/components/ka/tool-help";
@@ -79,7 +79,7 @@ export default function WorldMapV2Page() {
               <button type="button" aria-pressed={topView === "fields"} onClick={() => setTopView("fields")} className="rounded border px-4 py-2 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground">F0-F5 maps</button>
               <button type="button" aria-pressed={topView === "tiles"} onClick={() => setTopView("tiles")} className="rounded border px-4 py-2 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground">Tile map</button>
             </div>
-            {topView === "fields" ? <RuntimeWorldGridTestPage publicMode /> : <Suspense fallback={<p>Loading map...</p>}><TileMapPage /></Suspense>}
+            {topView === "fields" ? <WorldMapTopView publicMode /> : <Suspense fallback={<p>Loading map...</p>}><TileMapPage /></Suspense>}
           </>}
     </div>
   );

@@ -159,7 +159,7 @@ export default function UpdatesPage() {
             </li>
             <li>Now max equipment shown on equipment stat page screen is 25 by default, 50, 100 and all are option, so reaching the equipment builder is not a pain.</li>
             <li>
-              Now <Link href="/equipment-exchange" className="underline text-foreground">equipment exchange</Link> utilizes <Link href="/sync-devices" className="underline text-foreground">Device sync</Link> if you have devices synced.
+              Now <Link href="/equipment-exchange" className="underline text-foreground">equipment exchange</Link> utilizes Device sync if you have devices synced.
             </li>
             <li>Any place that requires a lot of personalized inputs now have an export and import button, save the text to a note and load it anytime, ( this is only a fail safe ).</li>
             <li><Link href="/marriage/simulator" className="underline text-foreground">Marriage sim</Link> now correctly caps Max Level to 999.</li>

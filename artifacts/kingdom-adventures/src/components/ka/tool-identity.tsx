@@ -61,7 +61,7 @@ const ROUTE_ARTWORK: Record<string, string> = {
   "/guides/what-is-the-best-job": "/guides/what-is-the-best-job",
   "/houses/plots": "/houses/plots", "/houses/facilities": "/houses/facilities",
   "/skills": "/skills", "/survey": "/survey", "/research": "/research", "/training-facilities": "/training-facilities", "/houses": "/houses", "/chaos-setup-lab": "/chaos-setup-lab",
-  "/timed-events": "/timed-events", "/guides": "/guides", "/playthrough-guide": "/playthrough-guide", "/add-guide": "/guides", "/add-friends": "/add-friends",
+  "/timed-events": "/timed-events", "/guides": "/guides", "/playthrough-guide": "/playthrough-guide", "/add-friends": "/add-friends",
   "/miscellaneous": "/miscellaneous",
 };
 export function getToolArtworkKey(href: string): string | undefined {
