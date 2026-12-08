@@ -103,3 +103,12 @@ export const KA_AFFINITY_BADGE_CLASS: Record<KaAffinity, string> = {
   D: "bg-sky-100 text-sky-800 border-sky-400 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-600",
   E: "bg-slate-100 text-slate-600 border-slate-400 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-600",
 };
+
+/** Marriage compatibility table backgrounds, matching the affinity badge palette. */
+export const KA_AFFINITY_ROW_CLASS: Record<KaAffinity, string> = {
+  A: "[&>td]:bg-amber-500/10 dark:[&>td]:bg-amber-500/15",
+  B: "[&>td]:bg-violet-500/10 dark:[&>td]:bg-violet-500/15",
+  C: "[&>td]:bg-emerald-500/10 dark:[&>td]:bg-emerald-500/15",
+  D: "[&>td]:bg-sky-500/10 dark:[&>td]:bg-sky-500/15",
+  E: "[&>td]:bg-slate-500/10 dark:[&>td]:bg-slate-500/15",
+};

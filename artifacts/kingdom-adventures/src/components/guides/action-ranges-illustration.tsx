@@ -1,3 +1,4 @@
+import { getRangeReach as reachFor, getRangeTileCount as tileCount } from "@/game-data/range-footprint";
 import { getJobRangeValue, type JobRangeIndex } from "@/game-data/job-profile";
 
 type Point = { x: number; y: number };
@@ -25,10 +26,10 @@ const comparisons: Comparison[] = [
   },
 ];
 const distance = ({ x, y }: Point) => Math.abs(x) + Math.abs(y);
-const tileCount = (reach: number) => 1 + 2 * reach * (reach + 1);
+
 // Native GetRange: Manhattan distance < stat. Normal SearchAndBattle:
 // distance <= base searching stat + 1. These are base footprints, not combat reach.
-const reachFor = (value: number, index: JobRangeIndex) => index === 0 ? value + 1 : value - 1;
+
 
 function RangeFootprints({ comparison, smaller, larger }: { comparison: Comparison; smaller: number; larger: number }) {
   const smallReach = reachFor(smaller, comparison.index);

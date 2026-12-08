@@ -2302,20 +2302,30 @@ const MARRIAGE_JOB_COLORS: Readonly<Record<string, readonly [light: string, dark
   Wizard: ["#4d528c", "#a6a1ed"],
 };
 
-function ReferenceJobName({ name }: { name: string }) {
+// Presentation-only shortcuts for the compact compatibility matrix.
+const MATRIX_JOB_SHORTCUTS: Readonly<Record<string, string>> = {
+  Artisan: "Atn", Artist: "Art", "Beast Tamer": "BT",
+  "Magic Knight": "MK", "Santa Claus": "SC",
+};
+function matrixJobShortcut(name: string) {
+  return MATRIX_JOB_SHORTCUTS[name] ?? (name.length <= 4 ? name : name.slice(0, 3));
+}
+
+function ReferenceJobName({ name, abbreviated = false }: { name: string; abbreviated?: boolean }) {
   const colors = MARRIAGE_JOB_COLORS[name];
-  if (!colors) return <span>{name}</span>;
+  if (!colors) return <span title={name}>{abbreviated ? matrixJobShortcut(name) : name}</span>;
   return (
-    <span
+    <span title={abbreviated ? name : undefined}
       style={{ "--job-light": colors[0], "--job-dark": colors[1] } as CSSProperties}
       className="font-medium text-[color:var(--job-light)] dark:text-[color:var(--job-dark)]"
     >
-      {name}
+      {abbreviated ? matrixJobShortcut(name) : name}
     </span>
   );
 }
 
 function MarriageReference({ interactive }: { interactive: boolean }) {
+  const [shortNames, setShortNames] = useState(false);
   const [, navigate] = useLocation();
   const [parentJobs, setParentJobs] = useState<string[]>([]);
   const [affinities, setAffinities] = useState<string[]>([]);
@@ -2450,26 +2460,36 @@ function MarriageReference({ interactive }: { interactive: boolean }) {
           </div>
           {rows.length > 0 && (
             <div className="min-w-0">
-              <p className="mb-2 text-sm text-muted-foreground">Select a pair to see its child jobs. Scroll sideways for more parents.</p>
+              <div className="mb-3 flex flex-wrap items-center gap-3">
+                <p className="text-sm text-muted-foreground">Select a compatibility grade for pair details. Select a job name to preview the job.</p>
+                <label className="ml-auto flex items-center gap-2 text-sm">Job names
+                  <select aria-label="Matrix job names" className={referenceSelectClass} value={shortNames ? "short" : "full"} onChange={event => setShortNames(event.target.value === "short")}>
+                    <option value="short">Short names</option><option value="full">Full names</option>
+                  </select>
+                </label>
+              </div>
+              {shortNames && <div aria-label="Job abbreviation key" className="mb-3 flex flex-wrap gap-x-4 gap-y-1 rounded-lg border border-border bg-card px-3 py-2 text-xs">
+                {jobNames.filter(name => matrixJobShortcut(name) !== name).sort((a, b) => a.localeCompare(b)).map(name => <span key={name}><ReferenceJobName name={name} abbreviated /> <span className="text-muted-foreground">= {name}</span></span>)}
+              </div>}
               {selected && <p className="mb-2 text-sm" role="status"><strong>{selected.jobA} + {selected.jobB}:</strong>{" "}{selected.options.length ? selected.options.join(", ") : "No recorded child jobs."}</p>}
               <div className={parentJobs.length ? "w-fit max-w-full" : undefined}>
-                <ReferenceTable label="Marriage compatibility matrix" compact>
-                  <thead><tr><th scope="col">Parent job</th>{columns.map((name) => <th key={name} scope="col"><ReferenceJobName name={name} /></th>)}</tr></thead>
+                <ReferenceTable label="Marriage compatibility matrix" compact tableClassName={shortNames ? "[&_td]:!px-[3px] [&_th]:!px-[3px] [&_td]:!text-[11px] [&_th]:!text-[11px]" : ""}>
+                  <thead><tr><th scope="col">{shortNames ? "Job" : "Parent job"}</th>{columns.map((name) => <th key={name} scope="col"><EntityLink type="job" name={name}><ReferenceJobName name={name} abbreviated={shortNames} /></EntityLink></th>)}</tr></thead>
                   <tbody>
                     {rows.map((row) => (
                       <tr key={row}>
-                        <th scope="row"><ReferenceJobName name={row} /></th>
+                        <th scope="row"><EntityLink type="job" name={row}><ReferenceJobName name={row} abbreviated={shortNames} /></EntityLink></th>
                         {columns.map((column) => {
                           const pair = matchesCell(row, column) ? lookup.byPair.get(pairKey(row, column)) : undefined;
                           return (
                             <td key={column}>
                               {pair ? (
-                                <button type="button" onClick={() => setSelectedPair(pair.id)}
-                                  className="block text-left hover:text-primary focus-visible:outline-primary"
-                                  aria-label={`Check ${row} and ${column}`}>
-                                  <span className={"mr-1.5 inline-block rounded border px-1 font-semibold " + (AFFINITY_STYLE[pair.affinity] ?? "border-border")}>{pair.affinity || "—"}</span>
-                                  {pair.pairChildren.length ? pair.pairChildren.map((name, index) => <span key={name}>{index > 0 && ", "}<ReferenceJobName name={name} /></span>) : "—"}
-                                </button>
+                                <div className="flex items-center gap-0.5">
+                                  <button type="button" onClick={() => setSelectedPair(pair.id)}
+                                    className={(shortNames ? "inline-block rounded border px-0.5 text-[10px] leading-4 font-semibold " : "mr-1.5 inline-block rounded border px-1 font-semibold ") + (AFFINITY_STYLE[pair.affinity] ?? "border-border")}
+                                    aria-label={`Check ${row} and ${column}`}>{pair.affinity || "—"}</button>
+                                  {pair.pairChildren.length ? pair.pairChildren.map((name, index) => <span key={name}>{index > 0 && ", "}<EntityLink type="job" name={name}><ReferenceJobName name={name} abbreviated={shortNames} /></EntityLink></span>) : "—"}
+                                </div>
                               ) : "—"}
                             </td>
                           );

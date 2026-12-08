@@ -17,7 +17,7 @@ import { PageHeader } from "@/components/ka/page-header";
 import { AffinityBadge, RankBadge, ToneBadge } from "@/components/ka/badges";
 import { EntityLink } from "@/components/ka/entity-link";
 import { CharacterPreviewCanvas } from "@/components/character-preview-canvas";
-import { KA_AFFINITY_BADGE_CLASS } from "@/design-system/category-styles";
+import { KA_AFFINITY_BADGE_CLASS, KA_AFFINITY_ROW_CLASS } from "@/design-system/category-styles";
 import { loadSharedReferenceData, fetchSharedWithFallback, localSharedData } from "@/lib/local-shared-data";
 import { getShopHref } from "@/lib/shop-utils";
 import { JOB_BUILDING_ROUTE_NAMES, splitBuildingRankNote } from "@/game-data/job-buildings";
@@ -38,6 +38,9 @@ import {
   type SkillValue,
 } from "@/game-data/job-skills";
 import { FREE_DEPLOYMENT_DISTANCE, JOB_DEPLOYMENT_COSTS, type JobDeploymentCost } from "@/game-data/job-deployment";
+import { CombatSkillBadge, combatSkills } from "@/components/guides/combat-skill-access";
+import { JobRangeDiagrams } from "@/components/ka/job-range-diagrams";
+import { JobBuildingArt } from "@/components/ka/job-profile-art";
 import { getSkillIcon } from "@/lib/skill-icons";
 import { battleTypeLabel, getDisplayJobRanks, normJob, typeFromJobCategory, type JobDataRank } from "@/game-data/job-normalization";
 import {
@@ -2534,7 +2537,6 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
   );
   const savedShops = profile?.shops ?? [];
   const visibleShops = editing ? (draft.shops ?? []) : savedShops;
-  const jobRangeRows = profile?.rangeGroups ?? [];
   const learnedSkillGroups = profile?.learnedSkillGroups ?? [];
 
   const setStat = (stat: string, field: "base"|"inc", val: number) => {
@@ -2804,10 +2806,10 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
         {/* Equipment & Skills */}
         <Card className="shadow-sm mb-4 lg:mb-0">
           <CardHeader className="pb-2"><CardTitle className="text-sm">Equipment & Skills</CardTitle></CardHeader>
-          <CardContent className="grid gap-4 xl:grid-cols-[220px_minmax(0,1fr)] items-start">
+          <CardContent className="grid gap-4 items-start">
             {/* Shield */}
             <div className="rounded-lg border border-border bg-background/40 p-3">
-              <p className="text-xs font-semibold text-muted-foreground mb-2">Shield</p>
+              <p className="flex items-center gap-2 text-sm font-semibold mb-2">Shield</p>
               {(() => {
                 const shieldVal = getResolvedShieldAccess(jobName, job);
                 const draftShieldVal = draft.weaponEquip?.["Shield"] ?? (draft.shield === "can" ? "can" : draft.shield === "cannot" ? "cannot" : undefined);
@@ -2855,8 +2857,8 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
                       const unfilled = !editing && savedVal === undefined;
                       const v = (editing ? draftVal : savedVal) ?? "cannot";
                       return (
-                        <div key={cls} className="inline-flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-2">
-                          <span className="text-xs font-medium text-muted-foreground">{cls}</span>
+                        <div key={cls} className="inline-flex items-center gap-2 rounded-md border border-border bg-background/60 px-2.5 py-1.5">
+                          <span className="text-sm font-medium">{cls}</span>
                           {unfilled ? (
                             <span className="text-sm font-bold text-red-400">-</span>
                           ) : editing ? (
@@ -2884,7 +2886,7 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
                 <p className="text-xs font-semibold text-muted-foreground mb-2">Skill Access</p>
                 <div className="flex flex-wrap gap-2.5">
                   {(["attack","attackMagic","recovery"] as const).map((cat) => {
-                    const resolvedSkillAccess = getResolvedSkillAccess(jobName, job, selRank);
+                    const resolvedSkillAccess = getJobGroupSkillAccess(jobName) ?? getResolvedSkillAccess(jobName, job, selRank);
                     const savedCatVal = resolvedSkillAccess[cat];
                     const draftCatVal =
                       cat === "attackMagic"
@@ -2892,6 +2894,12 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
                         : draft.skillAccess?.[cat];
                     const unfilled = !editing && savedCatVal === undefined;
                     const v = (editing ? draftCatVal : savedCatVal) ?? "can";
+                    if (!editing) {
+                      const skill = combatSkills.find((type) => type.key === cat)!;
+                      return savedCatVal === undefined
+                        ? <span key={cat} className="rounded-md border px-3 py-2 text-sm text-muted-foreground">{skill.label}: Unknown</span>
+                        : <CombatSkillBadge key={cat} skill={skill} allowed={savedCatVal === "can"} />;
+                    }
                     return (
                       <div key={cat} className="rounded-lg border border-border bg-background/60 px-3 py-3 min-w-[120px]">
                         <div className="text-[10px] text-muted-foreground mb-2">{SKILL_ACCESS_LABELS[cat]}</div>
@@ -2929,7 +2937,8 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
                         <div className="flex flex-wrap gap-1.5">
                           {group.skills.map((skill) => (
                             <EntityLink key={`${group.label}-${skill}`} type="skill" name={skill}>
-                              <Badge variant="outline" className="cursor-pointer hover:border-primary/50 hover:text-primary">
+                              <Badge variant="outline" className="inline-flex items-center px-2.5 py-2 text-sm cursor-pointer hover:border-primary/50 hover:text-primary">
+                                {getSkillIcon(skill) && <img src={getSkillIcon(skill)} alt="" className="mr-1.5 size-6 shrink-0 object-contain [image-rendering:pixelated]" />}
                                 {skill}
                               </Badge>
                             </EntityLink>
@@ -2956,7 +2965,8 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
                   {visibleShops.map((shop, i) => {
                     const href = getLandOrShopHref(shop);
                     const chip = (
-                      <span className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-700 text-amber-800 dark:text-amber-300 rounded-full px-2.5 py-1 text-xs">
+                      <span className="inline-flex w-full flex-col items-center gap-2 rounded-lg border border-border bg-background/40 p-3 text-sm font-medium">
+                        <JobBuildingArt name={shop} />
                         {href && !editing ? (
                           <Link href={href}>
                             <button className="hover:text-amber-950 dark:hover:text-amber-100 transition-colors">
@@ -2984,34 +2994,6 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
             </CardContent>
           </Card>
 
-          {jobRangeRows.length > 0 && (
-            <Card className="shadow-sm mb-2">
-              <CardHeader className="pb-2"><CardTitle className="text-sm">Job Ranges</CardTitle></CardHeader>
-              <CardContent className="pt-0 space-y-3">
-                {jobRangeRows.map((range) => (
-                  <div key={range.label} className="rounded-lg border border-border bg-background/40 p-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="text-xs font-semibold text-muted-foreground">{range.label}</p>
-                      {range.groups.length === 1 ? (
-                        <span className="text-sm font-bold tabular-nums text-foreground">{range.groups[0].value}</span>
-                      ) : null}
-                    </div>
-                    {range.groups.length > 1 ? (
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        {range.groups.map((group) => (
-                          <span key={`${range.label}-${group.label}`} className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-xs text-sky-700 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300">
-                            <span>{group.label}</span>
-                            <span className="font-bold tabular-nums text-foreground">{group.value}</span>
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-
           {/* Information */}
           <Card className="shadow-sm">
             <CardHeader className="pb-2"><CardTitle className="text-sm">Information</CardTitle></CardHeader>
@@ -3034,6 +3016,8 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
         </div>
       </div>
 
+      <JobRangeDiagrams jobName={jobName} rank={selRank} ranks={rankList} onRankChange={setSelRank} />
+
       {/* Marriage */}
       <Card className="shadow-sm">
         <CardHeader className="pb-2">
@@ -3051,7 +3035,7 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
                   {ALL_AFFINITIES.map((aff) => {
                     const active = affinityFilter.has(aff);
                     return (
-                      <button key={aff} onClick={() => toggleAffinityFilter(aff)}
+                      <button key={aff} aria-label={`Toggle compatibility ${aff}`} aria-pressed={active} onClick={() => toggleAffinityFilter(aff)}
                         className={`text-xs font-bold px-2 py-0.5 rounded border transition-all ${active ? (KA_AFFINITY_BADGE_CLASS[aff as keyof typeof KA_AFFINITY_BADGE_CLASS] ?? "bg-muted border-border text-foreground") : "bg-transparent border-border text-muted-foreground opacity-30"}`}>
                         {aff}
                       </button>
@@ -3063,33 +3047,27 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
               {jobPairs.length === 0 ? (
                 <p className="text-xs text-muted-foreground">{allJobPairs.length === 0 ? `No compatible pairs recorded for ${jobName} yet.` : "No pairs match the current filter."}</p>
               ) : (
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  {jobPairs.map(({ id, partner, children, affinity }) => {
-                    return (
-                      <div key={id} className="rounded-lg border border-border bg-muted/20 px-3 py-3 space-y-2 h-full">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          {affinity && (
-                            <AffinityBadge affinity={affinity} className="px-2 py-0.5 text-xs font-bold rounded-full" />
-                          )}
-                          <EntityLink type="job" name={partner}>
-                            <ToneBadge category="marriage" className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs cursor-pointer transition-colors font-medium">
-                              <Heart className="w-2.5 h-2.5" />{partner}
-                            </ToneBadge>
-                          </EntityLink>
-                        </div>
-                        {children.length > 0 && (
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[10px] text-muted-foreground">Children:</span>
-                            {children.map((c) => (
-                              <ToneBadge key={c} category="guide" className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px]">
-                                {c}
-                              </ToneBadge>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                <div className="max-w-3xl">
+                  <ReferenceTable label={`${jobName} marriage compatibility`} tableClassName="table-fixed !whitespace-normal">
+                    <thead><tr>
+                      <th scope="col" className="w-[34%]">Partner</th>
+                      <th scope="col" className="w-[24%]"><span className="hidden sm:inline">Compatibility</span><span className="sm:hidden">Match</span></th>
+                      <th scope="col" className="w-[42%]">Child job(s)</th>
+                    </tr></thead>
+                    <tbody>
+                      {jobPairs.map(({ id, partner, children, affinity }) => (
+                        <tr key={id} className={affinity ? KA_AFFINITY_ROW_CLASS[affinity as keyof typeof KA_AFFINITY_ROW_CLASS] : undefined}>
+                          <td className="font-medium align-top"><EntityLink type="job" name={partner} className="hover:underline">{partner}</EntityLink></td>
+                          <td className="align-top">{affinity ? <AffinityBadge affinity={affinity} /> : <span className="text-muted-foreground">Unknown</span>}</td>
+                          <td className="align-top">
+                            {children.length ? <div className="flex flex-wrap gap-x-3 gap-y-1">{children.map(child => (
+                              <EntityLink key={child} type="job" name={child} className="hover:underline">{child}</EntityLink>
+                            ))}</div> : <span className="text-muted-foreground">Not listed</span>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </ReferenceTable>
                 </div>
               )}
             </div>
@@ -3431,6 +3409,7 @@ export default function JobsPage() {
           <div className="flex items-center justify-center py-24"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
         ) : selectedJob && jobs[selectedJob] ? (
           <JobDetailPage
+            key={selectedJob}
             jobName={selectedJob}
             jobs={jobs}
             statIcons={statIcons}

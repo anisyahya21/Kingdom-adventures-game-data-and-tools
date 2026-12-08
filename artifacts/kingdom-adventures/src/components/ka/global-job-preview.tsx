@@ -1,32 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowUpRight, Check, Minus, X } from "lucide-react";
 import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { EntityLink } from "@/components/ka/entity-link";
+import { JobBuildingArt } from "@/components/ka/job-profile-art";
+import { CombatSkillBadge, combatSkills } from "@/components/guides/combat-skill-access";
 import { localSharedData } from "@/lib/local-shared-data";
-import { getJobProfile, type JobProfile, type SharedJobProfileData } from "@/game-data/job-profile";
+import { getJobProfile, getJobRangeValue, JOB_RANGE_LABELS, type JobProfile, type SharedJobProfileData } from "@/game-data/job-profile";
+import { getJobGroupSkillAccess } from "@/game-data/job-skills";
+import { WEAPON_ACCESS_CLASS, type WeaponValue } from "@/game-data/job-equipment";
+import { splitBuildingRankNote } from "@/game-data/job-buildings";
 
-type StatEntry = {
-  base: number;
-  inc: number;
-  levels?: Record<string, number>;
-};
+const PREVIEW_DIALOG_CLASS = "w-[calc(100vw-1rem)] max-w-[560px] max-h-[calc(100dvh-2rem)] gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 text-card-foreground";
 
-const PREVIEW_DIALOG_CLASS = "top-[max(0.5rem,env(safe-area-inset-top))] translate-y-0 w-[calc(100vw-1rem)] max-w-[1150px] max-h-[calc(100dvh-1rem-env(safe-area-inset-top))] rounded-xl border border-border bg-card p-0 text-card-foreground sm:top-[50%] sm:translate-y-[-50%] sm:w-[calc(100vw-2rem)]";
-const STAT_ORDER = ["HP", "MP", "Vigor", "Attack", "Defence", "Speed", "Luck", "Intelligence", "Dexterity", "Gather", "Move", "Heart"] as const;
-const SKILL_ACCESS_LABELS: Array<{ key: "attack" | "attackMagic" | "recovery"; label: string }> = [
-  { key: "attack", label: "Attack" },
-  { key: "attackMagic", label: "Attack magic" },
-  { key: "recovery", label: "Recovery magic" },
-];
-
-function jobStatAtLevel(entry: StatEntry | undefined, level: number): number | null {
-  if (!entry) return null;
-  const override = entry.levels?.[String(level)];
-  if (typeof override === "number") return override;
-  return entry.base + (level - 1) * entry.inc;
+function EquipmentAccess({ name, access }: { name: string; access: WeaponValue | undefined }) {
+  const Symbol = access === "can" ? Check : access === "weak" ? Minus : X;
+  const label = access === "can" ? "Can equip" : access === "weak" ? "Weak" : access === "cannot" ? "Cannot equip" : "Unknown";
+  return <span title={`${name}: ${label}`} className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs ${access ? WEAPON_ACCESS_CLASS[access] : "border-border text-muted-foreground"}`}>
+    <span>{name}</span>{access ? <Symbol className="size-3" aria-hidden="true" /> : <span>?</span>}<span className="sr-only">{label}</span>
+  </span>;
 }
 
 function decodeJobNameFromAnchor(anchor: HTMLAnchorElement): string | null {
@@ -49,182 +42,77 @@ function decodeJobNameFromAnchor(anchor: HTMLAnchorElement): string | null {
   }
 }
 
-function JobQuickPreviewDialog({
-  jobName,
-  open,
-  onOpenChange,
-}: {
-  jobName: string | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+function JobQuickPreviewDialog({ jobName, open, onOpenChange }: {
+  jobName: string | null; open: boolean; onOpenChange: (open: boolean) => void;
 }) {
-  const [rank, setRank] = useState("");
-  const [levelInput, setLevelInput] = useState("1");
   const titleRef = useRef<HTMLHeadingElement | null>(null);
-
-  const shared = localSharedData as SharedJobProfileData & { statIcons?: Record<string, string> };
-  const profile = useMemo<JobProfile | null>(() => {
-    if (!jobName) return null;
-    return getJobProfile(shared, jobName, { selectedRank: rank || undefined });
-  }, [jobName, rank, shared]);
-
-  useEffect(() => {
-    if (!open || !profile) return;
-    const ranks = profile.rankNames;
-    setRank(ranks.includes("S") ? "S" : ranks[0] ?? "");
-    setLevelInput("1");
-  }, [open, profile?.name]);
-
-  const parsedLevel = Number.parseInt(levelInput, 10);
-  const level = Number.isFinite(parsedLevel) ? Math.min(999, Math.max(1, parsedLevel)) : 1;
-  const rankData = profile?.job.ranks[rank] ?? (profile ? profile.job.ranks[profile.rankNames[0] ?? ""] : undefined);
-  const skillAccess = profile?.skillAccess ?? {};
-
+  const profile = useMemo<JobProfile | null>(() => jobName ? getJobProfile(localSharedData as SharedJobProfileData, jobName) : null, [jobName]);
   if (!profile) return null;
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        className={PREVIEW_DIALOG_CLASS}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          titleRef.current?.focus({ preventScroll: true });
-        }}
-      >
-        <div className="max-h-[calc(100dvh-1rem)] overflow-y-auto p-4 pr-14 pt-[max(1rem,env(safe-area-inset-top))] sm:max-h-[calc(100dvh-2rem)] sm:p-6 sm:pr-16">
-          <Button variant="ghost" size="sm" className="mb-3 -ml-2 min-h-10 sm:hidden" onClick={() => onOpenChange(false)}>
-            <ArrowLeft className="h-4 w-4" /> Back
-          </Button>
-          <DialogHeader>
-            <DialogTitle ref={titleRef} tabIndex={-1} className="flex items-center gap-2 text-xl">
-              {profile.job.icon ? <img src={profile.job.icon} alt={profile.name} className="h-7 w-7 rounded object-contain" /> : null}
-              {profile.name}
-            </DialogTitle>
-            <DialogDescription>Job reference from the database.</DialogDescription>
-          </DialogHeader>
-
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Badge variant="outline">{profile.generation === 1 ? "Non-Marriage" : "Marriage Exclusive"}</Badge>
-            {profile.battleType ? <Badge variant="outline">{profile.battleType === "combat" ? "Battle-Type" : "Non Battle-Type"}</Badge> : null}
-          </div>
-
-          <div className="mt-4 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-            <div className="rounded-lg border border-border p-3">
-              <div className="mb-2 text-sm font-semibold">Equipment & Skills</div>
-              <div className="space-y-3">
-                <div>
-                  <div className="mb-1 text-xs text-muted-foreground">Equipment</div>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(profile.equipmentAccess.weapons).map(([weapon, access]) => (
-                      <Badge key={weapon} variant="outline" className={access === "can" ? "text-green-500" : access === "weak" ? "text-amber-500" : "text-muted-foreground"}>
-                        {weapon}: {access === "can" ? "Can" : access === "weak" ? "Weak" : "Can't"}
-                      </Badge>
-                    ))}
-                    <Badge variant="outline" className={profile.equipmentAccess.shield === "can" ? "text-green-500" : "text-muted-foreground"}>
-                      Shield: {profile.equipmentAccess.shield === "can" ? "Can" : "Can't"}
-                    </Badge>
-                  </div>
-                </div>
-                <div>
-                  <div className="mb-1 text-xs text-muted-foreground">Skill Access</div>
-                  <div className="flex flex-wrap gap-2">
-                    {SKILL_ACCESS_LABELS.map((skill) => {
-                      const value = skill.key === "attackMagic" ? (skillAccess.attackMagic ?? skillAccess.casting) : skillAccess[skill.key];
-                      return (
-                        <Badge key={skill.key} variant="outline" className={value === "can" ? "text-green-500" : "text-muted-foreground"}>
-                          {skill.label}: {value === "can" ? "Can" : "Can't"}
-                        </Badge>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid gap-4">
-              <div className="rounded-lg border border-border p-3">
-                <div className="mb-2 text-sm font-semibold">Lands & Shops</div>
-                {profile.shops.length ? (
-                  <div className="flex flex-wrap gap-2">
-                    {profile.shops.map((shop) => <Badge key={shop} variant="outline">{shop}</Badge>)}
-                  </div>
-                ) : (
-                  <div className="text-xs text-muted-foreground">No lands or shops listed.</div>
-                )}
-              </div>
-
-              <div className="rounded-lg border border-border p-3">
-                <div className="mb-2 text-sm font-semibold">Job Ranges</div>
-                {profile.rangeGroups.length ? (
-                  <div className="space-y-2">
-                    {profile.rangeGroups.map((range) => (
-                      <div key={range.label} className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-medium text-muted-foreground">{range.label}</span>
-                        {range.groups.length === 1 ? (
-                          <Badge variant="outline">{range.groups[0].value}</Badge>
-                        ) : (
-                          range.groups.map((group) => (
-                            <Badge key={`${range.label}-${group.label}`} variant="outline">{group.label}: {group.value}</Badge>
-                          ))
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-xs text-muted-foreground">No job range data.</div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-4 rounded-lg border border-border p-3">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <div className="text-sm font-semibold">Stats</div>
-              <div className="flex items-center gap-2">
-                <select value={rank} onChange={(event) => setRank(event.target.value)} className="h-8 rounded-md border border-input bg-background px-2 text-sm">
-                  {profile.rankNames.map((rankName) => <option key={rankName} value={rankName}>{rankName} rank</option>)}
-                </select>
-                <Input
-                  value={levelInput}
-                  onChange={(event) => setLevelInput(event.target.value)}
-                  type="number"
-                  min={1}
-                  max={999}
-                  className="h-8 w-20 px-2"
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {STAT_ORDER.map((stat) => {
-                const entry = rankData?.stats[stat] as StatEntry | undefined;
-                const value = jobStatAtLevel(entry, level);
-                const icon = shared.statIcons?.[stat];
-                return (
-                  <div key={stat} className="rounded-md border border-border bg-background/70 px-2 py-2">
-                    <div className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground">
-                      {icon ? <img src={icon} alt={stat} className="h-3 w-3 object-contain" /> : null}
-                      {stat}
-                    </div>
-                    <div className="mt-2 grid grid-cols-3 gap-1 text-center">
-                      <div><div className="text-[9px] text-muted-foreground/70">Base</div><div className="text-sm font-medium tabular-nums">{entry?.base ?? "-"}</div></div>
-                      <div><div className="text-[9px] text-muted-foreground/70">+/Lv</div><div className="text-sm font-medium tabular-nums">{entry ? `+${entry.inc}` : "-"}</div></div>
-                      <div><div className="text-[9px] text-muted-foreground/70">Lv {level}</div><div className="text-sm font-semibold text-primary tabular-nums">{value ?? "-"}</div></div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="mt-4">
-            <Link href={`/jobs/${encodeURIComponent(profile.name)}`} data-job-preview-bypass="true" onClick={() => onOpenChange(false)}>
-              <Button variant="outline" className="w-full">Open Full Job Page</Button>
-            </Link>
-          </div>
+  const skillAccess = getJobGroupSkillAccess(profile.name) ?? profile.skillAccess;
+  const rangeRows = new Map<string, { ranks: string[]; values: (number | null)[] }>();
+  for (const rank of profile.rankNames) {
+    const values = JOB_RANGE_LABELS.map(({ index }) => getJobRangeValue(profile.name, rank, index));
+    const key = JSON.stringify(values);
+    const row = rangeRows.get(key) ?? { ranks: [], values };
+    row.ranks.push(rank);
+    rangeRows.set(key, row);
+  }
+  return <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className={PREVIEW_DIALOG_CLASS} onOpenAutoFocus={event => { event.preventDefault(); titleRef.current?.focus({ preventScroll: true }); }}>
+      <DialogHeader className="border-b border-border px-5 pb-4 pt-5 text-left">
+        <DialogTitle ref={titleRef} tabIndex={-1} className="flex items-center gap-2 pr-7 text-xl">
+          {profile.job.icon && <img src={profile.job.icon} alt="" className="size-8 object-contain [image-rendering:pixelated]" />}{profile.name}
+        </DialogTitle>
+        <DialogDescription className="sr-only">Quick job reference. Open the full job page for stats and more details.</DialogDescription>
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          <Badge variant="outline" className="text-[11px] font-normal">{profile.generation === 1 ? "Non-Marriage" : "Marriage Exclusive"}</Badge>
+          {profile.battleType && <Badge variant="outline" className="text-[11px] font-normal">{profile.battleType === "combat" ? "Battle-Type" : "Non Battle-Type"}</Badge>}
         </div>
-      </DialogContent>
-    </Dialog>
-  );
+      </DialogHeader>
+      <div className="min-h-0 overflow-y-auto px-5 py-4" style={{ maxHeight: "calc(100dvh - 13rem)" }}>
+        <section aria-label="Equipment access">
+          <h3 className="mb-2 text-xs font-semibold text-muted-foreground">Equipment</h3>
+          <div className="flex flex-wrap gap-1.5">
+            {Object.entries(profile.equipmentAccess.weapons).map(([name, access]) => <EquipmentAccess key={name} name={name} access={access} />)}
+            <EquipmentAccess name="Shield" access={profile.equipmentAccess.shield} />
+          </div>
+          <p className="mt-1.5 flex flex-wrap gap-3 text-[10px] text-muted-foreground"><span>✓ Can equip</span><span>− Weak</span><span>× Cannot equip</span></p>
+        </section>
+        <section aria-label="Skill access" className="mt-4">
+          <h3 className="mb-2 text-xs font-semibold text-muted-foreground">Combat skills</h3>
+          <div className="flex flex-wrap gap-1.5 [&>span]:px-2 [&>span]:py-1 [&>span]:text-xs [&_img]:size-5">
+            {combatSkills.map(skill => skillAccess[skill.key] === undefined
+              ? <span key={skill.key} className="rounded-md border border-border text-muted-foreground">{skill.label}: Unknown</span>
+              : <CombatSkillBadge key={skill.key} skill={skill} allowed={skillAccess[skill.key] === "can"} />)}
+          </div>
+        </section>
+        {profile.shops.length > 0 && <section aria-label="Lands and shops" className="mt-4">
+          <h3 className="mb-2 text-xs font-semibold text-muted-foreground">Lands & shops</h3>
+          <div className="flex flex-wrap gap-2">{profile.shops.map(shop => <EntityLink key={shop} type="building" name={splitBuildingRankNote(shop).buildingName} onClick={() => onOpenChange(false)} className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-background/30 py-1 pl-1 pr-2 text-xs hover:bg-muted/40">
+            <span className="w-14 shrink-0 [&_img]:h-12"><JobBuildingArt name={shop} /></span><span>{shop}</span>
+          </EntityLink>)}</div>
+        </section>}
+        <section aria-label="Job ranges" className="mt-4 border-t border-border pt-3">
+          <h3 className="mb-2 text-xs font-semibold text-muted-foreground">Action ranges</h3>
+          <table aria-label={`${profile.name} action ranges by rank`} className="w-full table-fixed border-collapse text-left text-xs [&_th]:px-2 [&_th]:py-1.5 [&_td]:px-2 [&_td]:py-1.5">
+            <thead className="border-b border-border text-[10px] text-muted-foreground"><tr>
+              <th scope="col" className="w-[22%] font-medium">Rank</th>
+              <th scope="col" className="font-medium">Searching</th>
+              <th scope="col" className="font-medium">Deployment</th>
+              <th scope="col" className="font-medium">Defog AoE</th>
+            </tr></thead>
+            <tbody className="divide-y divide-border/60">{[...rangeRows].map(([key, row]) => <tr key={key}>
+              <th scope="row" className="font-medium">{row.ranks.length === profile.rankNames.length && row.ranks.length > 1 ? "All ranks" : row.ranks.join(" / ")}</th>
+              {row.values.map((value, index) => <td key={index} className="tabular-nums">{value ?? "—"}</td>)}
+            </tr>)}</tbody>
+          </table>
+        </section>
+      </div>
+      <div className="border-t border-border bg-muted/20 p-3">
+        <Link href={`/jobs/${encodeURIComponent(profile.name)}`} data-job-preview-bypass="true" onClick={() => onOpenChange(false)} className="flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Open full job page<ArrowUpRight className="size-4" aria-hidden="true" /></Link>
+      </div>
+    </DialogContent>
+  </Dialog>;
 }
 
 export function GlobalJobPreview() {
