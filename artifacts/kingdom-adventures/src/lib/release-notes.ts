@@ -4,13 +4,18 @@ type ReleaseNote = {
   date: string;
   title: string;
   changes: ReadonlyArray<{ label: string; href: string; description: string }>;
+  images?: ReadonlyArray<{ label: string; src: string; alt: string; caption: string }>;
 };
 
 export const latestReleaseNote: ReleaseNote = {
   date: "2026-12-08",
-  title: "Job pages",
+  title: "Individual job profiles",
   changes: [
-    { label: "Jobs", href: "/jobs", description: "Improved the job pages." },
+    { label: "Jobs", href: "/jobs", description: "Redesigned individual job profiles with compact stats, a larger character preview, clearer equipment and skills, and compatibility tables showing child jobs." },
+  ],
+  images: [
+    { label: "Before", src: "/updates/job-profiles-before.jpg", alt: "Archer job profile before the compact redesign, with large stat cards and more content below the screen.", caption: "Earlier layout · More content below the screen" },
+    { label: "After", src: "/updates/job-profiles-after.jpg", alt: "Archer job profile after the redesign, with a compact stats table, character on the right, and compatibility with child jobs all visible.", caption: "New layout · Full profile at the same screen size" },
   ],
 };
 

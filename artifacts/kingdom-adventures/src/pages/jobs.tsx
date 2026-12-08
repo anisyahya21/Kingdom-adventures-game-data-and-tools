@@ -40,6 +40,7 @@ import {
 import { FREE_DEPLOYMENT_DISTANCE, JOB_DEPLOYMENT_COSTS, type JobDeploymentCost } from "@/game-data/job-deployment";
 import { CombatSkillBadge, combatSkills } from "@/components/guides/combat-skill-access";
 import { JobRangeDiagrams } from "@/components/ka/job-range-diagrams";
+import { JobDetailOverview } from "@/components/ka/job-detail-overview";
 import { JobBuildingArt } from "@/components/ka/job-profile-art";
 import { getSkillIcon } from "@/lib/skill-icons";
 import { battleTypeLabel, getDisplayJobRanks, normJob, typeFromJobCategory, type JobDataRank } from "@/game-data/job-normalization";
@@ -2456,12 +2457,16 @@ function useJobIdlePose(): JobPreviewPoseFrame {
   return frame;
 }
 
-function JobCharacterPreview({ jobName, jobRanks }: { jobName: string; jobRanks: Record<string, JobRankData> }) {
+function JobCharacterPreview({ jobName, jobRanks, compact = false, displayRank }: { jobName: string; jobRanks: Record<string, JobRankData>; compact?: boolean; displayRank?: string }) {
   const ranks = [...JOB_TABLE_RANKS].reverse().filter((rank) => Object.hasOwn(jobRanks, rank));
   const [selectedRank, setRank] = useState<string>(() => ranks[0] ?? "");
-  const rank = ranks.includes(selectedRank) ? selectedRank : ranks[0];
+  const rank = displayRank ?? (ranks.includes(selectedRank) ? selectedRank : ranks[0]);
   const [gender, setGender] = useState<1 | 2>(1);
   const poseFrame = useJobIdlePose();
+  if (compact) return <div className="mx-auto flex flex-col items-center justify-center gap-2">
+    {rank && <CharacterPreviewCanvas jobName={jobName} rank={rank} variant={gender} equipState="right" scale={6} poseFrame={poseFrame} style={{ width: "auto", height: 184, maxWidth: "100%", objectFit: "contain" }} label={`${jobName} ${rank} rank`} />}
+    <div className="flex gap-2">{([1, 2] as const).map(value => <button key={value} aria-label={value === 1 ? "Male preview" : "Female preview"} title={value === 1 ? "Male" : "Female"} aria-pressed={gender === value} onClick={() => setGender(value)} className={`flex h-8 w-10 items-center justify-center rounded-md border ${gender === value ? "border-primary bg-primary/15 text-primary" : "border-border text-muted-foreground"}`}><img src={value === 1 ? "/website_icons/gender/gender_0_male.png" : "/website_icons/gender/gender_1_female.png"} alt="" className="h-5 w-4 object-contain [image-rendering:pixelated]" /></button>)}</div>
+  </div>;
 
   return (
     <div className="grid shrink-0 grid-cols-[196px_auto] items-end gap-5 self-center px-2 py-1">
@@ -2638,6 +2643,20 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
   };
 
   const jobPairs = allJobPairs.filter((p) => !p.affinity || affinityFilter.has(p.affinity));
+
+  if (!editing && profile) return <JobDetailOverview
+    profile={profile} rank={selRank} levelInput={levelInput}
+    stats={STAT_ORDER.map(name => {
+      const entry = rankData?.stats[name], statLevel = statLevels[name] ?? level;
+      const exp = NEEDEXP_PROFILE_MAP.get(jobName.toLowerCase()), expKey = STAT_TO_NEEDEXP_KEY[name];
+      return { name, icon: statIcons[name], value: entry ? statAtLevel(entry, statLevel) : null, base: entry?.base, growth: entry?.inc, exp: expKey && exp ? exp.needExpByParameter[expKey] : undefined, level: statLevel, input: statLevelInputs[name] ?? String(statLevel) };
+    })}
+    onRank={setSelRank} onLevelInput={setAllPreviewLevelInput} onLevelCommit={commitAllPreviewLevel}
+    onStatInput={setPreviewLevelInput} onStatCommit={commitPreviewLevel}
+    character={<JobCharacterPreview key={jobName} compact displayRank={selRank} jobName={jobName} jobRanks={job.ranks} />}
+    pairs={jobPairs} totalPairs={allJobPairs.length}
+    filters={<div className="flex items-center gap-1"><span className="mr-1 text-[10px] text-muted-foreground">Match</span>{ALL_AFFINITIES.map(aff => <button key={aff} aria-label={`Toggle compatibility ${aff}`} aria-pressed={affinityFilter.has(aff)} onClick={() => toggleAffinityFilter(aff)} className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${affinityFilter.has(aff) ? KA_AFFINITY_BADGE_CLASS[aff] : "border-border text-muted-foreground opacity-40"}`}>{aff}</button>)}</div>}
+  />;
 
   const weaponStyle: Record<WeaponValue,string> = {
     can:    "bg-green-100 dark:bg-green-950/40 border-green-400 text-green-700 dark:text-green-400",
@@ -3375,11 +3394,11 @@ export default function JobsPage() {
   }, [selectedJob]);
 
   return (
-    <div className="min-h-screen bg-background transition-colors">
+    <div className={`${selectedJob ? "min-h-[calc(100dvh-3.5rem)]" : "min-h-screen"} bg-background transition-colors`}>
       {promptName && <NamePrompt onSave={onNameSaved} />}
 
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="mb-6">
+      <div className={selectedJob ? "mx-auto w-full px-3 py-2" : "max-w-7xl mx-auto px-4 py-8"}>
+        <div className={selectedJob ? "" : "mb-6"}>
           {!selectedJob && (
           <PageHeader
             icon={<Briefcase className="w-5 h-5 text-sky-500" />}
