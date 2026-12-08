@@ -26,7 +26,7 @@ export function JobRangeDiagrams({ jobName, rank, ranks, onRankChange, compact =
   }).join(" ");
   return <section className={compact ? "min-w-0 rounded-xl border border-border bg-card px-3 py-2" : "mb-4 rounded-xl border border-border bg-card p-4"} aria-label="Job action ranges">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h3 className={compact ? "text-xs font-semibold text-muted-foreground" : "font-semibold"}>Action ranges <span className={`${compact ? "text-xs" : "text-sm"} font-normal text-muted-foreground`}>{compact ? identicalAcrossRanks ? "· All ranks" : `· ${rank} rank` : `· ${jobName}`}</span></h3>
+      <h3 className={compact ? "text-sm font-semibold text-muted-foreground" : "font-semibold"}>Action ranges <span className="text-sm font-normal text-muted-foreground">{compact ? identicalAcrossRanks ? "· All ranks" : `· ${rank} rank` : `· ${jobName}`}</span></h3>
       {!compact && <label className="flex items-center gap-2 text-sm">Rank<select aria-label="Action range rank" className="rounded-md border bg-background px-2 py-1" value={rank} onChange={(event) => onRankChange(event.target.value)}>{ranks.map(value => <option key={value}>{value}</option>)}</select></label>}
     </div>
     <div className={compact ? "mt-2 grid grid-cols-3 gap-2" : "mt-3 flex flex-wrap gap-3"}>
@@ -34,15 +34,15 @@ export function JobRangeDiagrams({ jobName, rank, ranks, onRankChange, compact =
         const value = getJobRangeValue(jobName, rank, index);
         const reach = value === null ? -1 : getRangeReach(value, index);
         return <figure key={index} className={compact ? "min-w-0 rounded-md border border-border bg-background/30 p-1.5" : "w-48 max-w-full rounded-lg border border-border bg-background/40 p-3"}>
-          <figcaption className={compact ? "flex h-6 items-start justify-between gap-1 text-[10px] font-medium leading-tight" : "flex items-center justify-between gap-2 text-xs font-semibold"}>{label}<span>{value ?? "Unknown"}</span></figcaption>
+          <figcaption className={compact ? "flex h-6 items-start justify-between gap-1 text-xs font-medium leading-tight" : "flex items-center justify-between gap-2 text-xs font-semibold"}>{label}<span>{value ?? "Unknown"}</span></figcaption>
           <svg viewBox={`-3 -3 ${board + 6} ${board + 6}`} width={160} height={160}
-            className={compact ? "mx-auto my-1 block h-auto w-24 max-w-full" : "mx-auto my-2 block h-40 w-40 max-w-full"} role="img" aria-label={`${jobName}, ${rank} rank, ${label}: ${value === null ? 'unknown' : `range ${value}, ${getRangeTileCount(reach)} tiles`}. Same grid and tile size as the other ranges.`}>
+            className={compact ? "mx-auto my-1 block h-auto w-28 max-w-full" : "mx-auto my-2 block h-40 w-40 max-w-full"} role="img" aria-label={`${jobName}, ${rank} rank, ${label}: ${value === null ? 'unknown' : `range ${value}, ${getRangeTileCount(reach)} tiles`}. Same grid and tile size as the other ranges.`}>
             {cells.map(({ x, y }) => <rect key={`${x},${y}`} x={position(x)} y={position(y)} width={unit} height={unit}
               className={`${Math.abs(x) + Math.abs(y) <= reach ? "fill-sky-500/25" : "fill-muted/10"} stroke-border/50`} strokeWidth="0.5" />)}
             {reach >= 0 && <path d={boundary(reach)} className="stroke-sky-700 dark:stroke-sky-300" fill="none" strokeWidth="1.3" />}
             <circle cx={centre} cy={centre} r="2" className="fill-foreground" />
           </svg>
-          <p className={compact ? "text-center text-[10px] text-muted-foreground" : "text-center text-xs text-muted-foreground"}>{value === null ? 'No data for this rank' : <><strong className="text-foreground">{getRangeTileCount(reach)}</strong> tiles{!compact && <> · {rank} rank</>}</>}</p>
+          <p className={compact ? "text-center text-xs text-muted-foreground" : "text-center text-xs text-muted-foreground"}>{value === null ? 'No data for this rank' : <><strong className="text-foreground">{getRangeTileCount(reach)}</strong> tiles{!compact && <> · {rank} rank</>}</>}</p>
         </figure>;
       })}
     </div>

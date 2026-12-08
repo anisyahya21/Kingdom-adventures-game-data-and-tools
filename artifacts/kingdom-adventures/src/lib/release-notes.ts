@@ -4,18 +4,18 @@ type ReleaseNote = {
   date: string;
   title: string;
   changes: ReadonlyArray<{ label: string; href: string; description: string }>;
-  images?: ReadonlyArray<{ label: string; src: string; alt: string; caption: string }>;
+  images?: ReadonlyArray<{ label: string; src: string; alt: string; caption: string; width?: number; height?: number }>;
 };
 
 export const latestReleaseNote: ReleaseNote = {
   date: "2026-12-08",
   title: "Individual job profiles",
   changes: [
-    { label: "Jobs", href: "/jobs", description: "Redesigned individual job profiles with compact stats, a larger character preview, clearer equipment and skills, and compatibility tables showing child jobs." },
+    { label: "Jobs", href: "/jobs", description: "Job profiles improved." },
   ],
   images: [
-    { label: "Before", src: "/updates/job-profiles-before.jpg", alt: "Archer job profile before the compact redesign, with large stat cards and more content below the screen.", caption: "Earlier layout · More content below the screen" },
-    { label: "After", src: "/updates/job-profiles-after.jpg", alt: "Archer job profile after the redesign, with a compact stats table, character on the right, and compatibility with child jobs all visible.", caption: "New layout · Full profile at the same screen size" },
+    { label: "Before", src: "/updates/job-profiles-mage-before.jpg", alt: "Original Mage job page before the redesign, with stat cards, text-only skills and shops, numeric ranges and individual marriage cards.", caption: "Original Mage page · Full page", width: 1440, height: 2491 },
+    { label: "After", src: "/updates/job-profiles-mage-after.jpg", alt: "Redesigned Mage job page with larger readable text, compact stats, character on the right, illustrated shop, range diagrams and compatibility tables.", caption: "Redesigned Mage page · Full page", width: 1440, height: 1000 },
   ],
 };
 

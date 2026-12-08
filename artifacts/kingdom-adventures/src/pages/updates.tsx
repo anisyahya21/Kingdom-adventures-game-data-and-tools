@@ -38,10 +38,10 @@ export default function UpdatesPage() {
               ))}
             </ul>
             {images?.length ? <div className="grid gap-3 pt-1 sm:grid-cols-2">
-              {images.map(({ label, src, alt, caption }) => <figure key={src} className="min-w-0 overflow-hidden rounded-lg border border-border bg-background/40">
+              {images.map(({ label, src, alt, caption, width, height }) => <figure key={src} className="min-w-0 overflow-hidden rounded-lg border border-border bg-background/40">
                 <figcaption className="px-3 py-2 text-sm font-semibold">{label}</figcaption>
                 <a href={src} target="_blank" rel="noreferrer" aria-label={`Enlarge ${label.toLowerCase()} screenshot`} className="block focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-                  <img src={src} alt={alt} width={1920} height={1024} loading="lazy" className="block h-auto w-full border-y border-border" />
+                  <img src={src} alt={alt} width={width ?? 1920} height={height ?? 1024} loading="lazy" className="block h-auto w-full border-y border-border" />
                 </a>
                 <p className="px-3 py-2 text-xs text-muted-foreground">{caption}</p>
               </figure>)}
