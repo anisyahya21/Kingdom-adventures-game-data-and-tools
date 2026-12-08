@@ -2,6 +2,7 @@
   "paths": [
     "/",
     "/add-friends",
+    "/add-guide",
     "/admin",
     "/battle",
     "/battle-setup",

@@ -37,7 +37,7 @@ export function legacyToolDestination(path: string, search: string, hash: string
 
 const knownPaths = new Set<string>(catalog.paths);
 const excluded = new Set([
-  "/admin", "/icon-library",
+  "/admin", "/icon-library", "/add-guide",
   "/runtime-world-render-test",
   "/combat/replay", "/player-profile", "/combat/multi-box/favorites",
 ]);

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { Check, Copy, ExternalLink, Loader2, Pencil, Trash2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -129,6 +129,14 @@ export default function GuidesPage() {
       <PageHeader
         artworkKey="/guides"
         title="Kingdom Adventurers Guides"
+        actions={(
+          <Link href="/add-guide">
+            <Button className="gap-2 self-start">
+              <Plus className="w-4 h-4" />
+              Add Guide
+            </Button>
+          </Link>
+        )}
       >
         <p>
           Playthrough advice, resident stats and community guides, with links to the tools you need.

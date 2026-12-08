@@ -57,6 +57,7 @@ const StatEffectsGuidePage = lazy(() => import("@/pages/stat-effects-guide"));
 const BestJobGuidePage = lazy(() => import("@/pages/best-job-guide"));
 const BestJobGuideDesigns = lazy(() => import("@/pages/best-job-guide-designs"));
 const BEST_JOB_DESIGNS_PATH = "/guides/what-is-the-best-job/designs";
+const AddGuidePage = lazy(() => import("@/pages/add-guide"));
 const AddFriendsPage = lazy(() => import("@/pages/add-friends"));
 const CommunityGuidePage = lazy(() => import("@/pages/community-guide"));
 const IconLibraryPage = lazy(() => import("@/pages/icon-library"));
@@ -263,6 +264,7 @@ function Router() {
         <Route path="/add-friends">{() => <AddFriendsPage />}</Route>
         <Route path="/icon-library">{() => <IconLibraryPage />}</Route>
         <Route path="/updates">{() => <UpdatesPage />}</Route>
+        <Route path="/add-guide">{() => <AddGuidePage />}</Route>
         <Route path="/admin">{() => <AdminPage />}</Route>
         <Route path="/player-profile">{() => <PlayerProfilePage />}</Route>
         <Route path="/playthrough-guide">{() => <PlaythroughGuidePage />}</Route>

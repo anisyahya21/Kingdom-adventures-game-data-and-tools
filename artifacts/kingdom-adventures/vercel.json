@@ -61,6 +61,10 @@
       "destination": "/_search/add-friends.html"
     },
     {
+      "source": "/add-guide",
+      "destination": "/_search/add-guide.html"
+    },
+    {
       "source": "/admin",
       "destination": "/_search/admin.html"
     },
