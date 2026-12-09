@@ -1,3 +1,4 @@
+import { DpsReference, useDpsCoverage } from "./dps-reference";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Package, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,12 +25,6 @@ const FIXED_TEAM_BENCHMARK_HEADERS = [
   "Exact-stat research mean", "Exact-stat research best", "Exact-stat research n",
   "Fixed-team target avg", "Fixed-team target best", "Fixed-team target n", "Fixed-team target seeds",
 ] as const;
-
-function accountRewardEvidenceLabel(exactMeasuredMatch: boolean): string {
-  return exactMeasuredMatch
-    ? "Unmeasured for your team · Exact four-stat research match"
-    : "Unmeasured for your team";
-}
 
 function hostedCohortLabel(match: HostedEvidenceMatch): string {
   if (match.cohortId === "primary-six-validation-20") return "Primary six-skill cohort";
@@ -166,6 +161,7 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
       });
     }).sort((a, b) => compareFarmingDpsRank({ id: a.match.id, failedExactSetupPilot: a.failedExactSetupPilot, observedDpsDeaths: a.observedDpsDeaths, measuredMean: a.measured?.mean ?? null, deviation: a.deviation }, { id: b.match.id, failedExactSetupPilot: b.failedExactSetupPilot, observedDpsDeaths: b.observedDpsDeaths, measuredMean: b.measured?.mean ?? null, deviation: b.deviation }));
   }, [matches, options, profile, exactOnly, testedProfileSetup]);
+  const coverage = useDpsCoverage(targetRows[0]?.option.encounter ?? plannerSettings?.encounterId);
   const firstRows = useMemo(() => {
     const first = new Map<string, (typeof targetRows)[number]>();
     for (const row of targetRows) if (!first.has(row.match.id)) first.set(row.match.id, row);
@@ -300,15 +296,20 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {notice && <p role="status" className="text-sm">{notice}</p>}
     {!busy && !error && matches !== null && targetRows.length === 0 && hostedRecipeCandidates.length === 0 && <p className="rounded-lg border p-4 text-sm text-muted-foreground">No {exactOnly ? "exact " : ""}build found for this setup. Try allowing gear upgrades or removing exclusions. An unfinished search does not prove a build is impossible.</p>}
+    {coverage && targetRows.length > 0 && <aside className="rounded-lg border bg-muted/30 px-4 py-3 text-xs leading-relaxed">
+      <p className="font-medium">DPS research · {coverage.references.length.toLocaleString()} tested builds · at least 128 fights each</p>
+      <p className="text-muted-foreground">Compare seven DPS stats with a fixed team. Expand a reference to see its stats. A different build’s average is for comparison only.</p>
+      {coverage.forest && <p className="text-muted-foreground">Estimates use completed simulations with fixed supports. Actual rewards depend on your team and equipment.</p>}
+    </aside>}
     {targetRows.length > 0 && <details className="rounded-xl border bg-card p-4">
-      <summary className="cursor-pointer text-sm font-medium">Browse stat matches ({availableMatches.length}) · rewards untested</summary>
+      <summary className="cursor-pointer text-sm font-medium">Browse stat matches ({availableMatches.length})</summary>
       <div className="mt-3">
       <label className="mb-3 flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" className="h-4 w-4 accent-primary" checked={showFixedTeamBenchmarks}
           onChange={(event) => setShowFixedTeamBenchmarks(event.target.checked)} aria-label="Show fixed-team benchmarks" />
         <span>Show fixed-team benchmarks</span>
       </label>
-      <div className="overflow-x-auto"><table className="w-full text-left text-sm tabular-nums"><thead><tr className="border-b text-xs text-muted-foreground"><th scope="col" className="p-2">Pick</th><th scope="col" className="p-2">Research target</th><th scope="col" className="p-2">Your build</th><th scope="col" className="p-2">Account reward evidence</th>{showFixedTeamBenchmarks && FIXED_TEAM_BENCHMARK_HEADERS.map((label) => <th key={label} className="whitespace-nowrap p-2 text-right" scope="col">{label}</th>)}</tr></thead><tbody>{pageMatches.map((match) => {
+      <div className="overflow-x-auto"><table className="w-full text-left text-sm tabular-nums"><thead><tr className="border-b text-xs text-muted-foreground"><th scope="col" className="p-2">Pick</th><th scope="col" className="p-2">Research target</th><th scope="col" className="p-2">Your build</th><th scope="col" className="p-2">DPS chest research</th>{showFixedTeamBenchmarks && FIXED_TEAM_BENCHMARK_HEADERS.map((label) => <th key={label} className="whitespace-nowrap p-2 text-right" scope="col">{label}</th>)}</tr></thead><tbody>{pageMatches.map((match) => {
         const found = firstRows.get(match.id)!;
         const build = found.build;
         const option = found.option;
@@ -320,7 +321,7 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
           <td className="p-2"><input aria-label={`Select strategy ${match.id}`} type="checkbox" className="h-4 w-4 accent-primary" checked={selected.includes(match.id)} onChange={(event) => { setSelected((old) => event.target.checked ? [...old, match.id] : old.filter((id) => id !== match.id)); }} /></td>
           <td className="p-2"><div className="whitespace-nowrap text-xs">ATK {option.atk} · SPD {option.spd} · LCK {option.lck} · DEX {option.dex}</div></td>
           <td className="p-2 text-xs"><div className="whitespace-nowrap font-medium">{build.jobName ?? sourceCharacter?.jobName} · {build.rank ?? sourceCharacter?.rank}</div><div className="mt-1 whitespace-nowrap text-[11px]">ATK {build.stats.atk} · SPD {build.stats.spd} · LCK {build.stats.lck} · DEX {build.stats.dex}</div><div className="mt-1 whitespace-nowrap text-[11px] text-muted-foreground">HP {build.stats.hp} · MP {build.stats.mp} · DEF {build.stats.def}</div><div className="mt-1 text-[11px] text-muted-foreground">{exact ? "Exact four-stat match" : "Four-stat distance prioritized"}{!match.complete && " · closest found so far"}</div>{diagnostic && <p className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">{accountDiagnosticLabel(diagnostic)}</p>}</td>
-          <td className="p-2 text-xs text-muted-foreground"><p>{accountRewardEvidenceLabel(exact && measured !== null)}</p><Button className="mt-2" size="sm" variant="outline" disabled={busy} aria-label={`View equipment for strategy ${match.id}`} onClick={() => setCreated([match.id])}>View equipment</Button></td>
+          <td className="p-2 text-xs text-muted-foreground"><DpsReference data={coverage} encounter={option.encounter} stats={build.stats} /><Button className="mt-2" size="sm" variant="outline" disabled={busy} aria-label={`View equipment for strategy ${match.id}`} onClick={() => setCreated([match.id])}>View equipment</Button></td>
           {showFixedTeamBenchmarks && <>
             <td className="p-2 text-right text-xs">{measured?.mean.toFixed(2) ?? <span className="text-muted-foreground">Not measured</span>}</td>
             <td className="p-2 text-right text-xs">{measured?.highest ?? <span className="text-muted-foreground">Not measured</span>}</td>
@@ -357,7 +358,7 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
         })}{build.picks.length === 0 && <p className="text-sm text-muted-foreground">No equipment needed for these stats.</p>}</div></div>
         {!!build.skills?.length && <p className="text-xs text-muted-foreground">Required skills: {build.skills.join(" · ")} · check ownership in game.</p>}
         {diagnostic && <div className="rounded-md border border-amber-500/30 px-3 py-2 text-xs"><p className="font-medium text-amber-700 dark:text-amber-300">{accountDiagnosticLabel(diagnostic)}</p><details className="mt-1 text-muted-foreground"><summary className="cursor-pointer">Scenario assumptions</summary><p className="mt-1">{accountDiagnosticScenario(diagnostic)}</p></details></div>}
-        {hostedMatches.length === 0 && <p className="text-xs text-muted-foreground">Reward average unmeasured for this build.</p>}
+        {hostedMatches.length === 0 && <DpsReference data={coverage} encounter={option?.encounter ?? plannerSettings?.encounterId} stats={build.stats} />}
         <ConditionalHostedEvidence matches={hostedMatches} />
         <div className="flex flex-wrap gap-2"><Button onClick={() => onCreate(build, profile!, "simulator")}>Simulate</Button><Button variant="outline" onClick={() => onCreate(build, profile!, "builder")}>Save character</Button><Button variant="outline" disabled={saved} onClick={() => { try { saveFarmingFavorite(build, profile!, favoriteGoals, allowUpgrades); setNotice("Saved to Favorites."); } catch (cause) { setNotice(cause instanceof Error ? cause.message : "Could not save favorite."); } }}><Star className={`mr-2 h-4 w-4 ${saved ? "fill-current" : ""}`} />{saved ? "Saved" : "Favorite"}</Button></div>
       </CardContent></Card>;
