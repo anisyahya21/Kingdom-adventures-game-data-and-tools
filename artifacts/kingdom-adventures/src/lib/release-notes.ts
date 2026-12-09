@@ -8,6 +8,19 @@ type ReleaseNote = {
 };
 
 export const latestReleaseNote: ReleaseNote = {
+  date: "2026-12-09",
+  title: "Clearer egg hatching",
+  changes: [
+    { label: "Eggs & Pets", href: "/eggs?view=planner", description: "The pet picker now shows each monster and its egg. Hatch categories show percentages, with Low again replacing Over." },
+    { label: "Monster Database", href: "/monsters", description: "Hatching details use the same category labels and percentages." },
+  ],
+  images: [
+    { label: "Before", src: "/updates/egg-pet-picker-before-mobile.png", alt: "Pet picker showing egg icons before monster names and egg colours in brackets.", caption: "Pet picker · Before", width: 324, height: 324 },
+    { label: "After", src: "/updates/egg-pet-picker-after-mobile.png", alt: "Pet picker showing monster sprites beside names and an egg icon immediately after each name.", caption: "Pet picker · After", width: 324, height: 324 },
+  ],
+};
+
+const jobProfilesReleaseNote: ReleaseNote = {
   date: "2026-12-08",
   title: "Individual job profiles",
   changes: [
@@ -21,6 +34,7 @@ export const latestReleaseNote: ReleaseNote = {
 
 export const releaseNotes: ReadonlyArray<ReleaseNote> = [
   latestReleaseNote,
+  jobProfilesReleaseNote,
   {
     date: "2026-12-03",
     title: "Equipment Stats",

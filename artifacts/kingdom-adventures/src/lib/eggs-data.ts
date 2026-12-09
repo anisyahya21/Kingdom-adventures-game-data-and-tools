@@ -7,6 +7,16 @@ import { renderSkillName, SKILL_BY_ID } from "@/lib/battle-setup";
 export type EggStat = "Attack" | "Defense" | "Balanced" | "Special";
 export type EggBand = "None" | "Low" | "Medium" | "High" | "Over";
 
+// Native EggSystem.GetBornRate: 5/30/60 per candidate check. The presentation
+// key Over marks maxHatchBasis + 1; DecideBornPossibility returns Low there.
+export const EGG_BAND_LABEL: Record<EggBand, string> = {
+  None: "None (0%)",
+  Low: "Low (5%)",
+  Medium: "Medium (30%)",
+  High: "High (60%)",
+  Over: "Low again (5%)",
+};
+
 export interface EggMonsterOutcome {
   eggColor: string;
   monsterName: string;

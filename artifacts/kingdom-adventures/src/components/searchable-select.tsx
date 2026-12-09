@@ -8,6 +8,8 @@ export interface SSOption {
   label: string;
   detail?: string | ReactElement;
   icon?: string;
+  trailingIcon?: { src: string; alt: string };
+  searchText?: string;
 }
 
 interface Props {
@@ -46,10 +48,10 @@ export function SearchableSelect({
   const selectedLabel = selectedOption?.label ?? (value || null);
   const selectedIcon = selectedOption?.icon;
   const filtered = query.trim()
-    ? options.filter((o) => matchesLooseSearch(o.label, query))
+    ? options.filter((o) => matchesLooseSearch(o.searchText ?? o.label, query))
     : options;
   const useSimpleSelect = searchThreshold !== null && options.length <= searchThreshold
-    && options.every((option) => !option.detail || typeof option.detail === "string");
+    && options.every((option) => !option.trailingIcon && (!option.detail || typeof option.detail === "string"));
 
   const updateDropPos = () => {
     if (!triggerRef.current) return;
@@ -159,6 +161,9 @@ export function SearchableSelect({
                     <img src={opt.icon} alt="" className="h-5 w-5 shrink-0 object-contain" style={{ imageRendering: "pixelated" }} />
                   )}
                   {opt.label}
+                  {opt.trailingIcon && (
+                    <img src={opt.trailingIcon.src} alt={opt.trailingIcon.alt} title={opt.trailingIcon.alt} className="h-5 w-5 shrink-0 object-contain [image-rendering:pixelated]" />
+                  )}
                   {opt.detail && <span className="ml-auto shrink-0 whitespace-nowrap text-xs font-medium tabular-nums text-muted-foreground">{opt.detail}</span>}
                 </button>
               ))
@@ -221,6 +226,9 @@ export function SearchableSelect({
             <img src={selectedIcon} alt="" className="h-5 w-5 shrink-0 object-contain" style={{ imageRendering: "pixelated" }} />
           )}
           <span className="truncate">{selectedLabel ?? placeholder}</span>
+          {selectedOption?.trailingIcon && (
+            <img src={selectedOption.trailingIcon.src} alt={selectedOption.trailingIcon.alt} title={selectedOption.trailingIcon.alt} className="h-5 w-5 shrink-0 object-contain [image-rendering:pixelated]" />
+          )}
         </span>
         {value && !clearOnSelect ? (
           <span

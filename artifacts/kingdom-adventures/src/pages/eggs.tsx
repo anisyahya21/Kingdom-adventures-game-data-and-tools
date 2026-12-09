@@ -29,6 +29,7 @@ import {
   EggStat,
   fetchEggReferenceData,
   getReachedBand,
+  EGG_BAND_LABEL,
 } from "@/lib/eggs-data";
 
 const STATS: EggStat[] = ["Attack", "Defense", "Balanced", "Special"];
@@ -112,7 +113,7 @@ function getFeedTotals(rows: Array<{ item: EggFeedItem; quantity: number }>) {
 }
 
 function BandPill({ band }: { band: EggBand }) {
-  return <Badge variant="outline" className={BAND_STYLE[band]}>{band}</Badge>;
+  return <Badge variant="outline" className={BAND_STYLE[band]}>{EGG_BAND_LABEL[band]}</Badge>;
 }
 
 const BAND_FILL_COLOR: Record<Exclude<EggBand, "None">, string> = {
@@ -181,10 +182,10 @@ function BandProgress({
               style={{ width: `${Math.round(fillPct * 100)}%`, opacity: 0.25 }}
             />
             <div className="relative z-10">
-              <div className="text-[11px] uppercase tracking-wide">{band}</div>
+              <div className="text-[11px] uppercase tracking-wide">{EGG_BAND_LABEL[band]}</div>
               <div className="text-sm font-semibold">{thresholds[band] ?? "-"}</div>
               {isActive && (
-                <div className="text-[11px] mt-0.5">{Math.round(fillPct * 100)}%</div>
+                <div className="text-[11px] mt-0.5">Stat progress: {Math.round(fillPct * 100)}%</div>
               )}
             </div>
           </div>
@@ -249,11 +250,10 @@ function EggReference({ foodView }: { foodView: boolean }) {
         </ReferenceTable>
       ) : (
         <>
-          <p className="mb-2 text-sm text-muted-foreground">These are total stat points. To stay in High, reach the High number and stop before the Over number. Select a pet to plan what to feed it.</p>
           <ReferenceTable label="Pet hatching thresholds">
             <thead><tr>
               <th scope="col">Pet</th><th scope="col">Egg colour</th><th scope="col">Required stat</th>
-              {BAND_ORDER.map((band) => <th key={band} scope="col">{band}</th>)}
+              {BAND_ORDER.map((band) => <th key={band} scope="col">{EGG_BAND_LABEL[band]}</th>)}
               <th scope="col">Starting skill</th><th scope="col">Second skill item</th>
             </tr></thead>
             <tbody>
@@ -332,8 +332,10 @@ function EggPlanner({ initialPet }: { initialPet: string }) {
   const monsterOptions = useMemo(
     () => (data?.monsters ?? []).map((monster) => ({
       value: monster.monsterName,
-      label: `${monster.monsterName} (${monster.eggColor})`,
-      icon: getEggIconByColor(monster.eggColor),
+      label: monster.monsterName,
+      icon: getMonsterSpriteById(monster.monsterId) ?? undefined,
+      trailingIcon: { src: getEggIconByColor(monster.eggColor)!, alt: `${monster.eggColor} egg` },
+      searchText: `${monster.monsterName} ${monster.eggColor}`,
     })),
     [data]
   );
@@ -650,7 +652,7 @@ function EggPlanner({ initialPet }: { initialPet: string }) {
                         <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 space-y-2">
                           <div className="text-sm font-medium text-foreground">
                             {targetMinLevels?.High
-                              ? `${selectedMonsterData.eggColor} egg level ${targetMinLevels.High}+ for High`
+                              ? `${selectedMonsterData.eggColor} egg level ${targetMinLevels.High}+ for ${EGG_BAND_LABEL.High}`
                               : `${selectedMonsterData.eggColor} egg color confirmed`}
                           </div>
                           {targetTierHints.length > 0 && (
@@ -837,7 +839,7 @@ function EggPlanner({ initialPet }: { initialPet: string }) {
                       Each item in the plan adds {existingBestPerItemNum} {existingPlanStat} points. Hatching can still produce a different pet.
                     </p>
                     <ReferenceTable label="How many items to feed">
-                      <thead><tr><th scope="col">Possible pet</th><th scope="col">Low</th><th scope="col">Medium</th><th scope="col">High</th></tr></thead>
+                      <thead><tr><th scope="col">Possible pet</th>{(["Low", "Medium", "High"] as const).map((band) => <th key={band} scope="col">{EGG_BAND_LABEL[band]}</th>)}</tr></thead>
                       <tbody>
                         {existingEggResults.map(({ monster, bands }) => (
                           <tr key={monster.monsterId}>

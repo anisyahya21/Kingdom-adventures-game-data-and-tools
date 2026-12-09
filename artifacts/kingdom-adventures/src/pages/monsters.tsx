@@ -1,6 +1,6 @@
 import { Link, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { fetchEggReferenceData, type EggMonsterOutcome } from "@/lib/eggs-data";
+import { EGG_BAND_LABEL, fetchEggReferenceData, type EggMonsterOutcome } from "@/lib/eggs-data";
 import { MONSTER_INNATE_SKILL_BY_ID, renderSkillName, SKILL_BY_ID } from "@/lib/battle-setup";
 import { getEggIconByColor, getItemIcon } from "@/lib/equipment-icons";
 import { getSkillIcon } from "@/lib/skill-icons";
@@ -246,7 +246,7 @@ function MonsterDetails({ card, egg }: { card: MonsterCard; egg?: EggMonsterOutc
                   : next === start + 1 ? formatNumber(start, 0)
                   : formatNumber(start, 0) + "–" + formatNumber(next - 1, 0);
                 return <div key={band} className="flex justify-between gap-2">
-                  <dt className="text-muted-foreground">{band}</dt><dd className="tabular-nums">{points}</dd>
+                  <dt className="text-muted-foreground">{EGG_BAND_LABEL[band]}</dt><dd className="tabular-nums">{points}</dd>
                 </div>;
               })}
             </dl>
