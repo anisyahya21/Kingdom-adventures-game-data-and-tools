@@ -1,0 +1,957 @@
+{
+  "weights": [
+    5200,
+    700,
+    21
+  ],
+  "items": [
+    {
+      "type": "equipment",
+      "id": 157,
+      "name": "D/ Pistol",
+      "byChest": [
+        3,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 202,
+      "name": "F/ Linen Garment",
+      "byChest": [
+        2,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 170,
+      "name": "Scroll of Knowledge",
+      "byChest": [
+        30,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "item",
+      "id": 81,
+      "name": "Gold Nugget",
+      "byChest": [
+        7,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "item",
+      "id": 12,
+      "name": "Copper Coin",
+      "byChest": [
+        9,
+        100,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "furniture",
+      "id": 29,
+      "name": "Land (S)",
+      "byChest": [
+        5,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 31,
+      "name": "Holy Herb",
+      "byChest": [
+        0,
+        9,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 13,
+      "name": "Silver Coin",
+      "byChest": [
+        0,
+        7.5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "skill",
+      "id": 37,
+      "name": "Heal Maddy",
+      "byChest": [
+        0,
+        4,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "job",
+      "id": 132,
+      "name": "F Rank Scholar",
+      "byChest": [
+        0,
+        3,
+        0.2
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 176,
+      "name": "A/ Kairo Gun",
+      "byChest": [
+        0,
+        0,
+        3
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 186,
+      "name": "S/ Wairo Shield",
+      "byChest": [
+        2,
+        0,
+        0.2
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 41,
+      "name": "Wairo Flan",
+      "byChest": [
+        0,
+        0,
+        20
+      ],
+      "min": 1,
+      "max": 2
+    },
+    {
+      "type": "item",
+      "id": 43,
+      "name": "Wairo Creamy Cake",
+      "byChest": [
+        0,
+        0,
+        8
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 66,
+      "name": "Bronze Trophy",
+      "byChest": [
+        0,
+        0,
+        2
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "skill",
+      "id": 36,
+      "name": "Myriad Arrows",
+      "byChest": [
+        0,
+        0,
+        2.4
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 97,
+      "name": "F/ Fruit Knife",
+      "byChest": [
+        3,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 205,
+      "name": "E/ Durable Garment",
+      "byChest": [
+        2,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 165,
+      "name": "Shield Sample",
+      "byChest": [
+        20,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "item",
+      "id": 80,
+      "name": "Bronze",
+      "byChest": [
+        7,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "item",
+      "id": 74,
+      "name": "Spring Water",
+      "byChest": [
+        4.5,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "equipment",
+      "id": 182,
+      "name": "C/ Noble Shield",
+      "byChest": [
+        0,
+        10,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 33,
+      "name": "Energizing Stew",
+      "byChest": [
+        0,
+        15,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "item",
+      "id": 148,
+      "name": "Kairo Cake",
+      "byChest": [
+        0,
+        4.5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "skill",
+      "id": 42,
+      "name": "Agriculturist",
+      "byChest": [
+        0,
+        2,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 172,
+      "name": "A/ Kairo Sword",
+      "byChest": [
+        0,
+        0,
+        4.5
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 40,
+      "name": "Kairo Flan",
+      "byChest": [
+        0,
+        0,
+        80
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 42,
+      "name": "Kairo Creamy Cake",
+      "byChest": [
+        0,
+        0,
+        16
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 65,
+      "name": "Skill Slots Up",
+      "byChest": [
+        0,
+        0,
+        2.4
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "skill",
+      "id": 94,
+      "name": "Strategic Retreat",
+      "byChest": [
+        0,
+        0,
+        1
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 102,
+      "name": "F/ Tiny Knife",
+      "byChest": [
+        3,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 179,
+      "name": "E/ Infantry Shield",
+      "byChest": [
+        4,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 207,
+      "name": "D/ Thick Garment",
+      "byChest": [
+        2,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 164,
+      "name": "Weapon Sample",
+      "byChest": [
+        20,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "item",
+      "id": 76,
+      "name": "Large Nail",
+      "byChest": [
+        7,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "item",
+      "id": 73,
+      "name": "National Flag",
+      "byChest": [
+        1.5,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "item",
+      "id": 29,
+      "name": "Mystic Flute",
+      "byChest": [
+        0,
+        10,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "skill",
+      "id": 52,
+      "name": "Ranch Know-How",
+      "byChest": [
+        0,
+        2,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 173,
+      "name": "A/ Kairo Hammer",
+      "byChest": [
+        0,
+        0,
+        3.8
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 200,
+      "name": "S/ Kairo Shield",
+      "byChest": [
+        0,
+        0,
+        0.2
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "skill",
+      "id": 60,
+      "name": "Instant Workshop",
+      "byChest": [
+        0,
+        0,
+        1
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 57,
+      "name": "F/ Bludgeon",
+      "byChest": [
+        3,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 209,
+      "name": "C/ Skirt",
+      "byChest": [
+        2,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 82,
+      "name": "Silk Cloth",
+      "byChest": [
+        7,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "skill",
+      "id": 31,
+      "name": "Direct Attack Ⅰ",
+      "byChest": [
+        0,
+        4,
+        0.5
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 174,
+      "name": "A/ Kairo Lance",
+      "byChest": [
+        0,
+        0,
+        3.3
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "skill",
+      "id": 64,
+      "name": "Move Speed UP",
+      "byChest": [
+        0,
+        0,
+        1
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 117,
+      "name": "E/ Ice Knife",
+      "byChest": [
+        3,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 231,
+      "name": "F/ Bandana",
+      "byChest": [
+        2,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 168,
+      "name": "Accessory Sample",
+      "byChest": [
+        10,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "item",
+      "id": 79,
+      "name": "Iron Ore",
+      "byChest": [
+        14,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "item",
+      "id": 27,
+      "name": "Recovery Potion (L)",
+      "byChest": [
+        0,
+        6,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 175,
+      "name": "A/ Kairo Bow",
+      "byChest": [
+        0,
+        0,
+        1.5
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "skill",
+      "id": 62,
+      "name": "Instant Weeding",
+      "byChest": [
+        0,
+        0,
+        0.5
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 122,
+      "name": "E/ Kunai",
+      "byChest": [
+        3,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 233,
+      "name": "F/ Headband",
+      "byChest": [
+        2,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 167,
+      "name": "Helmet Sample",
+      "byChest": [
+        10,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "item",
+      "id": 75,
+      "name": "Sturdy Board",
+      "byChest": [
+        14,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "skill",
+      "id": 26,
+      "name": "Counter",
+      "byChest": [
+        0,
+        2,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 87,
+      "name": "E/ Basic Hammer",
+      "byChest": [
+        3,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 178,
+      "name": "F/ Leather Shield",
+      "byChest": [
+        2,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 236,
+      "name": "E/ Helmet",
+      "byChest": [
+        2,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "item",
+      "id": 169,
+      "name": "Sage's Tome",
+      "byChest": [
+        10,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "item",
+      "id": 84,
+      "name": "Pretty Cloth",
+      "byChest": [
+        14,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 3
+    },
+    {
+      "type": "item",
+      "id": 10,
+      "name": "Item Trade Ticket",
+      "byChest": [
+        0,
+        3,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "skill",
+      "id": 46,
+      "name": "Transport Corps",
+      "byChest": [
+        0,
+        2,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 167,
+      "name": "F/ Adze",
+      "byChest": [
+        3,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 308,
+      "name": "C/ Cloth Bag",
+      "byChest": [
+        2,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 286,
+      "name": "C/ Pearl Ring",
+      "byChest": [
+        0,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "skill",
+      "id": 54,
+      "name": "Craftsmanship",
+      "byChest": [
+        0,
+        2,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 27,
+      "name": "E/ Green Staff",
+      "byChest": [
+        3,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 303,
+      "name": "B/ Charm",
+      "byChest": [
+        2,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 282,
+      "name": "D/ Scarf",
+      "byChest": [
+        0,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "skill",
+      "id": 74,
+      "name": "Deployment Discount Ⅱ",
+      "byChest": [
+        0,
+        2,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 72,
+      "name": "E/ Fisherman's Pike",
+      "byChest": [
+        3,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 180,
+      "name": "E/ Buckler",
+      "byChest": [
+        2,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 297,
+      "name": "F/ Wooden Sandals",
+      "byChest": [
+        2,
+        0,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 187,
+      "name": "B/ Scholar's Shield",
+      "byChest": [
+        0,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    },
+    {
+      "type": "equipment",
+      "id": 279,
+      "name": "D/ Leather Band",
+      "byChest": [
+        0,
+        5,
+        0
+      ],
+      "min": 1,
+      "max": 1
+    }
+  ]
+}

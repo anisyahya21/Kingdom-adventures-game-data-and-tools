@@ -1,0 +1,2816 @@
+[
+  {
+    "group": "Consumables",
+    "name": "Recover Energy",
+    "count": 5,
+    "icon": "items/item_026.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Recovery Potion (L)",
+    "count": 15,
+    "icon": "items/item_027.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Recovery Potion (S)",
+    "count": 20,
+    "icon": "items/item_028.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Mystic Flute",
+    "count": 20,
+    "icon": "items/item_029.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Small Flute",
+    "count": 20,
+    "icon": "items/item_030.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Holy Herb",
+    "count": 15,
+    "icon": "items/item_031.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Sacred Leaf",
+    "count": 20,
+    "icon": "items/item_032.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Energizing Stew",
+    "count": 15,
+    "icon": "items/item_033.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Energizing Rice Ball",
+    "count": 20,
+    "icon": "items/item_034.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Mystic Elixir",
+    "count": 5,
+    "icon": "items/item_035.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Homeopathic Elixir",
+    "count": 20,
+    "icon": "items/item_036.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Eternal Candle",
+    "count": 5,
+    "icon": "items/item_037.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Awakening Vessel",
+    "count": 20,
+    "icon": "items/item_038.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Royal Gift",
+    "count": 15,
+    "icon": "items/item_039.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Kairo Flan",
+    "count": 15,
+    "icon": "items/item_040.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Wairo Flan",
+    "count": 15,
+    "icon": "items/item_041.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Kairo Creamy Cake",
+    "count": 5,
+    "icon": "items/item_042.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Wairo Creamy Cake",
+    "count": 5,
+    "icon": "items/item_043.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "HP Orb",
+    "count": 15,
+    "icon": "items/item_044.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "MP Orb",
+    "count": 15,
+    "icon": "items/item_045.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Vigor Orb",
+    "count": 15,
+    "icon": "items/item_046.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Power Orb",
+    "count": 15,
+    "icon": "items/item_047.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Resilience Orb",
+    "count": 15,
+    "icon": "items/item_048.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Agility Orb",
+    "count": 15,
+    "icon": "items/item_049.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Fortune Orb",
+    "count": 15,
+    "icon": "items/item_050.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Miracle Mallet",
+    "count": 20,
+    "icon": "items/item_051.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Wisdom Orb",
+    "count": 15,
+    "icon": "items/item_052.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Dexterity Orb",
+    "count": 15,
+    "icon": "items/item_053.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Forage Orb",
+    "count": 15,
+    "icon": "items/item_054.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Travel Orb",
+    "count": 15,
+    "icon": "items/item_055.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Fondness Orb",
+    "count": 15,
+    "icon": "items/item_056.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Running Shoes",
+    "count": 15,
+    "icon": "items/item_057.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Blessed Rain",
+    "count": 5,
+    "icon": "items/item_058.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Bounty Bag",
+    "count": 5,
+    "icon": "items/item_059.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Grass Pouch",
+    "count": 20,
+    "icon": "items/item_060.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Wood Pouch",
+    "count": 20,
+    "icon": "items/item_061.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Food Pouch",
+    "count": 20,
+    "icon": "items/item_062.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Ore Pouch",
+    "count": 15,
+    "icon": "items/item_063.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Mystic Ore Pouch",
+    "count": 15,
+    "icon": "items/item_064.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Skill Slots Up",
+    "count": 5,
+    "icon": "items/item_065.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Bronze Trophy",
+    "count": 20,
+    "icon": "items/item_066.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Silver Trophy",
+    "count": 20,
+    "icon": "items/item_067.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Gold Trophy",
+    "count": 15,
+    "icon": "items/item_068.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Kairo Grail",
+    "count": 5,
+    "icon": "items/item_069.png"
+  },
+  {
+    "group": "Consumables",
+    "name": "Crown of Courage",
+    "count": 5,
+    "icon": "items/item_070.png"
+  },
+  {
+    "group": "Items",
+    "name": "Farm Produce",
+    "count": 40,
+    "icon": "items/item_071.png"
+  },
+  {
+    "group": "Items",
+    "name": "Nuts",
+    "count": 40,
+    "icon": "items/item_072.png"
+  },
+  {
+    "group": "Items",
+    "name": "National Flag",
+    "count": 20,
+    "icon": "items/item_073.png"
+  },
+  {
+    "group": "Items",
+    "name": "Spring Water",
+    "count": 30,
+    "icon": "items/item_074.png"
+  },
+  {
+    "group": "Items",
+    "name": "Sturdy Board",
+    "count": 40,
+    "icon": "items/item_075.png"
+  },
+  {
+    "group": "Items",
+    "name": "Large Nail",
+    "count": 40,
+    "icon": "items/item_076.png"
+  },
+  {
+    "group": "Items",
+    "name": "Strong Rope",
+    "count": 40,
+    "icon": "items/item_077.png"
+  },
+  {
+    "group": "Items",
+    "name": "High Grade Brick",
+    "count": 40,
+    "icon": "items/item_078.png"
+  },
+  {
+    "group": "Items",
+    "name": "Iron Ore",
+    "count": 30,
+    "icon": "items/item_079.png"
+  },
+  {
+    "group": "Items",
+    "name": "Bronze",
+    "count": 30,
+    "icon": "items/item_080.png"
+  },
+  {
+    "group": "Items",
+    "name": "Gold Nugget",
+    "count": 25,
+    "icon": "items/item_081.png"
+  },
+  {
+    "group": "Items",
+    "name": "Silk Cloth",
+    "count": 20,
+    "icon": "items/item_082.png"
+  },
+  {
+    "group": "Items",
+    "name": "Strong Cloth",
+    "count": 20,
+    "icon": "items/item_083.png"
+  },
+  {
+    "group": "Items",
+    "name": "Pretty Cloth",
+    "count": 20,
+    "icon": "items/item_084.png"
+  },
+  {
+    "group": "Items",
+    "name": "Medicinal Herb",
+    "count": 40,
+    "icon": "items/item_085.png"
+  },
+  {
+    "group": "Items",
+    "name": "Leaf of Life",
+    "count": 40,
+    "icon": "items/item_086.png"
+  },
+  {
+    "group": "Items",
+    "name": "Enchanted Root",
+    "count": 30,
+    "icon": "items/item_087.png"
+  },
+  {
+    "group": "Items",
+    "name": "Fragrant Flower",
+    "count": 30,
+    "icon": "items/item_088.png"
+  },
+  {
+    "group": "Items",
+    "name": "Vitality Bottle",
+    "count": 30,
+    "icon": "items/item_089.png"
+  },
+  {
+    "group": "Items",
+    "name": "Magic Bottle",
+    "count": 25,
+    "icon": "items/item_090.png"
+  },
+  {
+    "group": "Items",
+    "name": "Mage's Potion",
+    "count": 25,
+    "icon": "items/item_091.png"
+  },
+  {
+    "group": "Items",
+    "name": "Sorcerer's Potion",
+    "count": 20,
+    "icon": "items/item_092.png"
+  },
+  {
+    "group": "Items",
+    "name": "Sage's Potion",
+    "count": 20,
+    "icon": "items/item_093.png"
+  },
+  {
+    "group": "Items",
+    "name": "Energy Drink",
+    "count": 20,
+    "icon": "items/item_094.png"
+  },
+  {
+    "group": "Items",
+    "name": "Sweet Medicine",
+    "count": 20,
+    "icon": "items/item_095.png"
+  },
+  {
+    "group": "Items",
+    "name": "Sweet Mushroom",
+    "count": 40,
+    "icon": "items/item_096.png"
+  },
+  {
+    "group": "Items",
+    "name": "Healthy Mushroom",
+    "count": 40,
+    "icon": "items/item_097.png"
+  },
+  {
+    "group": "Items",
+    "name": "Fresh Beans",
+    "count": 40,
+    "icon": "items/item_098.png"
+  },
+  {
+    "group": "Items",
+    "name": "Potato",
+    "count": 30,
+    "icon": "items/item_099.png"
+  },
+  {
+    "group": "Items",
+    "name": "Radish",
+    "count": 30,
+    "icon": "items/item_100.png"
+  },
+  {
+    "group": "Items",
+    "name": "Carrot",
+    "count": 30,
+    "icon": "items/item_101.png"
+  },
+  {
+    "group": "Items",
+    "name": "Onion",
+    "count": 25,
+    "icon": "items/item_102.png"
+  },
+  {
+    "group": "Items",
+    "name": "Cabbage",
+    "count": 25,
+    "icon": "items/item_103.png"
+  },
+  {
+    "group": "Items",
+    "name": "Tomato",
+    "count": 25,
+    "icon": "items/item_104.png"
+  },
+  {
+    "group": "Items",
+    "name": "Sweetcorn",
+    "count": 20,
+    "icon": "items/item_105.png"
+  },
+  {
+    "group": "Items",
+    "name": "Garlic",
+    "count": 20,
+    "icon": "items/item_106.png"
+  },
+  {
+    "group": "Items",
+    "name": "Salad",
+    "count": 20,
+    "icon": "items/item_107.png"
+  },
+  {
+    "group": "Items",
+    "name": "Berry",
+    "count": 40,
+    "icon": "items/item_108.png"
+  },
+  {
+    "group": "Items",
+    "name": "Orange",
+    "count": 40,
+    "icon": "items/item_109.png"
+  },
+  {
+    "group": "Items",
+    "name": "Apple",
+    "count": 40,
+    "icon": "items/item_110.png"
+  },
+  {
+    "group": "Items",
+    "name": "Banana",
+    "count": 30,
+    "icon": "items/item_111.png"
+  },
+  {
+    "group": "Items",
+    "name": "Pear",
+    "count": 30,
+    "icon": "items/item_112.png"
+  },
+  {
+    "group": "Items",
+    "name": "Strawberry",
+    "count": 25,
+    "icon": "items/item_113.png"
+  },
+  {
+    "group": "Items",
+    "name": "Grapes",
+    "count": 20,
+    "icon": "items/item_114.png"
+  },
+  {
+    "group": "Items",
+    "name": "Melon",
+    "count": 20,
+    "icon": "items/item_115.png"
+  },
+  {
+    "group": "Items",
+    "name": "Pineapple",
+    "count": 20,
+    "icon": "items/item_116.png"
+  },
+  {
+    "group": "Items",
+    "name": "Fruit Basket",
+    "count": 20,
+    "icon": "items/item_117.png"
+  },
+  {
+    "group": "Items",
+    "name": "Sea Snail",
+    "count": 40,
+    "icon": "items/item_118.png"
+  },
+  {
+    "group": "Items",
+    "name": "Clam",
+    "count": 40,
+    "icon": "items/item_119.png"
+  },
+  {
+    "group": "Items",
+    "name": "Mackerel",
+    "count": 40,
+    "icon": "items/item_120.png"
+  },
+  {
+    "group": "Items",
+    "name": "Tuna",
+    "count": 30,
+    "icon": "items/item_121.png"
+  },
+  {
+    "group": "Items",
+    "name": "Sea Bream",
+    "count": 30,
+    "icon": "items/item_122.png"
+  },
+  {
+    "group": "Items",
+    "name": "Sea Urchin",
+    "count": 30,
+    "icon": "items/item_123.png"
+  },
+  {
+    "group": "Items",
+    "name": "Shrimp",
+    "count": 25,
+    "icon": "items/item_124.png"
+  },
+  {
+    "group": "Items",
+    "name": "Crab",
+    "count": 25,
+    "icon": "items/item_125.png"
+  },
+  {
+    "group": "Items",
+    "name": "Squid",
+    "count": 20,
+    "icon": "items/item_126.png"
+  },
+  {
+    "group": "Items",
+    "name": "Octopus",
+    "count": 20,
+    "icon": "items/item_127.png"
+  },
+  {
+    "group": "Items",
+    "name": "Meat On The Bone",
+    "count": 30,
+    "icon": "items/item_128.png"
+  },
+  {
+    "group": "Items",
+    "name": "Cut of Meat",
+    "count": 30,
+    "icon": "items/item_129.png"
+  },
+  {
+    "group": "Items",
+    "name": "Spit Roast",
+    "count": 25,
+    "icon": "items/item_130.png"
+  },
+  {
+    "group": "Items",
+    "name": "Marbled Beef",
+    "count": 20,
+    "icon": "items/item_131.png"
+  },
+  {
+    "group": "Items",
+    "name": "Top-Grade Meat",
+    "count": 20,
+    "icon": "items/item_132.png"
+  },
+  {
+    "group": "Items",
+    "name": "Veggie Juice",
+    "count": 40,
+    "icon": "items/item_133.png"
+  },
+  {
+    "group": "Items",
+    "name": "Mixed Fruit Juice",
+    "count": 30,
+    "icon": "items/item_134.png"
+  },
+  {
+    "group": "Items",
+    "name": "Milk",
+    "count": 25,
+    "icon": "items/item_135.png"
+  },
+  {
+    "group": "Items",
+    "name": "Grape Juice",
+    "count": 20,
+    "icon": "items/item_136.png"
+  },
+  {
+    "group": "Items",
+    "name": "Fizzy Juice",
+    "count": 20,
+    "icon": "items/item_137.png"
+  },
+  {
+    "group": "Items",
+    "name": "Egg",
+    "count": 30,
+    "icon": "items/item_138.png"
+  },
+  {
+    "group": "Items",
+    "name": "Cheese",
+    "count": 25,
+    "icon": "items/item_139.png"
+  },
+  {
+    "group": "Items",
+    "name": "Bread",
+    "count": 40,
+    "icon": "items/item_140.png"
+  },
+  {
+    "group": "Items",
+    "name": "French Toast",
+    "count": 40,
+    "icon": "items/item_141.png"
+  },
+  {
+    "group": "Items",
+    "name": "Sliced Bread",
+    "count": 40,
+    "icon": "items/item_142.png"
+  },
+  {
+    "group": "Items",
+    "name": "Hamburger",
+    "count": 30,
+    "icon": "items/item_143.png"
+  },
+  {
+    "group": "Items",
+    "name": "Donut",
+    "count": 30,
+    "icon": "items/item_144.png"
+  },
+  {
+    "group": "Items",
+    "name": "Flan",
+    "count": 30,
+    "icon": "items/item_145.png"
+  },
+  {
+    "group": "Items",
+    "name": "Ice Cream",
+    "count": 25,
+    "icon": "items/item_146.png"
+  },
+  {
+    "group": "Items",
+    "name": "Cake",
+    "count": 25,
+    "icon": "items/item_147.png"
+  },
+  {
+    "group": "Items",
+    "name": "Kairo Cake",
+    "count": 20,
+    "icon": "items/item_148.png"
+  },
+  {
+    "group": "Items",
+    "name": "Fried Potatoes",
+    "count": 25,
+    "icon": "items/item_149.png"
+  },
+  {
+    "group": "Items",
+    "name": "Sushi",
+    "count": 20,
+    "icon": "items/item_150.png"
+  },
+  {
+    "group": "Items",
+    "name": "Sashimi Platter",
+    "count": 20,
+    "icon": "items/item_151.png"
+  },
+  {
+    "group": "Items",
+    "name": "Vegetable Soup",
+    "count": 40,
+    "icon": "items/item_152.png"
+  },
+  {
+    "group": "Items",
+    "name": "Creamy Soup",
+    "count": 40,
+    "icon": "items/item_153.png"
+  },
+  {
+    "group": "Items",
+    "name": "Hearty Stew",
+    "count": 30,
+    "icon": "items/item_154.png"
+  },
+  {
+    "group": "Items",
+    "name": "Beef Stew",
+    "count": 30,
+    "icon": "items/item_155.png"
+  },
+  {
+    "group": "Items",
+    "name": "Paella",
+    "count": 25,
+    "icon": "items/item_156.png"
+  },
+  {
+    "group": "Items",
+    "name": "Pizza",
+    "count": 25,
+    "icon": "items/item_157.png"
+  },
+  {
+    "group": "Items",
+    "name": "Steak",
+    "count": 20,
+    "icon": "items/item_158.png"
+  },
+  {
+    "group": "Items",
+    "name": "Curry",
+    "count": 20,
+    "icon": "items/item_159.png"
+  },
+  {
+    "group": "Items",
+    "name": "Rice Omelet",
+    "count": 20,
+    "icon": "items/item_160.png"
+  },
+  {
+    "group": "Items",
+    "name": "Fried Noodles",
+    "count": 20,
+    "icon": "items/item_161.png"
+  },
+  {
+    "group": "Items",
+    "name": "Fried Rice",
+    "count": 20,
+    "icon": "items/item_162.png"
+  },
+  {
+    "group": "Items",
+    "name": "Pasta",
+    "count": 20,
+    "icon": "items/item_163.png"
+  },
+  {
+    "group": "Items",
+    "name": "Weapon Sample",
+    "count": 40,
+    "icon": "items/item_164.png"
+  },
+  {
+    "group": "Items",
+    "name": "Shield Sample",
+    "count": 40,
+    "icon": "items/item_165.png"
+  },
+  {
+    "group": "Items",
+    "name": "Armor Sample",
+    "count": 40,
+    "icon": "items/item_166.png"
+  },
+  {
+    "group": "Items",
+    "name": "Helmet Sample",
+    "count": 40,
+    "icon": "items/item_167.png"
+  },
+  {
+    "group": "Items",
+    "name": "Accessory Sample",
+    "count": 40,
+    "icon": "items/item_168.png"
+  },
+  {
+    "group": "Items",
+    "name": "Sage's Tome",
+    "count": 40,
+    "icon": "items/item_169.png"
+  },
+  {
+    "group": "Items",
+    "name": "Scroll of Knowledge",
+    "count": 40,
+    "icon": "items/item_170.png"
+  },
+  {
+    "group": "Items",
+    "name": "Kairo Cookie",
+    "count": 20,
+    "icon": "items/item_171.png"
+  },
+  {
+    "group": "Items",
+    "name": "Wairo Cookie",
+    "count": 20,
+    "icon": "items/item_172.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Wooden Staff",
+    "count": 20,
+    "icon": "equipment/equip_017.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Metal Ore Staff",
+    "count": 18,
+    "icon": "equipment/equip_018.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Sturdy Staff",
+    "count": 14,
+    "icon": "equipment/equip_019.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Magic Staff",
+    "count": 8,
+    "icon": "equipment/equip_020.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Diamond Staff",
+    "count": 2,
+    "icon": "equipment/equip_021.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Iron Staff",
+    "count": 20,
+    "icon": "equipment/equip_022.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Wooden Wand",
+    "count": 18,
+    "icon": "equipment/equip_023.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Spiked Staff",
+    "count": 8,
+    "icon": "equipment/equip_024.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Shining Staff",
+    "count": 2,
+    "icon": "equipment/equip_025.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Green Staff",
+    "count": 18,
+    "icon": "equipment/equip_027.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Grief Staff",
+    "count": 14,
+    "icon": "equipment/equip_028.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Lightning Staff",
+    "count": 8,
+    "icon": "equipment/equip_029.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Thunder Staff",
+    "count": 2,
+    "icon": "equipment/equip_030.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Red Staff",
+    "count": 18,
+    "icon": "equipment/equip_032.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Royal Scepter",
+    "count": 14,
+    "icon": "equipment/equip_033.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Ancient Staff",
+    "count": 8,
+    "icon": "equipment/equip_034.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Wooden Club",
+    "count": 20,
+    "icon": "equipment/equip_037.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Sturdy Club",
+    "count": 18,
+    "icon": "equipment/equip_038.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Oak Club",
+    "count": 14,
+    "icon": "equipment/equip_039.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Elder Club",
+    "count": 8,
+    "icon": "equipment/equip_040.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Hero Club",
+    "count": 2,
+    "icon": "equipment/equip_041.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Gnarly Club",
+    "count": 18,
+    "icon": "equipment/equip_042.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Ladle",
+    "count": 14,
+    "icon": "equipment/equip_043.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Club",
+    "count": 8,
+    "icon": "equipment/equip_044.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Iron Club",
+    "count": 2,
+    "icon": "equipment/equip_045.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Mace",
+    "count": 14,
+    "icon": "equipment/equip_047.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Cudgel",
+    "count": 8,
+    "icon": "equipment/equip_048.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Morning Star",
+    "count": 2,
+    "icon": "equipment/equip_049.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Prayer Club",
+    "count": 20,
+    "icon": "equipment/equip_052.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "G/ Holy Club",
+    "count": 14,
+    "icon": "equipment/equip_053.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Light Club",
+    "count": 8,
+    "icon": "equipment/equip_054.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Bludgeon",
+    "count": 20,
+    "icon": "equipment/equip_057.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Tough Club",
+    "count": 18,
+    "icon": "equipment/equip_058.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ The Spike",
+    "count": 14,
+    "icon": "equipment/equip_059.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Artistic Club",
+    "count": 8,
+    "icon": "equipment/equip_060.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Wooden Stick",
+    "count": 20,
+    "icon": "equipment/equip_062.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Pokey Stick",
+    "count": 18,
+    "icon": "equipment/equip_063.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Spiked Club",
+    "count": 14,
+    "icon": "equipment/equip_064.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Folk Art Club",
+    "count": 8,
+    "icon": "equipment/equip_065.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Tree Branch",
+    "count": 2,
+    "icon": "equipment/equip_066.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Wooden Spear",
+    "count": 20,
+    "icon": "equipment/equip_067.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Iron Spear",
+    "count": 18,
+    "icon": "equipment/equip_068.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Master's Spear",
+    "count": 14,
+    "icon": "equipment/equip_069.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Trident",
+    "count": 2,
+    "icon": "equipment/equip_070.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Fisherman's Pike",
+    "count": 18,
+    "icon": "equipment/equip_072.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Iron Pike",
+    "count": 8,
+    "icon": "equipment/equip_073.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Red Spear",
+    "count": 2,
+    "icon": "equipment/equip_074.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Bronze Spear",
+    "count": 18,
+    "icon": "equipment/equip_077.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Paladin's Spear",
+    "count": 8,
+    "icon": "equipment/equip_078.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Commander's Spear",
+    "count": 2,
+    "icon": "equipment/equip_079.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Tiny Mallet",
+    "count": 20,
+    "icon": "equipment/equip_082.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Mallet",
+    "count": 18,
+    "icon": "equipment/equip_083.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Iron Hammer",
+    "count": 8,
+    "icon": "equipment/equip_084.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Big Bad Hammer",
+    "count": 2,
+    "icon": "equipment/equip_085.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Basic Hammer",
+    "count": 18,
+    "icon": "equipment/equip_087.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Long Hammer",
+    "count": 14,
+    "icon": "equipment/equip_088.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Silver Hammer",
+    "count": 2,
+    "icon": "equipment/equip_089.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Sword",
+    "count": 18,
+    "icon": "equipment/equip_092.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Steel Sword",
+    "count": 14,
+    "icon": "equipment/equip_093.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Master's Sword",
+    "count": 8,
+    "icon": "equipment/equip_094.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Commander's Sword",
+    "count": 2,
+    "icon": "equipment/equip_095.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Fruit Knife",
+    "count": 20,
+    "icon": "equipment/equip_097.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Kitchen Knife",
+    "count": 18,
+    "icon": "equipment/equip_098.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Silver Knife",
+    "count": 14,
+    "icon": "equipment/equip_099.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Master's Knife",
+    "count": 2,
+    "icon": "equipment/equip_100.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Tiny Knife",
+    "count": 20,
+    "icon": "equipment/equip_102.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Scalpel",
+    "count": 18,
+    "icon": "equipment/equip_103.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Silver Scalpel",
+    "count": 8,
+    "icon": "equipment/equip_104.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Lightning Scalpel",
+    "count": 2,
+    "icon": "equipment/equip_105.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Pirate Sword",
+    "count": 18,
+    "icon": "equipment/equip_107.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Cutlass",
+    "count": 14,
+    "icon": "equipment/equip_108.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Tornado Sword",
+    "count": 8,
+    "icon": "equipment/equip_109.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Infantry Sword",
+    "count": 18,
+    "icon": "equipment/equip_112.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Sabre",
+    "count": 14,
+    "icon": "equipment/equip_113.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Silver Sword",
+    "count": 8,
+    "icon": "equipment/equip_114.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Destruction Sword",
+    "count": 2,
+    "icon": "equipment/equip_115.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Ice Knife",
+    "count": 18,
+    "icon": "equipment/equip_117.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Ice Sword",
+    "count": 14,
+    "icon": "equipment/equip_118.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Ice Greatsword",
+    "count": 8,
+    "icon": "equipment/equip_119.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Frosty Sword",
+    "count": 2,
+    "icon": "equipment/equip_120.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Kunai",
+    "count": 18,
+    "icon": "equipment/equip_122.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Ninja Star",
+    "count": 14,
+    "icon": "equipment/equip_123.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Giant Ninja Star",
+    "count": 8,
+    "icon": "equipment/equip_124.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Flame Ninja Star",
+    "count": 2,
+    "icon": "equipment/equip_125.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Simple Katana",
+    "count": 20,
+    "icon": "equipment/equip_127.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Samurai Sword",
+    "count": 18,
+    "icon": "equipment/equip_128.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Shogun's Katana",
+    "count": 8,
+    "icon": "equipment/equip_129.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Master's Katana",
+    "count": 2,
+    "icon": "equipment/equip_130.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Bronze Sword",
+    "count": 20,
+    "icon": "equipment/equip_132.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Copper Sword",
+    "count": 18,
+    "icon": "equipment/equip_133.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Tempered Sword",
+    "count": 8,
+    "icon": "equipment/equip_134.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Lightweight Sword",
+    "count": 2,
+    "icon": "equipment/equip_135.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Longish Sword",
+    "count": 18,
+    "icon": "equipment/equip_137.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Bastard Sword",
+    "count": 14,
+    "icon": "equipment/equip_138.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Saint's Sword",
+    "count": 8,
+    "icon": "equipment/equip_139.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Black Sword",
+    "count": 14,
+    "icon": "equipment/equip_142.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Darkness Sword",
+    "count": 8,
+    "icon": "equipment/equip_143.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Sword of the Void",
+    "count": 2,
+    "icon": "equipment/equip_144.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Normal Sword",
+    "count": 14,
+    "icon": "equipment/equip_147.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Courage Sword",
+    "count": 8,
+    "icon": "equipment/equip_148.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Hero Sword",
+    "count": 2,
+    "icon": "equipment/equip_149.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Novel",
+    "count": 20,
+    "icon": "equipment/equip_152.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Research Guide",
+    "count": 14,
+    "icon": "equipment/equip_153.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Magnifying Glass",
+    "count": 18,
+    "icon": "equipment/equip_154.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Ancient Tome",
+    "count": 8,
+    "icon": "equipment/equip_155.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Paintbrush",
+    "count": 2,
+    "icon": "equipment/equip_156.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Pistol",
+    "count": 14,
+    "icon": "equipment/equip_157.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Rifle",
+    "count": 8,
+    "icon": "equipment/equip_158.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Musket",
+    "count": 2,
+    "icon": "equipment/equip_159.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Bow",
+    "count": 14,
+    "icon": "equipment/equip_162.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Infantry Bow",
+    "count": 8,
+    "icon": "equipment/equip_163.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Hunting Bow",
+    "count": 2,
+    "icon": "equipment/equip_164.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Adze",
+    "count": 20,
+    "icon": "equipment/equip_167.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Lumberjack's Axe",
+    "count": 14,
+    "icon": "equipment/equip_168.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Steel Axe",
+    "count": 8,
+    "icon": "equipment/equip_169.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Battle Axe",
+    "count": 2,
+    "icon": "equipment/equip_170.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Wooden Shield",
+    "count": 20,
+    "icon": "equipment/equip_177.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Leather Shield",
+    "count": 20,
+    "icon": "equipment/equip_178.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Infantry Shield",
+    "count": 18,
+    "icon": "equipment/equip_179.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Buckler",
+    "count": 18,
+    "icon": "equipment/equip_180.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Iron Shield",
+    "count": 14,
+    "icon": "equipment/equip_181.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Noble Shield",
+    "count": 8,
+    "icon": "equipment/equip_182.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Shell Shield",
+    "count": 2,
+    "icon": "equipment/equip_185.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Scholar's Shield",
+    "count": 2,
+    "icon": "equipment/equip_187.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Folk Art Shield",
+    "count": 14,
+    "icon": "equipment/equip_189.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Sturdy Shield",
+    "count": 14,
+    "icon": "equipment/equip_190.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Nightmare Shield",
+    "count": 8,
+    "icon": "equipment/equip_191.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Legendary Shield",
+    "count": 2,
+    "icon": "equipment/equip_192.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Green Shield",
+    "count": 2,
+    "icon": "equipment/equip_193.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Demonic Shield",
+    "count": 8,
+    "icon": "equipment/equip_197.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Legendary Shield",
+    "count": 2,
+    "icon": "equipment/equip_198.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Conqueror's Shield",
+    "count": 8,
+    "icon": "equipment/equip_199.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Loincloth",
+    "count": 20,
+    "icon": "equipment/equip_201.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Linen Garment",
+    "count": 20,
+    "icon": "equipment/equip_202.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Common Garment",
+    "count": 20,
+    "icon": "equipment/equip_203.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Yellow Garment",
+    "count": 18,
+    "icon": "equipment/equip_204.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Durable Garment",
+    "count": 18,
+    "icon": "equipment/equip_205.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Stylish Garment",
+    "count": 14,
+    "icon": "equipment/equip_206.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Thick Garment",
+    "count": 14,
+    "icon": "equipment/equip_207.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Chain Mail",
+    "count": 14,
+    "icon": "equipment/equip_208.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Skirt",
+    "count": 8,
+    "icon": "equipment/equip_209.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Dress",
+    "count": 2,
+    "icon": "equipment/equip_210.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Pajamas",
+    "count": 14,
+    "icon": "equipment/equip_211.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Fur Coat",
+    "count": 8,
+    "icon": "equipment/equip_212.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Coat",
+    "count": 8,
+    "icon": "equipment/equip_213.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Robe",
+    "count": 8,
+    "icon": "equipment/equip_214.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Fine Robe",
+    "count": 2,
+    "icon": "equipment/equip_215.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Men's Kimono",
+    "count": 8,
+    "icon": "equipment/equip_216.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Cape",
+    "count": 14,
+    "icon": "equipment/equip_217.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Durable Cape",
+    "count": 8,
+    "icon": "equipment/equip_218.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Purple Cape",
+    "count": 2,
+    "icon": "equipment/equip_219.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Leather Chest Guard",
+    "count": 18,
+    "icon": "equipment/equip_221.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Iron Chest Guard",
+    "count": 14,
+    "icon": "equipment/equip_222.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Leather Armor",
+    "count": 8,
+    "icon": "equipment/equip_223.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Light Mail",
+    "count": 8,
+    "icon": "equipment/equip_224.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Bronze Armor",
+    "count": 2,
+    "icon": "equipment/equip_225.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Silver Armor",
+    "count": 2,
+    "icon": "equipment/equip_226.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Bandana",
+    "count": 20,
+    "icon": "equipment/equip_231.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Alice Band",
+    "count": 20,
+    "icon": "equipment/equip_232.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Headband",
+    "count": 20,
+    "icon": "equipment/equip_233.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Turban",
+    "count": 20,
+    "icon": "equipment/equip_234.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Hat",
+    "count": 18,
+    "icon": "equipment/equip_235.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Helmet",
+    "count": 18,
+    "icon": "equipment/equip_236.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Hat",
+    "count": 18,
+    "icon": "equipment/equip_237.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Bandana",
+    "count": 14,
+    "icon": "equipment/equip_238.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Ninja Headband",
+    "count": 14,
+    "icon": "equipment/equip_239.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Forehead Guard",
+    "count": 14,
+    "icon": "equipment/equip_240.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Chef Hat",
+    "count": 20,
+    "icon": "equipment/equip_241.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Top Hat",
+    "count": 20,
+    "icon": "equipment/equip_242.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Hat",
+    "count": 20,
+    "icon": "equipment/equip_243.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Holy Hat",
+    "count": 20,
+    "icon": "equipment/equip_244.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Angel's Halo",
+    "count": 18,
+    "icon": "equipment/equip_245.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Pirate Hat",
+    "count": 18,
+    "icon": "equipment/equip_246.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Director's Beret",
+    "count": 18,
+    "icon": "equipment/equip_247.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Winged Bandana",
+    "count": 14,
+    "icon": "equipment/equip_248.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Winged Hat",
+    "count": 14,
+    "icon": "equipment/equip_249.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Winged Helm",
+    "count": 14,
+    "icon": "equipment/equip_250.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Magic Hat",
+    "count": 14,
+    "icon": "equipment/equip_251.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Mage's Hat",
+    "count": 8,
+    "icon": "equipment/equip_252.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Wizard's Hat",
+    "count": 2,
+    "icon": "equipment/equip_253.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Mystic Hat",
+    "count": 2,
+    "icon": "equipment/equip_255.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Mail Coif",
+    "count": 8,
+    "icon": "equipment/equip_256.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Shampoo Hat",
+    "count": 2,
+    "icon": "equipment/equip_257.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Lookout Hat",
+    "count": 14,
+    "icon": "equipment/equip_261.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Guard Helmet",
+    "count": 8,
+    "icon": "equipment/equip_262.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Bronze Headpiece",
+    "count": 8,
+    "icon": "equipment/equip_263.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Helmet",
+    "count": 8,
+    "icon": "equipment/equip_264.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Iron Mask",
+    "count": 2,
+    "icon": "equipment/equip_265.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Iron Headpiece",
+    "count": 2,
+    "icon": "equipment/equip_266.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Locket",
+    "count": 18,
+    "icon": "equipment/equip_271.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Necklace",
+    "count": 14,
+    "icon": "equipment/equip_272.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Amulet",
+    "count": 8,
+    "icon": "equipment/equip_273.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Blue Pendant",
+    "count": 2,
+    "icon": "equipment/equip_274.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Magic Pendant",
+    "count": 8,
+    "icon": "equipment/equip_277.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Golden Bracelet",
+    "count": 2,
+    "icon": "equipment/equip_278.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Leather Band",
+    "count": 14,
+    "icon": "equipment/equip_279.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Wristband",
+    "count": 8,
+    "icon": "equipment/equip_280.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Scarf",
+    "count": 14,
+    "icon": "equipment/equip_282.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Collar",
+    "count": 2,
+    "icon": "equipment/equip_283.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Ring",
+    "count": 14,
+    "icon": "equipment/equip_285.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Pearl Ring",
+    "count": 8,
+    "icon": "equipment/equip_286.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Silver Ring",
+    "count": 2,
+    "icon": "equipment/equip_287.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Gloves",
+    "count": 8,
+    "icon": "equipment/equip_290.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Leather Gloves",
+    "count": 2,
+    "icon": "equipment/equip_291.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Silver Earrings",
+    "count": 2,
+    "icon": "equipment/equip_293.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "E/ Leather Shoes",
+    "count": 18,
+    "icon": "equipment/equip_296.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "F/ Wooden Sandals",
+    "count": 20,
+    "icon": "equipment/equip_297.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "D/ Loafers",
+    "count": 14,
+    "icon": "equipment/equip_298.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Boots",
+    "count": 2,
+    "icon": "equipment/equip_300.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Candle",
+    "count": 8,
+    "icon": "equipment/equip_302.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Charm",
+    "count": 2,
+    "icon": "equipment/equip_303.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Red Ribbon",
+    "count": 2,
+    "icon": "equipment/equip_305.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Wooden Carving",
+    "count": 8,
+    "icon": "equipment/equip_307.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "C/ Cloth Bag",
+    "count": 8,
+    "icon": "equipment/equip_308.png"
+  },
+  {
+    "group": "Equipment",
+    "name": "B/ Gold Bag",
+    "count": 2,
+    "icon": "equipment/equip_309.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Arrow Rain",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Fire Magic Ⅰ",
+    "count": 15,
+    "icon": "skills/skill_icon_03.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Fire Magic Ⅱ",
+    "count": 15,
+    "icon": "skills/skill_icon_03.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Fire Magic Ⅲ",
+    "count": 15,
+    "icon": "skills/skill_icon_03.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Fire Magic Ⅳ",
+    "count": 15,
+    "icon": "skills/skill_icon_03.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Fire Magic Ⅴ",
+    "count": 5,
+    "icon": "skills/skill_icon_03.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Ice Magic Ⅰ",
+    "count": 15,
+    "icon": "skills/skill_icon_01.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Ice Magic Ⅱ",
+    "count": 15,
+    "icon": "skills/skill_icon_01.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Ice Magic Ⅲ",
+    "count": 15,
+    "icon": "skills/skill_icon_01.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Ice Magic Ⅳ",
+    "count": 10,
+    "icon": "skills/skill_icon_01.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Ice Magic Ⅴ",
+    "count": 5,
+    "icon": "skills/skill_icon_01.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Lightning Magic Ⅰ",
+    "count": 15,
+    "icon": "skills/skill_icon_02.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Lightning Magic Ⅱ",
+    "count": 15,
+    "icon": "skills/skill_icon_02.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Lightning Magic Ⅲ",
+    "count": 10,
+    "icon": "skills/skill_icon_02.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Lightning Magic Ⅳ",
+    "count": 10,
+    "icon": "skills/skill_icon_02.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Lightning Magic Ⅴ",
+    "count": 5,
+    "icon": "skills/skill_icon_02.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Half Reflect",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Full Reflect",
+    "count": 10,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "2-Hit Attack",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "3-Hit Attack",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "4-Hit Attack",
+    "count": 10,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "5-Hit Attack",
+    "count": 10,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Counter",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Parry",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Perfect Dodge",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Dodge UP",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Critical UP",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Direct Attack Ⅰ",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Direct Attack Ⅱ",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Area Attack Ⅰ",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Area Attack Ⅱ",
+    "count": 10,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Area Attack Ⅲ",
+    "count": 10,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Myriad Arrows",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Heal Maddy",
+    "count": 15,
+    "icon": "skills/skill_icon_04.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Heal M",
+    "count": 15,
+    "icon": "skills/skill_icon_04.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Heal L",
+    "count": 10,
+    "icon": "skills/skill_icon_04.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Revive 50%",
+    "count": 15,
+    "icon": "skills/skill_icon_04.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Revive 100%",
+    "count": 10,
+    "icon": "skills/skill_icon_04.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Agriculturist",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Construction Chief",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Thief",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Culinarian",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Transport Corps",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Research",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Research Ⅱ",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Research Ⅲ",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Research Ⅳ",
+    "count": 10,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Research Ⅴ",
+    "count": 10,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Ranch Know-How",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Treasure Analysis",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Craftsmanship",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Craftsmanship Ⅱ",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Craftsmanship Ⅲ",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Craftsmanship Ⅳ",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Craftsmanship Ⅴ",
+    "count": 10,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Instant Construction",
+    "count": 10,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Instant Workshop",
+    "count": 5,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Insta-Move",
+    "count": 5,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Instant Weeding",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Instant Treasure Analysis",
+    "count": 10,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Move Speed UP",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "All-Out Sprint",
+    "count": 5,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Miner",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Deployment Range Ⅰ",
+    "count": 10,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Deployment Range Ⅱ",
+    "count": 5,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "De-Fogger",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Experience UP Ⅰ",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Experience UP Ⅱ",
+    "count": 10,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Experience UP Ⅲ",
+    "count": 5,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Deployment Discount Ⅰ",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Deployment Discount Ⅱ",
+    "count": 10,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Auto Recovery HP",
+    "count": 15,
+    "icon": "skills/skill_icon_04.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Auto Recovery MP",
+    "count": 15,
+    "icon": "skills/skill_icon_04.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Auto Recovery Vigor",
+    "count": 10,
+    "icon": "skills/skill_icon_04.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Facility Rec. UP HP",
+    "count": 15,
+    "icon": "skills/skill_icon_04.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Facility Rec. UP Vigor",
+    "count": 15,
+    "icon": "skills/skill_icon_04.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Facility Rec. UP MP",
+    "count": 15,
+    "icon": "skills/skill_icon_04.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Stubborn",
+    "count": 10,
+    "icon": "skills/skill_icon_04.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Sword Resistance",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Staff Resistance",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Axe Resistance",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Spear Resistance",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Hammer Resistance",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Club Resistance",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Gun Resistance",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Bow Resistance",
+    "count": 10,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Book Resistance",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Shield Resistance",
+    "count": 15,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Stealth",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Instinct",
+    "count": 15,
+    "icon": "skills/skill_icon_06.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Strategic Retreat",
+    "count": 15,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Battle Maniac",
+    "count": 15,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "House-sitter",
+    "count": 5,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Round Trip",
+    "count": 15,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Rambler",
+    "count": 5,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Naturalist",
+    "count": 5,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Traveler",
+    "count": 5,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Aid Specialist",
+    "count": 10,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Domestic Production",
+    "count": 15,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Countryside Fanatic",
+    "count": 5,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Well-Prepared",
+    "count": 5,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Leading the Charge",
+    "count": 15,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Daring Charge",
+    "count": 15,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Backup",
+    "count": 15,
+    "icon": "skills/skill_icon_10.png"
+  },
+  {
+    "group": "Skills",
+    "name": "Critical UP+",
+    "count": 5,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "6-Hit Attack",
+    "count": 5,
+    "icon": "skills/skill_icon_05.png"
+  },
+  {
+    "group": "Skills",
+    "name": "7-Hit Attack",
+    "count": 5,
+    "icon": "skills/skill_icon_05.png"
+  }
+]

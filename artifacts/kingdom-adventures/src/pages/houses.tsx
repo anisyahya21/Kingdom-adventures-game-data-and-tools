@@ -1,3 +1,4 @@
+import FacilityHub from "./facility-hub";
 import { ToolIdentityArtwork } from "@/components/ka/tool-identity";
 import { useState } from "react";
 import { useProfileValuables, useProfileStorageError } from "@/lib/player-profile";
@@ -248,7 +249,7 @@ type FacilityGain = "mine" | "farm" | "shop" | "port" | "exp" | "hp";
 const FACILITY_GAIN: Partial<Record<number, FacilityGain>> = {
   // Mines / production (outdoor)
   45:"mine", 46:"mine", 47:"mine",
-  194:"mine", 241:"mine",
+  194:"hp", 241:"mine",
   // Field / Plantation (more harvests per planting)
   42:"farm", 43:"farm",
   // Indoor production items
@@ -308,7 +309,7 @@ const FACILITY_STORAGE_CAPACITY: Partial<Record<number, string>> = {
   211: "150",
   212: "50",
   213: "300",
-  214: "50",
+  194: "≈16", 214: "50",
 };
 
 const MATERIAL_STOREHOUSE_IDS = new Set([
@@ -895,9 +896,11 @@ function TownHallCard({ f, timeDiscount = 0, resourceDiscount = 0 }: { f: Facili
 // -- Page ----------------------------------------------------------------------
 
 export default function HousesPage({ tab }: { tab: PageTab }) {
-  const search = useSearch();
-  const [query, setQuery] = useState("");
-  const [facilityTab, setFacilityTab] = useState<FacilityTab>("env");
+  if(tab==="houses") return <OriginalHouses />;
+  return <FacilitiesPage />;
+}
+function FacilitiesPage(){
+  const tab="facilities";
   const [valuables, setValuables] = useProfileValuables();
   const profileStorageError = useProfileStorageError();
   const storedKnowHow = valuables["know-how"] ?? 0;
@@ -909,39 +912,63 @@ export default function HousesPage({ tab }: { tab: PageTab }) {
   const timeDiscount = Math.min(6, knowHow) * 0.05;
   const resourceDiscount = Math.min(6, craftsman) * 0.05;
 
-  useEffect(() => {
-    const params = new URLSearchParams(search);
-    const nextQuery = params.get("search") ?? "";
-    const linkedFacility = tab === "facilities" && nextQuery
-      ? FACILITIES.find(f => f.name.toLowerCase() === nextQuery.trim().toLowerCase())
-      : undefined;
-    const nextFacilityTab = params.get("facilityTab") ?? linkedFacility?.tab;
-    if (
-      nextFacilityTab === "env" ||
-      nextFacilityTab === "materials" ||
-      nextFacilityTab === "amenity" ||
-      nextFacilityTab === "indoors" ||
-      nextFacilityTab === "map"
-    ) {
-      setFacilityTab(nextFacilityTab);
-    } else {
-      setFacilityTab("env");
-    }
-    setQuery(nextQuery);
-  }, [search, tab]);
+  return <FacilityHub key={tab} tab={tab} timeDiscount={timeDiscount} resourceDiscount={resourceDiscount} modifiers={<>
+          {/* Modifier panel */}
+          <div className="grid gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 rounded-xl border border-border bg-card px-3 py-2">
+            <span className="text-[11px] uppercase tracking-wide font-semibold text-orange-500 dark:text-orange-400 shrink-0">Upgrade discounts</span>
+            {([
+              { label: "Know-How Journal", iconSrc: "/website_icons/valuable/know_how_journal.png", value: knowHow, set: setKnowHow, suffix: "-5% upgrade time each" },
+              { label: "Master Craftsman's Tools", iconSrc: "/website_icons/valuable/master_craftsmans_tools.png", value: craftsman, set: setCraftsman, suffix: "-5% resource cost each" },
+            ] as { label: string; iconSrc: string; value: number; set: (n: number) => void; suffix: string }[]).map(({ label, iconSrc, value, set, suffix }) => (
+              <div key={label} className="flex items-center gap-2 flex-wrap">
+                <img
+                  src={iconSrc}
+                  alt=""
+                  className="h-6 w-6 shrink-0 object-contain"
+                  style={{ imageRendering: "pixelated" }}
+                />
+                <span className="text-xs text-muted-foreground hidden sm:inline">{label}</span>
+                <span className="text-xs text-muted-foreground sm:hidden">{label.split("'")[0].trim()}</span>
+                <div className="flex items-center gap-1">
+                  <button
+                    aria-label={`Decrease ${label} count`}
+                    onClick={() => set(Math.max(0, value - 1))}
+                    disabled={value === 0}
+                    className="min-w-8 min-h-8 rounded text-xs font-bold border border-border bg-background hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  >-</button>
+                  <span className="text-xs tabular-nums w-4 text-center font-medium">{value}</span>
+                  <button
+                    aria-label={`Increase ${label} count`}
+                    onClick={() => set(value + 1)}
+                    className="min-w-8 min-h-8 rounded text-xs font-bold border border-border bg-background hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  >+</button>
+                </div>
+                {value > 0 ? (
+                  <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">-{Math.min(6, value) * 5}%</span>
+                ) : (
+                  <span className="text-[11px] text-muted-foreground">{suffix}</span>
+                )}
+              </div>
+            ))}
+          </div>
+          {(knowHow > 6 || craftsman > 6) && <p className="text-xs text-muted-foreground">This planner supports modifiers up to 30%. Your full valuable counts remain saved in the profile.</p>}
+          {profileStorageError && <p role="alert" className="text-sm text-destructive">{profileStorageError}</p>}
+  </>} />
+}
 
-  const q = query.trim().toLowerCase();
-
-  // Buildings are plots. Facilities cover non-plot town infrastructure.
-  const filtered = tab === "facilities" ? [] : BUILDINGS.filter(b => {
-    if (!q) return true;
-    return b.name.toLowerCase().includes(q);
-  });
-
+function OriginalHouses(){
+ const tab:PageTab="houses";
+ const search = useSearch();
+ const params=new URLSearchParams(search);
+ const preset=params.get("search")??BUILDINGS.find(b=>String(b.id)===params.get("id"))?.name??"";
+ const [query,setQuery]=useState(preset);
+ useEffect(()=>setQuery(preset),[preset]);
+ const q=query.trim().toLowerCase();
+ const filtered=BUILDINGS.filter(b=>!q || b.name.toLowerCase().includes(q));
   return (
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
 
-      <PageHeader icon={<Home className="w-5 h-5" />} title={tab === "houses" ? "Houses & Plots" : "Facilities"}>
+      <PageHeader icon={<Home className="w-5 h-5" />} title={"Houses & Plots"}>
         <p>
           {tab === "houses"
             ? "Compare plot sizes, building costs, owner jobs, extra beds, shelves and monster room slots."
@@ -988,108 +1015,7 @@ export default function HousesPage({ tab }: { tab: PageTab }) {
         <span><span className="font-semibold">Monster</span> × monster room slots</span>
       </div>}
 
-      {tab === "facilities" ? (
-        <div className="space-y-4">
-          {/* Modifier panel */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border border-border bg-muted/20 px-4 py-2.5">
-            <span className="text-[10px] uppercase tracking-wide font-semibold text-orange-500 dark:text-orange-400 shrink-0">Modifiers</span>
-            {([
-              { label: "Know-How Journal", iconSrc: "/website_icons/valuable/know_how_journal.png", value: knowHow, set: setKnowHow, suffix: "-5% upgrade time each" },
-              { label: "Master Craftsman's Tools", iconSrc: "/website_icons/valuable/master_craftsmans_tools.png", value: craftsman, set: setCraftsman, suffix: "-5% resource cost each" },
-            ] as { label: string; iconSrc: string; value: number; set: (n: number) => void; suffix: string }[]).map(({ label, iconSrc, value, set, suffix }) => (
-              <div key={label} className="flex items-center gap-2">
-                <img
-                  src={iconSrc}
-                  alt=""
-                  className="h-6 w-6 shrink-0 object-contain"
-                  style={{ imageRendering: "pixelated" }}
-                />
-                <span className="text-xs text-muted-foreground hidden sm:inline">{label}</span>
-                <span className="text-xs text-muted-foreground sm:hidden">{label.split("'")[0].trim()}</span>
-                <div className="flex items-center gap-1">
-                  <button
-                    aria-label={`Decrease ${label} count`}
-                    onClick={() => set(Math.max(0, value - 1))}
-                    disabled={value === 0}
-                    className="min-w-11 min-h-11 rounded text-xs font-bold border border-border bg-background hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                  >-</button>
-                  <span className="text-xs tabular-nums w-4 text-center font-medium">{value}</span>
-                  <button
-                    aria-label={`Increase ${label} count`}
-                    onClick={() => set(value + 1)}
-                    className="min-w-11 min-h-11 rounded text-xs font-bold border border-border bg-background hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                  >+</button>
-                </div>
-                {value > 0 ? (
-                  <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">-{Math.min(6, value) * 5}%</span>
-                ) : (
-                  <span className="text-[11px] text-muted-foreground/40">{suffix}</span>
-                )}
-              </div>
-            ))}
-          </div>
-          {(knowHow > 6 || craftsman > 6) && <p className="text-xs text-muted-foreground">This planner supports modifiers up to 30%. Your full valuable counts remain saved in the profile.</p>}
-          {profileStorageError && <p role="alert" className="text-sm text-destructive">{profileStorageError}</p>}
-          <div className="flex flex-wrap gap-1">
-            {FACILITY_TABS.map(ft => (
-              <button
-                key={ft.key}
-                onClick={() => setFacilityTab(ft.key)}
-                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors border ${
-                  facilityTab === ft.key
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-muted/40 text-muted-foreground border-border hover:bg-muted/70"
-                }`}
-              >
-                {ft.label}
-              </button>
-            ))}
-          </div>
-          {(() => {
-            const inTab = FACILITIES.filter(f => f.tab === facilityTab);
-            const sorted = facilityTab === "map"
-              ? [...inTab].sort((a, b) => (a.mapUnlock ?? 0) - (b.mapUnlock ?? 0))
-              : inTab;
-            const shown = q ? sorted.filter(f => f.name.toLowerCase().includes(q)) : sorted;
-            if (shown.length === 0)
-              return (
-                <div className="py-12 text-center">
-                  <p className="text-sm text-muted-foreground">
-                    {q ? `No facilities found for "${query}".` : "No facilities in this category."}
-                  </p>
-                </div>
-              );
-            if (facilityTab === "materials") {
-              const storehouses = shown.filter(f => MATERIAL_STOREHOUSE_IDS.has(f.id));
-              const production = shown.filter(f => !MATERIAL_STOREHOUSE_IDS.has(f.id));
-              return (
-                <div className="space-y-6">
-                  <MaterialFacilitySection
-                    title="Storehouse"
-                    facilities={storehouses}
-                    timeDiscount={timeDiscount}
-                    resourceDiscount={resourceDiscount}
-                  />
-                  <MaterialFacilitySection
-                    title="Production"
-                    facilities={production}
-                    timeDiscount={timeDiscount}
-                    resourceDiscount={resourceDiscount}
-                  />
-                </div>
-              );
-            }
-            return (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {shown.map(f => f.id === 17
-                  ? <TownHallCard key={f.id} f={f} timeDiscount={timeDiscount} resourceDiscount={resourceDiscount} />
-                  : <FacilityCard key={f.id} f={f} timeDiscount={timeDiscount} resourceDiscount={resourceDiscount} />
-                )}
-              </div>
-            );
-          })()}
-        </div>
-      ) : filtered.length > 0 ? (
+      {filtered.length > 0 ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {(() => {
             const seen = new Map<string, Building[]>();
