@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { axes, dpsReference, validCoverage, type DpsCoverage } from "@/lib/dps-coverage";
 
 export function useDpsCoverage(encounter?: number) {
@@ -24,27 +24,26 @@ export function useDpsCoverage(encounter?: number) {
   return data?.encounter === encounter ? data : null;
 }
 
-export function DpsReference({ data, encounter, stats }: {
+export const DpsReference = memo(function DpsReference({ data, encounter, stats }: {
   data: DpsCoverage | null; encounter?: number; stats: Record<string, number>;
 }) {
   const match = data && data.encounter === encounter && dpsReference(data, stats);
-  if (!match || !data) return <p className="text-xs text-muted-foreground">No DPS estimate available</p>;
+  if (!match || !data) return <p className="text-xs text-muted-foreground">No survey estimate yet</p>;
   const { row, exact, estimate } = match;
   const mean = row[8].toFixed(2);
   return <div className="min-w-40 space-y-1 text-xs tabular-nums">
     {estimate != null && <div>
-      <p className="font-semibold text-foreground">Est. {estimate.toFixed(1)} chests per fight</p>
+      <p className="font-semibold text-foreground">Survey estimate · {estimate.toFixed(1)} chests per fight</p>
       <p>Mean error {data.mae?.toFixed(1)} chests across {data.test} held-out builds</p>
     </div>}
-    <details>
+    {!exact && estimate == null && <p>No reliable survey estimate for these stats</p>}
+    {exact && <details>
       <summary className="cursor-pointer">
-        <span className="font-medium text-foreground">{exact ? "All 7 stats match" : "Different build"} · {mean} avg</span>
+        <span className="font-medium text-foreground">Same 7 stats · {mean} chests per fight</span>
         <span className="block text-muted-foreground">{row[7].toLocaleString()} fights · fixed team</span>
       </summary>
       <p className="mt-1 max-w-xs leading-relaxed">{[4,5,6,3,0,1,2].map(i => axes[i].toUpperCase() + " " + row[i].toLocaleString()).join(" · ")}</p>
-      <p className="mt-1 max-w-xs text-muted-foreground">{exact
-        ? "Your DPS stats match this test. Equipment effects and teammates can change rewards."
-        : "Closest tested reference by relative distance across seven stats. This average applies only to the reference."}</p>
-    </details>
+      <p className="mt-1 max-w-xs text-muted-foreground">Survey result with fixed supports. Equipment effects and teammates can change rewards.</p>
+    </details>}
   </div>;
-}
+});
