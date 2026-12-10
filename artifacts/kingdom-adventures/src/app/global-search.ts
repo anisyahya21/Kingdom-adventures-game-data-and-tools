@@ -57,6 +57,7 @@ export function buildGlobalSearchEntries(): GlobalSearchEntry[] {
       .filter((entry) => !entry.external)
       .map((entry) => ({ label: entry.label, subtitle: section.title, href: entry.href })),
   );
+  entries.push({ label: "Tips, Tricks and FAQ", subtitle: "Guide by Anis — surveys, energy, digging, Wasteland and Chaos Stones", href: "/guides/tips-tricks-and-faq" });
   entries.push({ label: "Resident Stats", subtitle: "Guide — Heart, fog, Move, wagons and town work", href: "/guides/stat-effects" });
 
   entries.push({

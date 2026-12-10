@@ -275,6 +275,11 @@ export function getSeoMeta(pathname: string): SeoMeta {
       description: "What Kingdom Adventurers jobs share, how they differ, and which jobs to consider for your first level 999.",
       canonicalPath: cleanPath,
     };
+    if (cleanPath === "/guides/tips-tricks-and-faq") return {
+      title: "Tips, Tricks and FAQ - Kingdom Adventurers",
+      description: "Anis answers common Kingdom Adventurers questions about surveys, Energy Mines, skills, tile digging and monster spawns. Compare original and Wasteland maps.",
+      canonicalPath: cleanPath,
+    };
     if (cleanPath === "/guides/stat-effects") return {
       title: "Resident Stats - Kingdom Adventurers Guide",
       description: "Learn how Move, Heart, Dexterity, Intelligence, Gathering and Vigor help your residents work and explore.",

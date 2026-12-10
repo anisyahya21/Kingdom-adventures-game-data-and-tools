@@ -165,6 +165,10 @@
       "destination": "/_search/guides/stat-effects.html"
     },
     {
+      "source": "/guides/tips-tricks-and-faq",
+      "destination": "/_search/guides/tips-tricks-and-faq.html"
+    },
+    {
       "source": "/guides/what-is-the-best-job",
       "destination": "/_search/guides/what-is-the-best-job.html"
     },

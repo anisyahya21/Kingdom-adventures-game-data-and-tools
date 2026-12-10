@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { BookOpenText, ExternalLink, Link2, ListTree, Loader2, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -1726,12 +1726,19 @@ function renderSectionLines(
   sectionScope: string,
   imageMap: Record<string, string>,
   options: GuideRenderLineOptions,
+  blocks?: Readonly<Record<string, ReactNode>>,
 ): ReactNode[] {
   const rendered: ReactNode[] = [];
   let cursor = 0;
 
   while (cursor < lines.length) {
     const line = lines[cursor];
+    const block = blocks && /^\[\[([a-z0-9-]+)\]\]$/.exec(line.trim())?.[1];
+    if (block && blocks?.[block]) {
+      rendered.push(<Fragment key={cursor}>{blocks[block]}</Fragment>);
+      cursor += 1;
+      continue;
+    }
     const meta = parseListLine(line);
     if (meta) {
       const { node, nextIndex } = parseListNode(lines, cursor, meta.level, meta.ordered);
@@ -2678,6 +2685,7 @@ export function GuideDocumentPage({
   sourceLabel = "Open Google Doc",
   fallbackUrl,
   bundledMarkdown,
+  blocks,
   overlays = {},
   ownerGuideId,
   ownerToken,
@@ -2690,6 +2698,8 @@ export function GuideDocumentPage({
   sourceLabel?: string;
   fallbackUrl?: string;
   bundledMarkdown?: string;
+  /** Named React elements for standalone [[name]] lines in bundled guides. */
+  blocks?: Readonly<Record<string, ReactNode>>;
   overlays?: Record<string, GuideSectionOverlay>;
   ownerGuideId?: string;
   ownerToken?: string;
@@ -3478,8 +3488,8 @@ export function GuideDocumentPage({
         <p className="max-w-3xl text-sm text-muted-foreground">
           {description}
         </p>
-        <div className="flex flex-wrap gap-2">
-          <a
+        {(docUrl || docId || isOwner) && <div className="flex flex-wrap gap-2">
+          {(docUrl || docId) && <a
             href={docUrl ?? `https://docs.google.com/document/d/${docId}/edit`}
             target="_blank"
             rel="noopener noreferrer"
@@ -3488,7 +3498,7 @@ export function GuideDocumentPage({
               <ExternalLink className="w-4 h-4" />
               {sourceLabel}
             </Button>
-          </a>
+          </a>}
           {isOwner ? (
             <>
               <Button
@@ -3508,7 +3518,7 @@ export function GuideDocumentPage({
               </Button>
             </>
           ) : null}
-        </div>
+        </div>}
         {isOwner && linkEditMode ? (
           <div className="flex max-w-3xl flex-wrap items-center gap-2 rounded-md border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
             <Badge variant="outline">{exactSpotPickMode ? "Picking exact spots" : "Owner link edit mode"}</Badge>
@@ -3540,9 +3550,9 @@ export function GuideDocumentPage({
               <Card className="max-h-[calc(100vh-5.25rem)] overflow-hidden flex flex-col">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm">Table of Contents</CardTitle>
-                  <CardDescription className="text-xs">
+                  {!blocks && <CardDescription className="text-xs">
                     Generated from the guide headings so we can preserve structure as the source changes later.
-                  </CardDescription>
+                  </CardDescription>}
                 </CardHeader>
                 <CardContent className="space-y-1 overflow-y-auto flex-1 min-h-0">
                   {toc.map((section) => (
@@ -3550,7 +3560,7 @@ export function GuideDocumentPage({
                       key={`desktop-${section.id}`}
                       type="button"
                       onClick={() => navigateToSection(section.id)}
-                      className={`block rounded-md px-2 py-1.5 text-sm hover:bg-muted/50 ${
+                      className={`block rounded-md px-2 py-1.5 text-sm hover:bg-muted/50 ${blocks ? "text-left" : ""} ${
                         section.level === 2 ? "ml-3 text-muted-foreground" : ""
                       }`}
                     >
@@ -3565,7 +3575,7 @@ export function GuideDocumentPage({
               {sections.map((section) => {
                 const overlay = overlays[section.title];
                 return (
-                  <Card key={section.id} className="overflow-hidden">
+                  <Card key={section.id} className={blocks ? "overflow-clip" : "overflow-hidden"}>
                     <CardContent className="min-w-0 p-5 md:p-7 space-y-4">
                       {section.level === 1 ? (
                         <h2 id={section.id} className="scroll-mt-20 text-2xl font-bold tracking-tight">{section.title}</h2>
@@ -3625,6 +3635,7 @@ export function GuideDocumentPage({
                               setLinkDialogOpen(true);
                             },
                           },
+                          blocks,
                         )}
                       </div>
                     </CardContent>

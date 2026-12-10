@@ -150,6 +150,7 @@ export default function GuidesPage() {
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
+        <ToolNavigationCard href="/guides/tips-tricks-and-faq" title="Tips, Tricks and FAQ" description="Surveys, deployment, skills, town management and monster spawns before and after digging." detail="By Anis" artworkKey="/guides" />
         <ToolNavigationCard href="/guides/stat-effects" title="Resident Stats" description="What to train for carrying, clearing fog and working around town." />
         <ToolNavigationCard href="/combat/formulas" title="Combat Formulas" description="How damage, skill targeting, attack coverage, and speed work." />
         <ToolNavigationCard href="/guides/what-is-the-best-job" title="What is the best Job." description="Compare what jobs can build, equip, and do in battle, and choose your first level 999 character." />
@@ -166,7 +167,7 @@ export default function GuidesPage() {
           </Card>
         ) : null}
 
-        {guides.map((guide) => {
+        {guides.filter((guide) => guide.slug !== "tips-tricks-and-faq").map((guide) => {
           const isTokenOwner = ownedGuideIds.has(guide.id);
           const isOwner = isTokenOwner || Boolean(guide.editable);
           const ownerBadge = isTokenOwner ? "Your Guide" : (guide.editable ? "Admin" : "Google Doc");
