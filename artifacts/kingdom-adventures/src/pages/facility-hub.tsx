@@ -9,6 +9,7 @@ import {
 } from "@/lib/equipment-icons";
 import { Card } from "@/components/ui/card";
 import { FACILITIES } from "@/game-data/facilities";
+import { CANAL_AVAILABILITY, CANAL_RESEARCH_ID } from "@/game-data/research-availability";
 import { getTownHallUpgradeCosts } from "@/game-data/town-hall-upgrade";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ToolIdentityArtwork } from "@/components/ka/tool-identity";
@@ -52,6 +53,7 @@ type Entry = {
   recipes: { name: string; INT: number; level: number }[];
   itemPool: { id: number; name: string; INT: number; state: string }[];
   research: {
+    id: number;
     name: string;
     completionLimit: number;
     perCompletion: number;
@@ -99,7 +101,12 @@ const portAreas = data.f
   .sort((a, b) => a - b);
 const facilities = data.f
   .filter((a) => a.id !== 10)
-  .map((a) => (a.id === 7 ? { ...a, mapLevels: portAreas } : a));
+  .map((a) => {
+    if (a.id === 7) return { ...a, mapLevels: portAreas };
+    if (a.research.some((r) => r.id === CANAL_RESEARCH_ID))
+      return { ...a, research: [], summary: CANAL_AVAILABILITY };
+    return a;
+  });
 const facilityId = (id: string | null) => (id === "10" ? "7" : id);
 const groups: Record<string, string> = {
   all: "All facilities",

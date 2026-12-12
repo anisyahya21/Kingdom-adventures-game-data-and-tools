@@ -10,6 +10,7 @@ import { useEquipmentIcons } from "@/hooks/use-equipment-icons";
 import { getEquipmentIcon, getFacilityIconByName, getFurnitureIcon, getItemIcon } from "@/lib/equipment-icons";
 import { localSharedData } from "@/lib/local-shared-data";
 import { parseCsv } from "@/lib/monster-truth";
+import { CANAL_RESEARCH_ID } from "@/game-data/research-availability";
 import researchCsv from "../../../../data/sheet-research/raw-copies/KA GameData - Research.csv?raw";
 import equipCsv from "../../../../data/sheet-research/raw-copies/KA GameData - Equip.csv?raw";
 
@@ -230,7 +231,7 @@ function parseResearchEntries(): ResearchEntry[] {
         requirements,
       };
     })
-    .filter((entry) => entry.name.length > 0 && entry.id >= 0)
+    .filter((entry) => entry.name.length > 0 && entry.id >= 0 && entry.id !== CANAL_RESEARCH_ID)
     .sort((a, b) => a.id - b.id);
 }
 
@@ -616,7 +617,7 @@ export default function ResearchPage() {
             value="facility"
             className="rounded-b-none rounded-t-md border border-b-0 bg-muted/40 px-3 py-2 data-[state=active]:bg-background data-[state=active]:shadow-none"
           >
-            Reseach Facility ({facilities.length})
+            Research Facility ({facilities.length})
           </TabsTrigger>
           <TabsTrigger
             value="equipment"
