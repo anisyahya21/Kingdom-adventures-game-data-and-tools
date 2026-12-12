@@ -30,7 +30,6 @@ export const DpsReference = memo(function DpsReference({ data, encounter, stats 
   const match = data && data.encounter === encounter && dpsReference(data, stats);
   if (!match || !data) return <p className="text-xs text-muted-foreground">No survey estimate yet</p>;
   const { row, exact, estimate } = match;
-  const mean = row[8].toFixed(2);
   return <div className="min-w-40 space-y-1 text-xs tabular-nums">
     {estimate != null && <div>
       <p className="font-semibold text-foreground">Survey estimate · {estimate.toFixed(1)} chests per fight</p>
@@ -39,7 +38,7 @@ export const DpsReference = memo(function DpsReference({ data, encounter, stats 
     {!exact && estimate == null && <p>No reliable survey estimate for these stats</p>}
     {exact && <details>
       <summary className="cursor-pointer">
-        <span className="font-medium text-foreground">Same 7 stats · {mean} chests per fight</span>
+        <span className="font-medium text-foreground">Same 7 stats · {row[8].toFixed(2)} chests per fight</span>
         <span className="block text-muted-foreground">{row[7].toLocaleString()} fights · fixed team</span>
       </summary>
       <p className="mt-1 max-w-xs leading-relaxed">{[4,5,6,3,0,1,2].map(i => axes[i].toUpperCase() + " " + row[i].toLocaleString()).join(" · ")}</p>

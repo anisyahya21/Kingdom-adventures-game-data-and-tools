@@ -1,3 +1,4 @@
+import { comparisonWorkers } from "@/lib/dps-comparison-policy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SharedLoadoutData } from "@/lib/battle-legality";
 import type { PlayerProfile } from "@/lib/player-profile";
@@ -11,10 +12,10 @@ const empty = new Map<string, Result>();
 const rounds = [4, 16, 32, 128, 512];
 
 export function useDpsComparison(rows: Row[], encounter: number | undefined, profile: PlayerProfile | null,
-  shared: SharedLoadoutData | null | undefined, busy: boolean) {
+  shared: SharedLoadoutData | null | undefined, busy: boolean, herbs = 0) {
   // A refresh of survey data or hosted evidence must not restart a local comparison.
   const key = useMemo(() => busy || !profile || !shared || encounter == null || !rows.length ? "" :
-    JSON.stringify([encounter, rows.map(r => r.dedupeFingerprint).sort()]), [busy, profile, shared, encounter, rows]);
+    JSON.stringify([encounter, herbs, rows.map(r => r.dedupeFingerprint).sort()]), [busy, profile, shared, encounter, herbs, rows]);
   const [settings, setSettings] = useState({ key: "", limit: 32, paused: false, retry: 0 });
   const [progress, setProgress] = useState<Progress>();
   const limit = settings.key === key ? settings.limit : 32;
@@ -49,7 +50,8 @@ export function useDpsComparison(rows: Row[], encounter: number | undefined, pro
       for (const w of workers) w.terminate();
     }
     async function run() {
-      const count = Math.min(rows.length, (navigator.hardwareConcurrency || 2) >= 6 ? 2 : 1);
+      const count = comparisonWorkers(rows.length, navigator.hardwareConcurrency || 2,
+        (navigator as Navigator & { deviceMemory?: number }).deviceMemory);
       for (let i = 0; i < count; i++) workers.push(new Worker(new URL("../../workers/dps-comparison.worker.ts", import.meta.url), { type: "module" }));
       for (const goal of rounds) {
         if (goal > limit || cancelled) break;
@@ -82,7 +84,7 @@ export function useDpsComparison(rows: Row[], encounter: number | undefined, pro
               worker.onmessage = event => resolve(event.data);
               worker.onerror = () => reject(Error("Comparison worker unavailable"));
               worker.onmessageerror = () => reject(Error("Invalid comparison response"));
-              worker.postMessage({ input, encounter, start: prev?.n ?? 0, end: goal });
+              worker.postMessage({ input, encounter, herbs, start: prev?.n ?? 0, end: goal });
             });
             if (cancelled) return;
             if (result.fatal) throw Error(result.error);
@@ -103,10 +105,10 @@ export function useDpsComparison(rows: Row[], encounter: number | undefined, pro
       update(true);
     }).finally(shutdown);
     return shutdown;
-  }, [key, paused, limit, settings.retry]);
+  }, [key, herbs, paused, limit, settings.retry]);
   const state = progress?.key === key ? progress : undefined;
   const complete = state?.round === limit && state.done === rows.length;
   const change = (newLimit: number, stop: boolean) => setSettings(s => ({ key, limit: newLimit, paused: stop, retry: s.retry + 1 }));
-  return { active: !!key, results: state?.results ?? empty, state, paused, complete, limit,
+  return { active: !!key, results: state?.results ?? empty, state, paused, complete, limit, herbs,
     pause: () => change(limit, true), resume: () => change(limit, false), extend: () => change(limit === 32 ? 128 : 512, false) };
 }

@@ -2,8 +2,8 @@ import { Button } from "@/components/ui/button";
 import { mean, standardError, type Sample } from "@/lib/dps-comparison";
 import type { useDpsComparison } from "./use-dps-comparison";
 
-export function ComparisonProgress({ comparison, count, clearGoal }: { comparison: ReturnType<typeof useDpsComparison>; count: number; clearGoal: boolean }) {
-  const { state, complete, paused, limit } = comparison;
+export function ComparisonProgress({ comparison, count, clearGoal, requestedHerbs }: { comparison: ReturnType<typeof useDpsComparison>; count: number; clearGoal: boolean; requestedHerbs: number }) {
+  const { state, complete, paused, limit, herbs } = comparison;
   if (!comparison.active) return null;
   const done = state?.done ?? 0;
   const goal = state?.goal ?? 4;
@@ -16,9 +16,15 @@ export function ComparisonProgress({ comparison, count, clearGoal }: { compariso
     </div>
     <p role="status" className="text-xs tabular-nums">{state?.error || (complete
       ? measured.toLocaleString() + " of " + count.toLocaleString() + " builds scored · " + limit + " fights each"
-      : (paused ? "Paused · " : "") + done + " / " + count + " builds tested at " + goal + " fights each")}</p>
+      : (paused ? "Paused · " : "") + done + " / " + count + " builds tested at " + goal + " fights each · target " + limit + " per build")}</p>
     {!complete && <progress aria-label="Builds tested this round" className="block h-2 w-full accent-primary" max={count} value={done} />}
-    <p className="text-xs leading-relaxed text-muted-foreground">Your DPS equipment and skills with fixed research supports, continuous healer MP and no manual items. Battles run on this device. {complete ? "Close averages can change with more fights." : "The list reorders after each round using the same seeds for every build."}</p>
+    {!complete && <p className="text-xs">{state?.round
+      ? `Ranking based on the last completed round of ${state.round} fights per build.`
+      : "Builds are unranked until the first round finishes."}</p>}
+    <p className="text-xs leading-relaxed text-muted-foreground">Battles run on this device with the same seeds, fixed research supports and continuous healer MP. {herbs
+      ? `Up to ${herbs} Holy Herb${herbs === 1 ? "" : "s"} per fight when DPS MP drops to 3% or less. No recovery potions.`
+      : "No consumables."} {complete && "Close averages can change with more fights."}</p>
+    {requestedHerbs > herbs && <p className="text-xs">The comparison engine supports up to {herbs} Holy Herbs. Your simulator limit is {requestedHerbs}.</p>}
   </div>;
 }
 

@@ -9,7 +9,7 @@ import { axes } from "@/lib/dps-coverage";
 
 export type EquipmentInput = { unit: CombatScenarioUnit; expectedStats: Record<string, number> };
 export type Sample = { n: number; sum: number; squares: number; wins: number; unresolved: number; best: number };
-export type TrialRequest = { input: EquipmentInput; encounter: number; start: number; end: number };
+export type TrialRequest = { input: EquipmentInput; encounter: number; start: number; end: number; herbs?: number };
 export type TrialResponse = { sample?: Sample; error?: string; fatal?: boolean };
 
 export function prepareEquipment(build: ProfileGoalBuild, profile: PlayerProfile, shared: SharedLoadoutData, encounterId: number): EquipmentInput {

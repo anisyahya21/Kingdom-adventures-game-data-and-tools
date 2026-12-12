@@ -1,3 +1,4 @@
+import { comparisonHerbs } from "@/lib/dps-comparison-policy";
 import { DpsReference, useDpsCoverage } from "./dps-reference";
 import { useDpsComparison } from "./use-dps-comparison";
 import { ChestResult, ComparisonProgress } from "./dps-comparison-panel";
@@ -264,14 +265,15 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
       return true;
     });
   }, [buildRows, recipeRows, created, busy]);
-  const comparison = useDpsComparison(candidates, encounter, profile, sharedData, busy);
+  const herbs = comparisonHerbs(plannerSettings);
+  const comparison = useDpsComparison(candidates, encounter, profile, sharedData, busy, herbs);
   const surveyRanks = useMemo(() => candidates.map(row => {
-    const ref = !busy && coverage && (row.option?.encounter ?? encounter) === encounter
+    const ref = !busy && !herbs && coverage && (row.option?.encounter ?? encounter) === encounter
       ? dpsReference(coverage, row.build.stats) : null;
     return { row, survey: ref?.exact ? ref.row[8] : ref?.estimate, exact: ref?.exact,
       risk: row.failedExactSetupPilot || row.observedDpsDeaths || hostedRecipeEvidenceOrder(row.hostedMatches).kind === "observed-deaths",
       levels: row.build.addedLevels };
-  }), [candidates, coverage, encounter, busy]);
+  }), [candidates, coverage, encounter, busy, herbs]);
   const clearGoal = plannerSettings?.goal === "clear";
   const createdRows = useMemo(() => surveyRanks.map(rank => {
     const result = comparison.results.get(rank.row.dedupeFingerprint);
@@ -357,7 +359,8 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
       </div>
     </details>}
     {createdRows.length > 0 && <h2 ref={equipmentHeading} className="scroll-mt-24 pt-2 text-lg font-semibold">Your equipment options</h2>}
-    <ComparisonProgress comparison={comparison} count={createdRows.length} clearGoal={clearGoal} />
+    <ComparisonProgress comparison={comparison} count={createdRows.length} clearGoal={clearGoal}
+      requestedHerbs={plannerSettings?.allowConsumables ? plannerSettings.holyHerbLimit : 0} />
     {createdRows.length > 5 && <div className="rounded-xl border bg-card p-4">{renderCreatedPagination()}</div>}
     {pageCreatedRows.map((row) => {
       const { sourceKind, match, build, option, recipe, fingerprint } = row;
@@ -372,7 +375,7 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
       return <Card key={`${recipe?.recipeId ?? option?.id ?? "recipe"}:${fingerprint}`}><CardContent className="space-y-4 p-4 sm:p-5">
         <div className="flex items-center gap-3"><CharacterPreviewCanvas jobName={build.jobName ?? character?.jobName ?? "Guard"} rank={build.rank ?? character?.rank} variant={character?.gender === 1 ? 2 : 1} equipState="right" scale={2} poseFrame={0} weaponName={build.picks.find((pick) => pick.slot === "Weapon")?.item} shieldName={build.picks.find((pick) => pick.slot === "Shield")?.item} label={build.characterName} className="h-16 w-16 object-contain" /><div><h3 className="font-semibold">{build.jobName ?? character?.jobName} · Rank {build.rank ?? character?.rank}</h3><p className="text-xs text-muted-foreground">{build.addedLevels > 0 ? "Gear upgrades required" : "Owned gear"}</p></div></div>
         <div className="flex flex-wrap gap-3 text-sm tabular-nums">{["atk", "spd", "lck", "dex", "hp", "mp", "def"].map((stat) => <span key={stat}><span className="text-xs text-muted-foreground">{stat.toUpperCase()}</span> {build.stats[stat]?.toLocaleString()}</span>)}</div>
-        {local ? <ChestResult {...local} /> : <DpsReference data={coverage} encounter={option?.encounter ?? plannerSettings?.encounterId} stats={build.stats} />}
+        {local ? <ChestResult {...local} /> : herbs ? <p className="text-sm text-muted-foreground">Awaiting the first round with Holy Herbs</p> : <DpsReference data={coverage} encounter={option?.encounter ?? plannerSettings?.encounterId} stats={build.stats} />}
         <div><h4 className="mb-2 text-xs font-medium">Equipment</h4><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{build.picks.map((pick) => {
           const icon = getEquipmentIcon(equipmentIcons, pick.item);
           const upgrade = build.requiredUpgrades.find((row) => row.item === pick.item);

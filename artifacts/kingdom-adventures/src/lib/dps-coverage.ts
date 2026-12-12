@@ -25,23 +25,29 @@ function predict(tree: Tree, input: number[]): number {
   return tree;
 }
 
+// Survey rows are displayed only for exact matches. Build the lookup once per downloaded survey.
+const referenceIndexes = new WeakMap<DpsCoverage, Map<string, number[]>>();
 export function dpsReference(data: DpsCoverage, stats: Record<string, number>) {
   const values = axes.map(k => stats[k]);
   if (values.some(n => !Number.isFinite(n) || n <= 0)) return null;
-  let distance = Infinity;
-  let row = data.references[0];
-  for (const candidate of data.references) {
-    const score = values.reduce((sum, value, i) => sum + Math.log(candidate[i] / value) ** 2, 0);
-    if (score < distance) { distance = score; row = candidate; }
+  let index = referenceIndexes.get(data);
+  if (!index) {
+    index = new Map();
+    for (const row of data.references) {
+      const key = row.slice(0, axes.length).join(",");
+      if (!index.has(key)) index.set(key, row);
+    }
+    referenceIndexes.set(data, index);
   }
-  const exact = distance === 0;
+  const row = index.get(values.join(","));
+  if (row) return { exact: true as const, row, estimate: null };
   let estimate: number | null = null;
-  if (!exact && data.forest?.length && data.domain?.length === 7 &&
+  if (data.forest?.length && data.domain?.length === 7 &&
       data.test >= 60 && data.train >= 1500 && data.p90 != null && data.p90 <= 4 &&
       data.mae != null && data.mae <= 1.5 && data.baseline != null && data.mae < .85 * data.baseline &&
       data.domain.every(([min, max], i) => values[i] >= min && values[i] <= max)) {
     const mean = data.forest.reduce<number>((s, tree) => s + predict(tree, values), 0) / data.forest.length;
     if (Number.isFinite(mean) && mean >= 0) estimate = mean;
   }
-  return { exact, row, estimate };
+  return { exact: false as const, row: null, estimate };
 }

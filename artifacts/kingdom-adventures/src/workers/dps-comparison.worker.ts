@@ -1,4 +1,5 @@
 import benchmark from "@/game-data/dps-benchmark.json";
+import { MAX_COMPARISON_HERBS } from "@/lib/dps-comparison-policy";
 import type { TrialRequest, TrialResponse } from "@/lib/dps-comparison";
 
 type Engine = { memory: WebAssembly.Memory; reserve(n: number): number; setup(): number; fight(a: number, b: number): bigint };
@@ -27,9 +28,14 @@ async function load() {
 }
 
 let loading: Promise<Engine> | undefined;
-export function runSample(engine: Engine, { input, encounter, start, end }: TrialRequest): TrialResponse {
+export function runSample(engine: Engine, { input, encounter, start, end, herbs = 0 }: TrialRequest): TrialResponse {
   if (start < 0 || end <= start || end > benchmark.seeds.length) throw Error("Invalid sample range");
+  if (!Number.isInteger(herbs) || herbs < 0 || herbs > MAX_COMPARISON_HERBS) throw Error("Invalid Holy Herb limit");
+  // The engine latches the trigger from the MP watch list. Never watch the free-MP healer for this policy.
+  const triggers = herbs ? [input.unit.name] : [];
   const scenario = { ...benchmark.scenario, encounterId: encounter, expectedStats: input.expectedStats,
+    holyHerbMaxUses: herbs, holyHerbStock: herbs, holyHerbTriggerUnits: triggers,
+    mpWatchUnits: herbs ? triggers : benchmark.scenario.mpWatchUnits,
     ownUnits: [input.unit, ...benchmark.scenario.ownUnits] };
   const bytes = new TextEncoder().encode(JSON.stringify(scenario));
   const address = engine.reserve(bytes.length);
