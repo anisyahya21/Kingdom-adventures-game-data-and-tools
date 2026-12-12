@@ -1,0 +1,213 @@
+.homeLinks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 12px;
+}
+.homeLinks nav {
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.homeLinks .groupName {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 15px;
+  background: linear-gradient(112deg, rgb(var(--tint) / 0.2), rgb(var(--tint) / 0.035));
+  border-bottom: 1px solid hsl(var(--border));
+}
+.homeLinks .groupName img {
+  height: 48px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.homeLinks h3 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  line-height: 1.16;
+}
+.homeLinks nav > div:last-child {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.homeLinks a {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin: 0 13px;
+  padding: 7px 3px;
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.24;
+  font-weight: 500;
+  transition: color 0.12s;
+}
+.homeLinks a + a {
+  border-top: 1px solid hsl(var(--border) / 0.7);
+}
+.homeLinks a svg {
+  color: hsl(var(--muted-foreground));
+  flex-shrink: 0;
+}
+.homeLinks a:hover,
+.homeLinks a:focus-visible,
+.homeLinks a:hover svg {
+  color: hsl(var(--primary));
+}
+.homeLinks a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+@media (max-width: 1023px) {
+  .homeLinks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 590px) {
+  .homeLinks {
+    gap: 9px;
+  }
+  .homeLinks .groupName {
+    padding: 9px;
+    gap: 7px;
+    min-height: 63px;
+  }
+  .homeLinks .groupName > :first-child {
+    width: 35px !important;
+    height: 35px !important;
+  }
+  .homeLinks h3 {
+    font-size: 15px;
+  }
+  .homeLinks a {
+    margin: 0 8px;
+    padding: 6px 1px;
+    font-size: 13px;
+    letter-spacing: -0.15px;
+  }
+  .homeLinks a svg {
+    width: 12px;
+  }
+}
+@media (max-width: 359px) {
+  .homeLinks .groupName {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    min-height: 93px;
+  }
+  .homeLinks a svg {
+    display: none;
+  }
+}
+
+.homeLinks .singleMonsters {
+  --tint: 65 189 161;
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 14px;
+  overflow: hidden;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+  line-height: 1.42;
+}
+.homeLinks .singleMonsters:hover {
+  border-color: hsl(var(--primary) / 0.55);
+  background-color: hsl(var(--muted) / 0.52);
+}
+.homeLinks .singleMonsters:focus-visible {
+  outline-offset: -3px;
+  border-radius: 14px;
+}
+.homeLinks .monsterSamples {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5%;
+  padding: 16px 0 6px;
+  min-height: 77px;
+  background: radial-gradient(ellipse at center bottom, rgb(65 189 161/0.12), transparent 72%);
+}
+.homeLinks .monsterSamples img {
+  width: 20%;
+  max-width: 56px;
+  height: auto;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 3px 1px #0002);
+}
+.homeLinks .monsterSamples img:nth-child(2) {
+  width: 37%;
+  max-width: 96px;
+}
+.homeLinks .singleMonsters p {
+  font-size: 13px;
+  font-weight: 400;
+  text-align: center;
+  line-height: 1.35;
+  color: hsl(var(--muted-foreground));
+  padding: 12px 12px 25px;
+  text-wrap: balance;
+}
+.homeLinks .eggTools {
+  --tint: 224 165 83;
+}
+.homeLinks .eggTable {
+  flex: 2;
+}
+.homeLinks .eggTable strong {
+  font-size: 15px;
+}
+.homeLinks .eggTable small {
+  display: block;
+  color: hsl(var(--muted-foreground));
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  margin-top: 4px;
+  text-wrap: balance;
+}
+@media (max-width: 590px) {
+  .homeLinks .singleMonsters p {
+    font-size: 12px;
+    padding: 10px 7px 18px;
+  }
+  .homeLinks .monsterSamples {
+    min-height: 65px;
+    padding-top: 10px;
+  }
+  .homeLinks .eggTable strong {
+    font-size: 13px;
+  }
+  .homeLinks .eggTable small {
+    font-size: 11.5px;
+  }
+  .homeLinks .eggTools .groupName,
+  .homeLinks .singleMonsters .groupName {
+    min-height: 65px;
+  }
+}
+@media (max-width: 359px) {
+  .homeLinks .eggTools .groupName,
+  .homeLinks .singleMonsters .groupName {
+    min-height: 93px;
+  }
+}

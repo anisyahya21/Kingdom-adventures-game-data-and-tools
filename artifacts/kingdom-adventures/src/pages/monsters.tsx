@@ -226,6 +226,27 @@ function MonsterDetails({ card, egg }: { card: MonsterCard; egg?: EggMonsterOutc
 
   return (
     <div className="mt-2 space-y-2 border-t border-border/60 px-2.5 py-2 text-xs">
+      {skillName && <p className="flex items-center gap-1.5">
+        {skillIcon && <img src={skillIcon} alt="" loading="lazy" className="size-5 object-contain" />}
+        <span><span className="text-muted-foreground">Innate skill</span> {skillName}</span>
+      </p>}
+      {egg && <p className="flex items-center gap-1.5">
+        {unlockIcon && <img src={unlockIcon} alt="" loading="lazy" className="size-5 object-contain" />}
+        <span><span className="text-muted-foreground">Second skill item</span> {egg.secondSkillItem}</span>
+      </p>}
+      {stats && <details>
+        <summary className="cursor-pointer font-medium text-primary">Stats by level</summary>
+        <label className="my-2 flex items-center gap-2">
+          Level
+          <Input type="number" min={1} max={10000} value={level} onChange={(event) => setLevel(event.target.value)} className="h-8 w-24" />
+        </label>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
+          {STAT_KEYS.map((stat) => <div key={stat} className="flex justify-between gap-2">
+            <dt className="text-muted-foreground">{STAT_LABELS[stat]}</dt>
+            <dd className="tabular-nums">{formatNumber(statValueAtLevel(stats.stats[stat], value), 0)}</dd>
+          </div>)}
+        </dl>
+      </details>}
       {egg && (
         <details>
           <summary className="cursor-pointer font-medium text-primary">
@@ -257,27 +278,6 @@ function MonsterDetails({ card, egg }: { card: MonsterCard; egg?: EggMonsterOutc
           </div>
         </details>
       )}
-      {skillName && <p className="flex items-center gap-1.5">
-        {skillIcon && <img src={skillIcon} alt="" loading="lazy" className="size-5 object-contain" />}
-        <span><span className="text-muted-foreground">Innate skill</span> {skillName}</span>
-      </p>}
-      {egg && <p className="flex items-center gap-1.5">
-        {unlockIcon && <img src={unlockIcon} alt="" loading="lazy" className="size-5 object-contain" />}
-        <span><span className="text-muted-foreground">Second skill item</span> {egg.secondSkillItem}</span>
-      </p>}
-      {stats && <details>
-        <summary className="cursor-pointer font-medium text-primary">Stats by level</summary>
-        <label className="my-2 flex items-center gap-2">
-          Level
-          <Input type="number" min={1} max={10000} value={level} onChange={(event) => setLevel(event.target.value)} className="h-8 w-24" />
-        </label>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
-          {STAT_KEYS.map((stat) => <div key={stat} className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">{STAT_LABELS[stat]}</dt>
-            <dd className="tabular-nums">{formatNumber(statValueAtLevel(stats.stats[stat], value), 0)}</dd>
-          </div>)}
-        </dl>
-      </details>}
     </div>
   );
 }
@@ -345,15 +345,8 @@ export default function MonstersPage() {
         </div>
 
         <p className="mb-3 max-w-3xl text-sm text-muted-foreground">
-          Look up where a monster spawns, what it drops, how much XP it gives, and its egg, skills and stats.
+          Find monster spawns, cave levels, drops, XP, skills and stats.
         </p>
-
-        <div className="mb-3 rounded-lg border border-border bg-muted/15 px-3 py-2 text-xs text-muted-foreground">
-          Spawn biome and level range come from <code>KA GameData - Monster.csv</code>. A cave spawns monsters whose
-          terrain matches the cave and whose level range contains the area level (recovered from the game code), so the
-          cave level shown is the monster&apos;s own lowest level.
-        </div>
-
 
         <div className="relative mb-3">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />

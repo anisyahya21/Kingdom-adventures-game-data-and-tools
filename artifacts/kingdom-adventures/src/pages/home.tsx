@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocalFeature } from "@/hooks/sync/use-local-feature";
 import { Link } from "wouter";
 import { type HomeArtworkStyle, type HomeCombatArtwork } from "@/components/ka/home-tool-artwork";
+import { HomeToolGroups } from "@/components/ka/home-tool-groups";
 import { ToolNavigationCard } from "@/components/ka/tool-navigation-card";
 import { useArtworkPreference } from "@/hooks/use-artwork-preference";
 import { useLatestUpdatesUnread } from "@/hooks/use-latest-updates";
@@ -99,11 +100,6 @@ interface CustomProject {
 
 const BUILT_IN_TOOLS = [
   {
-    slug: "/jobs-marriage",
-    title: "Jobs",
-    description: "Stats, ranks & marriage",
-  },
-  {
     slug: "/equipment",
     title: "Equipment",
     description: "Stats, exchange & leveling",
@@ -122,11 +118,6 @@ const BUILT_IN_TOOLS = [
     slug: "/combat",
     title: "Combat Hub",
     description: "Characters, teams & simulations",
-  },
-  {
-    slug: "/eggs-pets-monsters",
-    title: "Eggs, Pets & Monsters",
-    description: "Egg planner, pet stats & spawns",
   },
   {
     slug: "/chaos-setup-lab",
@@ -469,6 +460,7 @@ export default function Home({ artworkStyle, combatArtwork = "cyan", allowArtwor
             <span className="sr-only" role="status">{gameArtworkEnabled ? "Game artwork selected" : "Generated artwork selected"}</span>
           </>}
         </div>
+        <HomeToolGroups artworkStyle={displayedArtwork} />
         <div className="mb-8 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {BUILT_IN_TOOLS.map((tool) => (
             <ToolNavigationCard key={tool.slug} href={tool.slug} title={tool.title} description={tool.description} artworkStyle={displayedArtwork} combatArtwork={combatArtwork} homeCard />
