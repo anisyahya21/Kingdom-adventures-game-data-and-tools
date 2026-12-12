@@ -5,6 +5,7 @@ import mapFacilities from '@/game-data/native-map-facilities.json';
 import mapGround from '@/game-data/native-map-ground.json';
 import { BUILDINGS, PLOT_SIZES, PLOT_TILES, type PlotSize } from '@/game-data/buildings';
 import { FACILITIES } from '@/game-data/facilities';
+import { DATA_ONLY_LABEL, dataOnlyFacility } from '@/game-data/facility-availability';
 import monsterSprites from '@/game-data/monster-sprites.json';
 
 export type Cell = { x: number; y: number };
@@ -147,7 +148,8 @@ export function itemName(item: BuilderItem) {
   if(item.kind==='dungeon')return BUILDER_ASSETS.dungeons[String(item.dungeonChipId)]?.name??'Dungeon';
   if (item.kind === 'road') return item.facilityId===3?'Gravel Path':'Road';
   if (item.kind === 'plot') return `${item.size} · ${BUILDINGS.find(b=>b.id===item.houseId)?.name ?? 'Unassigned land'}`;
-  return facilityById.get(item.facilityId!)?.name ?? 'Facility';
+  const name = facilityById.get(item.facilityId!)?.name ?? 'Facility';
+  return item.facilityId != null && dataOnlyFacility(item.facilityId) ? `${name} (${DATA_ONLY_LABEL})` : name;
 }
 export function template(plot: BuilderItem) { return BUILDER_ASSETS.plots[`${plot.houseId}-${plot.size}`]; }
 export function rotateLocal(c: Cell, width: number, height: number, direction: number): Cell {

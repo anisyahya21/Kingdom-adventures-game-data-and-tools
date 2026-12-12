@@ -4,6 +4,7 @@ import {
   ChevronDown, MapPin, PackageSearch, Search,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { DATA_ONLY_LABEL, DATA_ONLY_NOTE, dataOnlyReward } from "@/game-data/facility-availability";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -267,6 +268,7 @@ function TreasureDetails({ profile }: { profile: Profile }) {
                   <RewardIcon type={entry.type} name={entry.name} className="h-7 w-7" />
                   <span className="min-w-0">
                     <span className="block text-sm">{safeRewardLabel(entry.type, treasureDisplayName(entry.name), entry.id)}</span>
+                    {dataOnlyReward(entry.type, entry.name) && <Badge variant="secondary">{DATA_ONLY_LABEL}</Badge>}
                     <span className="block text-xs text-muted-foreground">Qty {formatQuantity(entry.min, entry.max)}</span>
                   </span>
                 </span>
@@ -281,7 +283,10 @@ function TreasureDetails({ profile }: { profile: Profile }) {
 }
 
 function TreasureResult({ profile, query, open, onToggle }: { profile: Profile; query: string; open: boolean; onToggle: () => void }) {
-  const contents = [...new Set(activeLanes(profile).map((lane) => treasureDisplayName(lane.name)).filter(Boolean))];
+  const contents = [...new Set(activeLanes(profile).map((lane) => {
+    const name = treasureDisplayName(lane.name);
+    return dataOnlyReward(lane.type, lane.name) ? `${name} (${DATA_ONLY_LABEL})` : name;
+  }).filter(Boolean))];
   const search = normalizeRewardName(query);
   const matchingContent = search ? contents.find((name) => normalizeRewardName(name).includes(search)) : undefined;
   const preview = matchingContent ? [matchingContent, ...contents.filter((name) => name !== matchingContent)] : contents;
@@ -466,7 +471,9 @@ export default function ItemSourcesPage() {
                           <span className="text-xs text-muted-foreground">
                             {TYPE_LABEL[target.type]}
                             {target.type === "skill" && jobsWithSkill(target.name).length > 0 && " · Job skill"}
-                            {target.profileCount > 0 && ` · ${target.profileCount} treasure${target.profileCount === 1 ? "" : "s"}`}
+                            {dataOnlyReward(target.type, target.name)
+                              ? ` · ${DATA_ONLY_LABEL}`
+                              : target.profileCount > 0 && ` · ${target.profileCount} treasure${target.profileCount === 1 ? "" : "s"}`}
                           </span>
                         </span>
                       </button>
@@ -489,6 +496,9 @@ export default function ItemSourcesPage() {
                 <div className="min-w-0">
                   <h2 className="text-2xl font-semibold tracking-tight">{itemLabel}</h2>
                   <Badge variant="secondary" className="mt-2">{TYPE_LABEL[selected.type]}</Badge>
+                  {dataOnlyReward(selected.type, selected.name) && (
+                    <p className="mt-2 text-sm"><Badge variant="secondary">{DATA_ONLY_LABEL}</Badge> {DATA_ONLY_NOTE}</p>
+                  )}
                 </div>
               </div>
 

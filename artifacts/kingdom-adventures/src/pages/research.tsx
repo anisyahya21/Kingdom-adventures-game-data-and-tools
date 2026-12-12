@@ -10,7 +10,9 @@ import { useEquipmentIcons } from "@/hooks/use-equipment-icons";
 import { getEquipmentIcon, getFacilityIconByName, getFurnitureIcon, getItemIcon } from "@/lib/equipment-icons";
 import { localSharedData } from "@/lib/local-shared-data";
 import { parseCsv } from "@/lib/monster-truth";
-import { CANAL_RESEARCH_ID } from "@/game-data/research-availability";
+import { FACILITY_TUTORIALS, UNCONFIRMED_RESEARCH, type FacilityTutorial } from "@/game-data/research-availability";
+import { DATA_ONLY_FACILITIES, DATA_ONLY_LABEL, DATA_ONLY_NOTE } from "@/game-data/facility-availability";
+import { Badge } from "@/components/ui/badge";
 import researchCsv from "../../../../data/sheet-research/raw-copies/KA GameData - Research.csv?raw";
 import equipCsv from "../../../../data/sheet-research/raw-copies/KA GameData - Equip.csv?raw";
 
@@ -30,6 +32,7 @@ type ResearchEntry = {
   maxLevel: number;
   townRankRaw: number | null;
   townRank: number | null;
+  tutorial?: FacilityTutorial;
   requirements: RequirementItem[];
 };
 
@@ -196,6 +199,7 @@ function parseResearchEntries(): ResearchEntry[] {
       const maxLevel = parseIntSafe(maxLevelIndex >= 0 ? row[maxLevelIndex] : undefined) ?? 0;
       const researchMax = parseIntSafe(researchMaxIndex >= 0 ? row[researchMaxIndex] : undefined);
       const townRankRaw = parseIntSafe(townRankIndex >= 0 ? row[townRankIndex] : undefined);
+      const tutorial = category === 0 ? FACILITY_TUTORIALS[id] : undefined;
 
       const requirementNames = [
         item1NameIndex >= 0 ? row[item1NameIndex] : "",
@@ -221,17 +225,19 @@ function parseResearchEntries(): ResearchEntry[] {
 
       return {
         id,
-        name,
+        name: tutorial ? `${name} (${tutorial.facilityName})` : name,
         category,
         equipmentRank: category === 1 ? getEquipmentRank(name) : null,
         researchMax,
         maxLevel,
         townRankRaw,
-        townRank: normalizeTownRank(townRankRaw),
-        requirements,
+        townRank: tutorial?.townRank ?? normalizeTownRank(townRankRaw),
+        tutorial,
+        requirements: tutorial || UNCONFIRMED_RESEARCH[id] ? [] : requirements,
       };
     })
-    .filter((entry) => entry.name.length > 0 && entry.id >= 0 && entry.id !== CANAL_RESEARCH_ID)
+    .filter((entry) => entry.name.length > 0 && entry.id >= 0 &&
+      !DATA_ONLY_FACILITIES.some((facility) => facility.researchId === entry.id))
     .sort((a, b) => a.id - b.id);
 }
 
@@ -242,7 +248,8 @@ function getResearchEntryIcon(entry: ResearchEntry, equipmentIcons: Record<strin
   if (entry.category === 2) {
     return getItemIcon(entry.name);
   }
-  return getFacilityIconByName(entry.name) ?? getFurnitureIcon(entry.name) ?? getItemIcon(entry.name);
+  const facilityName = entry.tutorial?.facilityName ?? entry.name;
+  return getFacilityIconByName(facilityName) ?? getFurnitureIcon(facilityName) ?? getItemIcon(facilityName);
 }
 
 function getRequirementItemIcon(name: string, equipmentIcons: Record<string, string>) {
@@ -256,6 +263,7 @@ function requirementScore(entry: ResearchEntry): number {
 }
 
 function maxLevelLabel(entry: ResearchEntry): string {
+  if (UNCONFIRMED_RESEARCH[entry.id]) return "-";
   if (entry.researchMax === -1) return "Unlimited";
   if (entry.maxLevel > 0) return String(entry.maxLevel);
   return "-";
@@ -284,6 +292,13 @@ function RequirementsCell({
   entry: ResearchEntry;
   equipmentIcons: Record<string, string>;
 }) {
+  if (entry.tutorial) {
+    return <p className="min-w-40 max-w-sm whitespace-normal text-sm">{entry.tutorial.instruction}</p>;
+  }
+  const alternative = UNCONFIRMED_RESEARCH[entry.id];
+  if (alternative) {
+    return <p className="min-w-40 max-w-sm whitespace-normal text-sm"><b>Research unlock unconfirmed.</b> {alternative}</p>;
+  }
   return (
     <div className="space-y-1.5">
       {entry.requirements.length > 0 ? (
@@ -544,6 +559,7 @@ function HoardSummary({
 
 export default function ResearchPage() {
   const [search, setSearch] = useState("");
+  const dataOnlyMatch = DATA_ONLY_FACILITIES.find(f => f.name.toLowerCase() === search.trim().toLowerCase());
   const [selectedEquipmentName, setSelectedEquipmentName] = useState<string | null>(null);
   const equipmentIcons = useEquipmentIcons();
   const statIcons = useMemo(() => {
@@ -587,7 +603,7 @@ export default function ResearchPage() {
           Data source: KA GameData research tab. Category split: Facility, Equipment, and Items.
         </p>
         <p>
-          Town Hall Rank comes from findTermTextReleaseTownRank. If no rank requirement exists, it is shown as -.
+          Some projects have a different name in the build menu. You can search for either name.
         </p>
       </PageHeader>
 
@@ -602,6 +618,12 @@ export default function ResearchPage() {
               className="pl-8"
             />
           </div>
+          {dataOnlyMatch && (
+            <p className="mt-3 text-sm">
+              <Badge variant="secondary">{DATA_ONLY_LABEL}</Badge>{" "}
+              <b>{dataOnlyMatch.name}</b> · {DATA_ONLY_NOTE}
+            </p>
+          )}
         </CardContent>
       </Card>
 
@@ -675,7 +697,7 @@ export default function ResearchPage() {
           <div className="flex items-start gap-2">
             <Building2 className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
-              Town Hall unlock values come from <span className="font-medium">findTermTextReleaseTownRank</span>. Entries without a Town Hall requirement are shown as -.
+              Town Hall Rank includes verified tutorial requirements. A dash means no rank is listed.
             </p>
           </div>
         </CardContent>

@@ -1,7 +1,27 @@
-// Research IDs differ from facility IDs. Rank 999 alone cannot identify
-// unused research because tutorials unlock other entries with the same rank.
-// Canal (196) checks Rank >= 1000, has no initial flag or FindResearch
-// script, and its reward box (837) has no known source.
-export const CANAL_RESEARCH_ID = 196;
-export const CANAL_AVAILABILITY =
-  "Canal exists in the game data, but there’s no confirmed way to unlock it. Large Nails and Copper Coins won’t unlock it.";
+// These facilities have confirmed sources, but the research records have
+// neither a reachable rank nor a known FindResearch trigger.
+export const UNCONFIRMED_RESEARCH: Readonly<Partial<Record<number, string>>> = {
+  231: "Dragon Stables are available from the Area Lv. 4800 chest and surveys.",
+  273: "The Crib tutorial gives you a Crib directly.",
+};
+
+// Research.txt effect → MapChip.txt name. These two projects use first-tap
+// tutorial triggers instead of the placeholder item columns in Research.txt.
+export type FacilityTutorial = {
+  facilityName: string;
+  townRank: number;
+  instruction: string;
+};
+
+export const FACILITY_TUTORIALS: Readonly<Partial<Record<number, FacilityTutorial>>> = {
+  179: { // Tutorial 38 → Footpath → MapChip 33 (distinct from Road)
+    facilityName: "Gravel Path",
+    townRank: 2,
+    instruction: "Complete one research project, then tap the “Carry out Road research” tutorial.",
+  },
+  197: { // Tutorial 53 → Farm → MapChip 95
+    facilityName: "Ranch",
+    townRank: 2,
+    instruction: "Recruit a Rancher, then tap the “Build a Farmyard” tutorial.",
+  },
+};

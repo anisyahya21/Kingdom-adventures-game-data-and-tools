@@ -9,7 +9,9 @@ import {
 } from "@/lib/equipment-icons";
 import { Card } from "@/components/ui/card";
 import { FACILITIES } from "@/game-data/facilities";
-import { CANAL_AVAILABILITY, CANAL_RESEARCH_ID } from "@/game-data/research-availability";
+import { FACILITY_TUTORIALS } from "@/game-data/research-availability";
+import { DATA_ONLY_LABEL, DATA_ONLY_NOTE, dataOnlyFacility } from "@/game-data/facility-availability";
+import { Badge } from "@/components/ui/badge";
 import { getTownHallUpgradeCosts } from "@/game-data/town-hall-upgrade";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ToolIdentityArtwork } from "@/components/ka/tool-identity";
@@ -103,8 +105,7 @@ const facilities = data.f
   .filter((a) => a.id !== 10)
   .map((a) => {
     if (a.id === 7) return { ...a, mapLevels: portAreas };
-    if (a.research.some((r) => r.id === CANAL_RESEARCH_ID))
-      return { ...a, research: [], summary: CANAL_AVAILABILITY };
+    if (dataOnlyFacility(a.id)) return { ...a, research: [] };
     return a;
   });
 const facilityId = (id: string | null) => (id === "10" ? "7" : id);
@@ -131,7 +132,6 @@ const tips: Record<number, string> = {
   196: "An endless dungeon in Area Lv. 120. Every floor has a chest along the way and another at the end.",
   239: "Build an Airport to welcome visitors by airship.",
   201: "Sell items, equipment and skills for Copper Coins in Area Lv. 40.",
-  242: "No way to obtain the Flying Carpet through normal gameplay has been confirmed.",
   7: "Both Ports share one upgrade level. Higher levels extend visits and increase the Food cost at certain levels.",
   30: "Expands your territory by 8 tiles on each side. The Nighttime Meeting Place has no lookout slot.",
   31: "Assign one ally to take the night shift. The Low Watchtower extends your territory by 10 tiles on each side.",
@@ -160,14 +160,17 @@ const subtitles: Record<number, string> = {
   191: "Survey rewards",
   44: "Monster Feed unlock",
 };
-const name = (a: Entry) =>
-  a.id === 46
+const name = (a: Entry) => {
+  const research = a.research[0];
+  if (research && FACILITY_TUTORIALS[research.id]) return `${a.name} (${research.name})`;
+  return a.id === 46
     ? "Mystic Ore Mine"
     : a.id === 45
       ? "Ore Mine"
       : a.id === 47
         ? "Energy Mine"
         : a.name;
+};
 const hint = (a: Entry) =>
   subtitles[a.id] ??
   (a.warehouse
@@ -640,6 +643,7 @@ function Learn({ a }: { a: Entry }) {
       </Block>
     );
   const r = a.research[0],
+    tutorial = r && FACILITY_TUTORIALS[r.id],
     plots = data.plots.filter((p) =>
       p.fixtures.some((z) => z.facility === a.id && z.role !== "floor"),
     );
@@ -666,7 +670,9 @@ function Learn({ a }: { a: Entry }) {
           next tutorial to discover Monster Feed.
         </p>
       )}
-      {r && (
+      {r?.discovery === "unresolved" ? (
+        <p>Research unlock unconfirmed.</p>
+      ) : r && (
         <>
           <p>
             <b>{r.name} research</b> ·{" "}
@@ -675,7 +681,9 @@ function Learn({ a }: { a: Entry }) {
               : r.completionLimit + " completions"}{" "}
             · {r.perCompletion} per completion
           </p>
-          {r.discovery === "rank and inventory" ? (
+          {tutorial ? (
+            <p>Town rank {tutorial.townRank} or higher. {tutorial.instruction}</p>
+          ) : r.discovery === "rank and inventory" ? (
             <p>
               Reach town rank {r.bestRank} and have{" "}
               {r.requirements.join(" and ")} in stock. These are discovery
@@ -683,8 +691,6 @@ function Learn({ a }: { a: Entry }) {
             </p>
           ) : r.discovery === "initial" ? (
             <p>Available for research from the start.</p>
-          ) : r.discovery === "unresolved" ? (
-            <p>The discovery requirement is still unconfirmed.</p>
           ) : (
             a.id !== 90 &&
             r.triggers.map((t) => (
@@ -759,6 +765,20 @@ function Detail({
     rows = levels[id];
   const [int, setInt] = useState(""),
     [recipe, setRecipe] = useState("");
+  const unavailable = dataOnlyFacility(id);
+  if (unavailable) {
+    return (
+      <div className="fh-hero">
+        <div className="fh-portrait"><Art a={a} /></div>
+        <div>
+          <Badge variant="secondary">{DATA_ONLY_LABEL}</Badge>
+          <h2>{name(a)}</h2>
+          <p>{DATA_ONLY_NOTE}</p>
+          <p>{unavailable.explanation}</p>
+        </div>
+      </div>
+    );
+  }
   const r = rows?.[lv - 1],
     next = rows?.[lv],
     rank = data.ranks[lv],
@@ -1427,9 +1447,10 @@ function Tile({
   options: Props;
   open: () => void;
 }) {
-  const rows = levels[a.id],
-    facts = cardFacts(a, lv),
-    text = tips[a.id] || a.summary;
+  const unavailable = dataOnlyFacility(a.id),
+    rows = levels[a.id],
+    facts = unavailable ? [] : cardFacts(a, lv),
+    text = unavailable ? DATA_ONLY_NOTE : tips[a.id] || a.summary;
   const caption: Record<number, string> = {
     7: "Locations & shared upgrades",
     30: "Territory & research",
@@ -1459,7 +1480,9 @@ function Tile({
           </h2>
           <small>{groups[a.tab]}</small>
         </div>
-        {rows ? (
+        {unavailable ? (
+          <Badge variant="secondary" className="mt-2 self-start">{DATA_ONLY_LABEL}</Badge>
+        ) : rows ? (
           <Level value={lv} set={set} rank={a.id === 17} shared={a.id === 7} />
         ) : (
           <div className="fg-fixed">No level upgrades</div>
@@ -1488,7 +1511,7 @@ function Tile({
         {(!rows || facts.length < 2) && text && (
           <FacilityDescription id={a.id} text={text} />
         )}
-        <Upgrade a={a} lv={lv} options={options} />
+        {!unavailable && <Upgrade a={a} lv={lv} options={options} />}
         {lv === 99 && rows && <p>Maximum level reached</p>}
       </div>
       <button className="fg-open" onClick={open}>
@@ -1525,19 +1548,19 @@ export default function FacilityHub(props: Props) {
   }, [focus]);
   const terms = query.toLowerCase().trim().split(/\s+/);
   const entries = facilities.filter((a) => {
-    // Preserve the record for direct links. Reward box 998 has no known source.
-    if (a.id === 242) return false;
+    const dataOnly = dataOnlyFacility(a.id);
     const cat =
       filter === "all" ||
       filter === a.tab ||
       (filter === "storage" && a.warehouse) ||
       (filter === "recipes" && a.recipes.length) ||
-      (filter === "research" && a.research.length);
+      (filter === "research" && a.research.some((r) => r.discovery !== "unresolved"));
     if (!cat) return false;
     const corpus = [
       name(a),
       a.name,
       a.alias,
+      dataOnly ? DATA_ONLY_LABEL : "",
       hint(a),
       a.id === 7
         ? portAreas.map((n) => "Area Lv. " + n + " Lv " + n).join(" ")
@@ -1545,7 +1568,7 @@ export default function FacilityHub(props: Props) {
       [30, 31, 32].includes(a.id) ? "territory expansion" : "",
       [31, 32].includes(a.id) ? "lookout night shift" : "",
       a.recipes.map((z) => z.name),
-      a.itemPool.map((z) => z.name),
+      dataOnly ? [] : a.itemPool.map((z) => z.name),
       a.effects.map((z) => z.name),
       a.research.map((z) => z.name + " " + z.requirements.join(" ")),
       a.id === 17 ? "townhall" : "",

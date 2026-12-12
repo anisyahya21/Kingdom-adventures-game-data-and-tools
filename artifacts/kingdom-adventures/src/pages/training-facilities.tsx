@@ -7,6 +7,8 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { PLOT_SIZES } from "@/game-data/buildings";
+import { DATA_ONLY_LABEL, DATA_ONLY_NOTE, dataOnlyFacility } from "@/game-data/facility-availability";
+import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { getFacilityIcon, getFacilityIconByName, getFurnitureIcon } from "@/lib/equipment-icons";
 import { localSharedData } from "@/lib/local-shared-data";
@@ -457,6 +459,7 @@ export default function TrainingFacilitiesPage() {
                       )}
                       <div className="min-w-0">
                         <div className="truncate font-medium">{facility.name}</div>
+                        {dataOnlyFacility(facility.id) && <Badge variant="secondary" title={DATA_ONLY_NOTE}>{DATA_ONLY_LABEL}</Badge>}
                         <div className="text-xs text-muted-foreground">Facility ID {facility.id}</div>
                       </div>
                     </div>
@@ -526,6 +529,7 @@ export default function TrainingFacilitiesPage() {
           <DialogContent className="flex h-[calc(100dvh-1.5rem)] max-w-5xl flex-col gap-4 overflow-hidden p-4 sm:h-[calc(100dvh-2rem)] sm:p-6">
             <DialogHeader className="shrink-0 pr-8 text-left">
               <DialogTitle>XP surround · {activeFacility.name}</DialogTitle>
+              {dataOnlyFacility(activeFacility.id) && <p className="text-sm"><Badge variant="secondary">{DATA_ONLY_LABEL}</Badge> {DATA_ONLY_NOTE}</p>}
               <DialogDescription>Place XP emitters around the training facility. Room fixtures and built-in sources are shown as fixed; added emitters use their full footprint.</DialogDescription>
             </DialogHeader>
 

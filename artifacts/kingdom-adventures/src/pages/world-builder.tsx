@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RotateCw, Move, Layers, X, Undo2, Redo2, ZoomIn, ZoomOut, LocateFixed, Package, Waves, Search, Plus, Trash2, Maximize2, Minimize2, Eye, EyeOff } from 'lucide-react';
 import RuntimeWorldRenderTestPage from './runtime-world-render-test';
+import { DATA_ONLY_LABEL, DATA_ONLY_NOTE, dataOnlyFacility } from '@/game-data/facility-availability';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ToolHelp } from '@/components/ka/tool-help';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -396,7 +398,10 @@ export default function WorldBuilderPage() {
           </button>)}
           {tab==='dungeons'&&Object.values(BUILDER_ASSETS.dungeons).filter(d=>d.name.toLowerCase().includes(query.toLowerCase())).map(d=><button className="rounded-lg border bg-card p-2 hover:border-primary hover:bg-muted" key={d.chipId} onClick={()=>choose({...makeItem('dungeon'),dungeonChipId:d.chipId})}><img src={d.menuIcon} alt="" className={iconClass}/><span className="block text-sm font-medium">{d.name}</span><span className="text-xs text-muted-foreground">{d.width}×{d.height}</span></button>)}
           {visible.map(f=><button className="rounded-lg border bg-card p-2 hover:border-primary hover:bg-muted disabled:opacity-50" disabled={placementLimit(f.id)!==undefined&&placedCount(world.items,f.id)>=placementLimit(f.id)!} key={f.id} onClick={()=>choose(makeItem('facility',f.id))}>
-            <img src={BUILDER_ASSETS.facilities[String(f.id)].menuIcon} alt="" className={iconClass} loading="lazy"/><span className="mt-1 block text-sm font-medium">{f.name}</span>{placementLimit(f.id)!==undefined&&<span className="block text-xs font-medium">{placedCount(world.items,f.id)}/{placementLimit(f.id)} placed</span>}<span className="text-xs text-muted-foreground">{defaultFootprint(f.id).join('×')}{BUILDER_ASSETS.facilities[f.id].expandsTown&&f.id!==17?` · expands ${f.validRange}`:''}</span>
+            <img src={BUILDER_ASSETS.facilities[String(f.id)].menuIcon} alt="" className={iconClass} loading="lazy"/>
+            <span className="mt-1 block text-sm font-medium">{f.name}</span>
+            {dataOnlyFacility(f.id) && <Badge variant="secondary" title={DATA_ONLY_NOTE}>{DATA_ONLY_LABEL}</Badge>}
+            {placementLimit(f.id)!==undefined&&<span className="block text-xs font-medium">{placedCount(world.items,f.id)}/{placementLimit(f.id)} placed</span>}<span className="text-xs text-muted-foreground">{defaultFootprint(f.id).join('×')}{BUILDER_ASSETS.facilities[f.id].expandsTown&&f.id!==17?` · expands ${f.validRange}`:''}</span>
           </button>)}
         </div>
         {!visible.length&&tab!=='env'&&tab!=='dungeons'&&<p className="py-10 text-center text-muted-foreground">No facilities match your search.</p>}
