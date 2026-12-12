@@ -82,7 +82,7 @@ await Promise.all([
 ]);
 const vercel = JSON.parse(await readFile(path.join(root, "vercel.json"), "utf8"));
 const expectedRewrites = [
-  ...vercel.rewrites.filter(rule => rule.source.startsWith("/api/") || rule.source.startsWith("/ka-api/")),
+  ...vercel.rewrites.filter(rule => rule.source === "/optimizer-research/v1" || rule.source.startsWith("/api/") || rule.source.startsWith("/ka-api/")),
   ...rewrites,
   { source: "/guides/:slug", destination: "/_search/community-guide.html" },
 ];
