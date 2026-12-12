@@ -1217,7 +1217,7 @@ function EquipmentTable({ rows, showWeaponType = false }: { rows: EquipmentRow[]
               <td className="px-3 py-2 font-medium text-foreground">
                 <div className="flex items-center gap-2">
                   {getEquipmentIcon(null, row.name) && (
-                    <img src={getEquipmentIcon(null, row.name)!} alt="" className="h-10 w-10 shrink-0 object-contain" style={{ imageRendering: "pixelated" }} />
+                    <img loading="lazy" src={getEquipmentIcon(null, row.name)!} alt="" className="h-10 w-10 shrink-0 object-contain" style={{ imageRendering: "pixelated" }} />
                   )}
                   {row.name}
                 </div>

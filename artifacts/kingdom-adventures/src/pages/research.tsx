@@ -293,6 +293,7 @@ function RequirementsCell({
               <div key={`${entry.id}-${requirement.name}`} className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/20 px-1.5 py-1 text-xs">
                 {iconPath ? (
                   <img
+                    loading="lazy"
                     src={iconPath}
                     alt={requirement.name}
                     className="h-4 w-4 object-contain"
@@ -442,6 +443,7 @@ function ResearchTable({
                       >
                         {iconPath ? (
                           <img
+                            loading="lazy"
                             src={iconPath}
                             alt={entry.name}
                             className="h-9 w-9 object-contain"
@@ -453,6 +455,7 @@ function ResearchTable({
                       </button>
                     ) : iconPath ? (
                       <img
+                        loading="lazy"
                         src={iconPath}
                         alt={entry.name}
                         className="h-9 w-9 object-contain"
@@ -518,6 +521,7 @@ function HoardSummary({
               <div key={peak.name} className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-muted/20 px-1.5 py-1 text-xs">
                 {iconPath ? (
                   <img
+                    loading="lazy"
                     src={iconPath}
                     alt={peak.name}
                     className="h-4 w-4 object-contain"

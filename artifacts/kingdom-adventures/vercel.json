@@ -38,6 +38,15 @@
       ]
     },
     {
+      "source": "/dps-05233abe3414.wasm",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/static-v/(.*)",
       "headers": [
         {

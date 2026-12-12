@@ -128,10 +128,19 @@ const previewFrames = new WeakMap<HTMLCanvasElement, {
 
 function loadCharacterRules(): Promise<CharacterRules> {
   if (!rulesPromise) {
-    rulesPromise = fetch("/character_sprites/character-rules.json")
+    const rulesUrl = "/character_sprites/character-rules.json";
+    rulesPromise = fetch(rulesUrl)
       .then((response) => {
         if (!response.ok) throw new Error(`character rules ${response.status}`);
         return response.json() as Promise<CharacterRules>;
+      })
+      .then((rules) => {
+        // The rules JSON names the original directory. Use the same versioned
+        // directory as the rules themselves for the individual sprite sheets.
+        if (rules.spriteBase === "/character_sprites") {
+          return { ...rules, spriteBase: rulesUrl.slice(0, rulesUrl.lastIndexOf("/")) };
+        }
+        return rules;
       });
   }
   return rulesPromise;

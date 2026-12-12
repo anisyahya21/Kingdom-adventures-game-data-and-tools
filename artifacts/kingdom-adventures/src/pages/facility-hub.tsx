@@ -218,7 +218,7 @@ function Art({ a }: { a: Entry }) {
     getFurnitureIcon(a.name) ||
     getItemIcon(a.name);
   return icon ? (
-    <img className="fh-art" src={icon} alt="" />
+    <img className="fh-art" src={icon} alt="" loading="lazy" />
   ) : (
     <House aria-hidden />
   );

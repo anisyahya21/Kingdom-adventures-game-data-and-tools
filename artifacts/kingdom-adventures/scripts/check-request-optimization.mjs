@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -65,5 +66,38 @@ try {
   assert.match(result.code, /\$\{base\}static-v\/[a-f0-9]+\/website_icons/);
   assert.ok(result.code.includes('/ka-api/auth/session'));
   await plugin.closeBundle();
+
+  for (const dir of ['brand', 'homepage-artwork', 'icons', 'gacha/job-portraits', 'Images']) {
+    mkdirSync(path.join(fixture, dir), { recursive: true });
+    writeFileSync(path.join(fixture, dir, 'a.png'), 'original');
+  }
+  const thumb = 'Images/world-map-v2-thumbnail.jpg';
+  writeFileSync(path.join(fixture, thumb), 'map');
+  const art = versionStaticAssets({ artwork: true });
+  art.configResolved({publicDir: fixture, root: fixture, build:{outDir:'out'}});
+  await art.buildStart();
+  const unchanged = ['https://example.com/icons/a.png', '/nested/icons/a.png', '/api/session',
+    '/ka-api/auth/session', '/dps-coverage/19.json', '/event-reminder-sw.js'];
+  assert.equal(art.renderChunk(JSON.stringify(unchanged)), null);
+  const files = ['brand/a.png', 'homepage-artwork/a.png', 'icons/a.png', 'gacha/job-portraits/a.png', thumb];
+  const urls = () => JSON.parse(art.renderChunk(JSON.stringify(files.map(file => '/' + file))).code);
+  const firstUrls = urls();
+  assert.equal(art.transformIndexHtml('<link href="/brand/a.png">'), `<link href="${firstUrls[0]}">`);
+  await art.closeBundle();
+  for (const [i, url] of firstUrls.entries()) {
+    assert.match(url, /^\/static-v\/[a-f0-9]{20}\//);
+    assert.deepEqual(readFileSync(path.join(fixture, 'out', url)), readFileSync(path.join(fixture, files[i])));
+  }
+  writeFileSync(path.join(fixture, 'icons/a.png'), 'changed');
+  await art.buildStart();
+  assert.notEqual(urls()[2], firstUrls[2]);
+  assert.equal(art.renderChunk('"/world-assets/a.png"').code, result.code.match(/"[^"]+world-assets\/a.png"/)[0]);
 } finally { rmSync(fixture, { recursive: true, force: true }); }
+
+const config = JSON.parse(readFileSync('vercel.json', 'utf8'));
+const wasm = config.headers.find(rule => rule.source.endsWith('.wasm'));
+const digest = createHash('sha256').update(readFileSync('public' + wasm.source)).digest('hex');
+assert.equal(wasm.source, `/dps-${digest.slice(0, 12)}.wasm`);
+assert.ok(wasm.headers.some(header => header.key === 'Cache-Control' && header.value.includes('immutable')));
+assert.ok(readFileSync('src/workers/dps-comparison.worker.ts', 'utf8').includes(wasm.source.slice(1)));
 console.log(JSON.stringify({ outcome:'PASS', checks:['bounded map reuse','failed-load retry','concurrent session deduplication','fresh later sessions','content version changes','static URL transformation and copying','API URLs untouched'] }));

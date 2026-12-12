@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import { readdirSync, readFileSync } from "node:fs";
 import { versionStaticAssets } from "./scripts/version-static-assets.mjs";
 
 const rawPort = process.env.PORT ?? "5173";
@@ -14,6 +15,23 @@ if (Number.isNaN(port) || port <= 0) {
 
 const basePath = process.env.BASE_PATH ?? "/";
 
+// Ship the small optional sprite metadata with the map module. The dev
+// server still reads individual files so artist edits are immediately visible.
+function worldSpriteMetadata() {
+  const files: Record<string, number[]> = {};
+  for (const dir of ["chip", "nature", "building", "wall"]) {
+    const root = path.join(import.meta.dirname, "public/world-assets", dir);
+    for (const name of readdirSync(root).sort()) {
+      // Some seb.inf entries name extensionless optional files. Preserve
+      // exact names, including absences, instead of guessing an extension.
+      if (!name.includes(".") || /\.(opt|seb)$/.test(name)) {
+        files[dir + "/" + name] = [...readFileSync(path.join(root, name))];
+      }
+    }
+  }
+  return files;
+}
+
 export default defineConfig({
   base: basePath,
   // Worktrees may share installed dependencies, but each dev server needs its
@@ -21,7 +39,7 @@ export default defineConfig({
   cacheDir: path.resolve(import.meta.dirname, ".cache/vite"),
   optimizeDeps: { entries: ["index.html"] },
   plugins: await (async () => {
-    const plugins = [react(), tailwindcss(), versionStaticAssets()];
+    const plugins = [react(), tailwindcss(), versionStaticAssets({ artwork: true })];
 
     try {
       const { default: runtimeErrorOverlay } = await import(
@@ -68,6 +86,14 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          // Avoid separate HTTP requests for each shared navigation icon.
+          if (id.includes("/node_modules/lucide-react/")) return "ui-icons";
+        },
+      },
+    },
   },
   server: {
     port,
@@ -119,5 +145,8 @@ export default defineConfig({
     port,
     host: "0.0.0.0",
     allowedHosts: true,
+  },
+  define: {
+    __WORLD_SPRITE_METADATA__: JSON.stringify(process.env.NODE_ENV === "production" ? worldSpriteMetadata() : null),
   },
 });

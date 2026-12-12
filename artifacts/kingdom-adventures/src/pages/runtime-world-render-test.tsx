@@ -4959,7 +4959,17 @@ async function fetchArrayBufferUncached(path: string): Promise<ArrayBuffer> {
 
 const optionalBufferCache = createResourceCache<{ bytes: ArrayBuffer | null; status: number }>(192,
   value => value.status === 404 || (value.status >= 200 && value.status < 300));
+declare const __WORLD_SPRITE_METADATA__: Record<string, number[]> | null;
 async function fetchArrayBufferOptional(path: string): Promise<ArrayBuffer | null> {
+  // Only the four bundled directories have an exhaustive list of sidecars.
+  // Missing sidecars intentionally use the renderer's original null fallback.
+  if (typeof __WORLD_SPRITE_METADATA__ !== "undefined" && __WORLD_SPRITE_METADATA__) {
+    const match = /\/world-assets\/((?:chip|nature|building|wall)\/(?:[^/.]+|[^/]+\.(?:opt|seb)))$/.exec(path);
+    if (match) {
+      const bytes = __WORLD_SPRITE_METADATA__[decodeURIComponent(match[1])];
+      return bytes ? Uint8Array.from(bytes).buffer : null;
+    }
+  }
   const result = await optionalBufferCache(path, () => fetchArrayBufferOptionalUncached(path));
   return result.bytes;
 }
