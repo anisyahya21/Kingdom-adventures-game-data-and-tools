@@ -1,6 +1,7 @@
 export type PlayerProfile = {
   version: 1;
   equipment: Record<string, number>;
+  lockedEquipment?: string[];
   characters: Array<{
     id: string;
     jobName: string;
@@ -96,6 +97,7 @@ function stableProfile(profile: PlayerProfile) {
   return JSON.stringify({
     version: 1,
     equipment: Object.fromEntries(Object.entries(profile.equipment).sort(([a], [b]) => a.localeCompare(b))),
+    ...(profile.lockedEquipment?.length ? { lockedEquipment: [...profile.lockedEquipment].sort() } : {}),
     characters: profile.characters.map((character) => ({
       id: character.id,
       jobName: character.jobName,

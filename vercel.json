@@ -12,6 +12,10 @@
   ],
   "rewrites": [
     {
+      "source": "/optimizer-research/v1",
+      "destination": "https://br-empty-brook-bgitqm4z-optimizer.compute.c-9.eu-central-1.aws.neon.tech/v1"
+    },
+    {
       "source": "/ka-auth/discord-provider",
       "destination": "/api/discord-provider"
     },

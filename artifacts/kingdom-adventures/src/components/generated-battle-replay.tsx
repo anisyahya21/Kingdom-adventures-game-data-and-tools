@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import "./ka/simulator.css";
+import { farmingAudioSettings, type FarmingAudio } from "@/lib/farming-replay-sound";
 import { CombatSoundPlayer, combatSoundRequests, combatSoundOnscreen } from "@/lib/combat-sounds";
 import { HUMAN_CLIPS } from "@/lib/human-battle-animation";
 import { combatTrailsAt } from "@/lib/combat-trails";
@@ -243,7 +245,7 @@ function UnitRow({ unit, frame }: { unit: GeneratedUnitView; frame: GeneratedUni
   );
 }
 
-/** the recovered balloon art is drawn at 1.35x in the native-sized scene (80x24 -> 108x32) */
+/** The scene is scaled once by BattleStage. */
 const SKILL_BALLOON_SCALE = 1;
 
 /** `skill_balloon.png` is two stacked 80x24 frames (ally orange at y=0, enemy blue at y=24) */
@@ -267,7 +269,9 @@ function anchorNumber(value: string): number {
 function StageOverlayLayer({
   items,
   units,
+  viewWidth,
 }: {
+  viewWidth: number;
   items: GeneratedStageOverlay[];
   /** the replay's own units, so a release can resolve its declared invocation level */
   units: GeneratedUnitView[];
@@ -342,18 +346,17 @@ function StageOverlayLayer({
             </div>
           );
         }
-        /*
-         * skill: the recovered 80x24 balloon frame (orange ally / blue enemy) with the canonical
-         * icon, name and invocation label drawn INSIDE it. The native balloon is one opaque speech
-         * bubble, so the label belongs on the banner - a second black pill underneath it is a
-         * duplicate, not part of the recovered art.
-         */
+        // A caster at the edge can push the skill name out of frame. Keep the
+        // banner legible without moving the unit, impacts or floating damage.
         const balloonFrame = item.side === "enemy" ? SKILL_BALLOON_FRAMES.enemy : SKILL_BALLOON_FRAMES.ally;
+        const x = anchorNumber(item.anchor.left);
+        const inset = SKILL_BALLOON_SHEET.width * SKILL_BALLOON_SCALE / 2;
+        const balloonX = x < 0 || x > viewWidth ? x : Math.max(inset, Math.min(viewWidth - inset, x));
         return (
           <div
             key={item.key}
             className="pointer-events-none absolute"
-            style={{ left: item.anchor.left, top: `calc(${item.anchor.top} + ${feedbackDraw("skill", item.age).offsetY}px)`, transform: "translate(-50%, 0)", opacity: feedbackDraw("skill", item.age).alpha }}
+            style={{ left: balloonX, top: `calc(${item.anchor.top} + ${feedbackDraw("skill", item.age).offsetY}px)`, transform: "translate(-50%, 0)", opacity: feedbackDraw("skill", item.age).alpha }}
             data-skill-trigger={item.skillId}
           >
             {/*
@@ -442,7 +445,7 @@ function ChestSprite({ icon, name }: { icon: string | null; name: string | null 
   );
 }
 
-export function GeneratedBattleReplay({ initialRecord, embedded = false }: { initialRecord?: GeneratedBattleRecord; embedded?: boolean } = {}) {
+export function GeneratedBattleReplay({ initialRecord, embedded = false, onReturnToBuilds, farmingAudio }: { farmingAudio?: FarmingAudio; initialRecord?: GeneratedBattleRecord; embedded?: boolean; onReturnToBuilds?:()=>void } = {}) {
   // Desktop traces stay in memory, avoiding Web Storage's small per-origin quota.
   const read = useMemo(() => initialRecord ? { status: "ok" as const, record: initialRecord } : readGeneratedBattle(), [initialRecord]);
   const [record] = useState<GeneratedBattleRecord | null>(read.status === "ok" ? read.record : null);
@@ -641,16 +644,25 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
   const backgroundX = backgroundXForViewWidth(viewProfile.logicalViewWidth);
   const presentationRatio = verticalPresentationRatio(viewProfile);
   const lastStep = Math.max(0, frames.length - 1);
-  const soundPlayerRef = useRef<CombatSoundPlayer | null>(null);
+  const soundPlayerRef = useRef<CombatSoundPlayer | null>(farmingAudio?.player ?? null);
   const soundTickRef = useRef<number | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(false);
-  const [soundVolume, setSoundVolume] = useState(127);
-  const [soundLoading, setSoundLoading] = useState(false);
+  const [soundVolume, setSoundVolume] = useState(farmingAudio ? farmingAudioSettings.volume : 127);
+  const [soundLoading, setSoundLoading] = useState(!!farmingAudio?.ready);
   const [soundError, setSoundError] = useState(false);
   const soundTick = frames[Math.min(step, lastStep)]?.tick ?? 0;
+  const audible = soundEnabled && soundVolume > 0;
+  const soundAction = soundLoading ? "Loading battle sound" : soundError ? "Retry battle sound"
+    : audible ? "Mute battle sound" : "Unmute battle sound";
+  const changeVolume = (volume: number) => {
+    if (farmingAudio) farmingAudioSettings.volume = volume;
+    setSoundVolume(volume);
+    soundPlayerRef.current?.setVolume(volume);
+  };
   const toggleSound = async () => {
-    if (soundEnabled) {
+    if (audible) {
       soundPlayerRef.current?.stop();
+      if (farmingAudio) farmingAudioSettings.enabled = false;
       setSoundEnabled(false);
       return;
     }
@@ -658,14 +670,29 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
     setSoundError(false);
     try {
       soundPlayerRef.current ??= new CombatSoundPlayer();
-      soundPlayerRef.current.setVolume(soundVolume);
+      // Zero on the slider is silent too. A single tap should restore audible playback.
+      changeVolume(soundVolume || 127);
       await soundPlayerRef.current.prepare();
       soundTickRef.current = soundTick;
+      if (farmingAudio) farmingAudioSettings.enabled = true;
       setSoundEnabled(true);
     } catch { setSoundError(true); }
     finally { setSoundLoading(false); }
   };
-  useEffect(() => () => { soundPlayerRef.current?.close(); soundPlayerRef.current = null; }, []);
+  useEffect(() => {
+    let disposed = false;
+    farmingAudio?.ready?.then((ready) => {
+      if (disposed) return;
+      setSoundEnabled(ready);
+      setSoundLoading(false);
+      setSoundError(!ready);
+    });
+    return () => {
+      disposed = true;
+      soundPlayerRef.current?.close();
+      soundPlayerRef.current = null;
+    };
+  }, [farmingAudio]);
   useEffect(() => {
     const previous = soundTickRef.current;
     soundTickRef.current = soundTick;
@@ -1184,8 +1211,6 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
       },
       { current: 0, maximum: 0 as number | null },
     );
-  const aliveCount = (roster: GeneratedUnitView[]) =>
-    roster.filter((unit) => !(frame?.units[unit.unitId]?.dead ?? false)).length;
   const allyHp = hpTotals(allies);
   const enemyHp = hpTotals(enemies);
   const tickSummary = generatedTickSummary(frame?.events ?? [], nameOfUnit);
@@ -1202,7 +1227,7 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
   const reachedVerdict =
     outcome.verdict !== null && (verdictTick === null ? atFinalTick : currentTick >= verdictTick);
   const awardedBasis = outcome.rewardEntitlement?.awardedChestCountBasis ?? null;
-  const liveWord = reachedVerdict ? outcomeWord : "Fighting...";
+  const liveWord = reachedVerdict ? outcomeWord : playing ? "Fighting..." : "Paused";
   const chestsSoFar = generatedChestsAt(chestDrops, currentTick);
   /** only the chests the runner has already queued by the displayed tick - never a later drop */
   const visibleChestDrops = chestDrops.filter((drop) => drop.tick <= currentTick);
@@ -1234,8 +1259,13 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
       } at tick ${branch.result.command.tick}: ${branchReason}`
     : null;
 
+  // Keep each carried item's position stable as it is spent. The small potion is not a
+  // farming command. Include other declared stock for replays from the full simulator.
+  const belt = consumableRows.filter(row => row.declaredStock > 0 ||
+    row.label === "Holy Herb" || row.label === "Recovery Potion (L)")
+    .sort((a,b) => Number(a.label === "Holy Herb") - Number(b.label === "Holy Herb"));
   return (
-    <div className="mx-auto max-w-6xl space-y-3 px-3 py-4 sm:px-4 sm:py-6" data-generated-replay="loaded"
+    <div className="simReplay mx-auto max-w-6xl space-y-3 px-3 py-4 sm:px-4 sm:py-6" data-generated-replay="loaded"
       data-generated-store-version={GENERATED_BATTLE_STORE_VERSION}
       data-generated-encounter={record.summary.encounterId}
       data-generated-frame={frame?.index ?? 0}
@@ -1259,17 +1289,10 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
           </Badge>
           {branch ? <Badge variant="outline" data-generated-branch>variant fight</Badge> : null}
           <span className="text-xs text-muted-foreground" data-generated-subtitle>
-            {allies.length} allies vs {enemies.length} enemies · tick {currentTick} of{" "}
-            {frames.length ? frames[frames.length - 1].tick : 0}
+            {displayedReplay.finalState.windowed ? "Live simulation" : "Battle replay"}
           </span>
         </div>
-        {!embedded ? <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" className="min-h-11" onClick={downloadFightScenario} disabled={!activeScenario || displayedReplay.finalState.windowed || Boolean(branch && !branch.complete)} title="Import this scenario with the desktop optimizer; it includes the consumables used">
-            Optimizer JSON
-          </Button>
-          <Button size="sm" variant="outline" className="min-h-11" onClick={downloadFight} disabled={!activeScenario || displayedReplay.finalState.windowed || Boolean(branch && !branch.complete)} title="Download the complete replay, setup, and consumable actions">
-            Download fight JSON
-          </Button>
+        {onReturnToBuilds ? <Button className="min-h-11" size="sm" onClick={onReturnToBuilds}>Back to builds</Button> : !embedded ? <div className="flex flex-wrap gap-2">
           {/*
            * The primary "back" returns to the surface this fight was built on; a fight built in
            * the visual builder goes back there, and the raw setup editor is a separate diagnostic.
@@ -1301,37 +1324,31 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
         </p>
       ) : null}
 
-      {/*
-       * The arena frame: earned boxes inside the stage viewport, a compact HUD (team
-       * status, readable ally HP/MP, the current tick) and the action bar with the playback controls
-       * and the consumable buttons inside the same frame, so battlefield and items share one screen.
-       * `src/index.css` caps the arena from the viewport height, so a short desktop window shrinks the
-       * battlefield rather than separating the HUD from the items.
-       */}
+      {/* The battle stays at its native aspect. The prize tray and item belt extend
+          the scene above and below without covering the fighters or changing projection. */}
       <div className="ka-frame" data-battle-frame>
         <div className="ka-frame__hud">
-          <div className="ka-hud-status" data-generated-live-summary>
-            <span>
-              Allies {aliveCount(allies)}/{allies.length} · Enemies {aliveCount(enemies)}/{enemies.length}
-            </span>
-            <span className="text-muted-foreground">
-              Ally HP {allyHp.current}/{allyHp.maximum ?? "?"} · Enemy HP {enemyHp.current}/{enemyHp.maximum ?? "?"}
+          <div className="simTeamTitle">
+            <h3>Team HP &amp; MP</h3>
+            <span className="simChests" title="Queued chests are provisional until the battle ends">
+              <img src="/treasure-icons/54.png" alt=""/>{chestsSoFar} {chestsSoFar===1?"chest":"chests"} queued
             </span>
           </div>
           <BattleAllyVitals rows={allyVitals} />
-          <div className="ka-hud-tick" data-generated-tick-summary>
-            <span className="ka-hud-tick__label">tick {currentTick}</span>
-            <span className="ka-hud-tick__text" title={tickSummary.lines.length ? tickSummary.lines.join(" · ") : "No visible change at this tick."}>
-              {tickSummary.lines.length ? tickSummary.lines.join(" · ") : "No visible change at this tick."}
-            </span>
-            {currentSkill && currentSkill.kind === "skill" ? (
-              <span className="ka-hud-chip" data-generated-skill-trigger={currentSkill.skillId}>
-                {currentSkill.name ?? currentSkill.skillId} released
-              </span>
-            ) : null}
-          </div>
         </div>
         <div className="ka-frame__stage">
+          <div className="simTray" style={{backgroundImage:'linear-gradient(#28261f99,#28261fbb), url("'+arena.file+'")'}}>
+              <BattleTreasureStrip
+                inViewport
+                displayScale={sceneScale}
+                queued={chestsSoFar}
+                drops={visibleChestDrops}
+                atEnd={atFinalTick && !displayedReplay.finalState.windowed}
+                awarded={chestSummary.awarded}
+                awardedBasis={awardedBasis}
+                pending={chestSummary.pending}
+              />
+          </div>
 
           <BattleStage
             hostRef={stageHostRef}
@@ -1345,16 +1362,24 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
             arenaFile={arena.file}
             rowOffset={rowOffset}
             viewportOverlay={
-              <BattleTreasureStrip
-                inViewport
-                displayScale={sceneScale}
-                queued={chestsSoFar}
-                drops={visibleChestDrops}
-                atEnd={atFinalTick && !displayedReplay.finalState.windowed}
-                awarded={chestSummary.awarded}
-                awardedBasis={awardedBasis}
-                pending={chestSummary.pending}
-              />
+              <button
+                type="button"
+                className="simSpeaker"
+                aria-label={soundAction}
+                title={soundAction}
+                disabled={soundLoading}
+                data-muted={!audible}
+                onClick={() => void toggleSound()}
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" shapeRendering="crispEdges">
+                  <path d="M1 8h5V6h2V4h2V2h2v20h-2v-2H8v-2H6v-2H1Z" />
+                  {audible ? (
+                    <path d="M14 7h2v2h2v6h-2v2h-2v-3h2v-4h-2ZM17 3h2v2h2v2h2v10h-2v2h-2v2h-2v-3h2v-2h2V8h-2V6h-2Z" />
+                  ) : (
+                    <path d="M14 7h2v2h2v2h1V9h2V7h2v3h-2v1h-1v2h1v1h2v3h-2v-2h-2v-2h-1v2h-2v2h-2v-3h2v-1h1v-2h-1v-1h-2Z" />
+                  )}
+                </svg>
+              </button>
             }
           >
             {stageEntries.map(({ placement, unit, unitFrame, cell, depth }) => {
@@ -1482,7 +1507,7 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
                 ))}
               </span>
             ))}
-            <StageOverlayLayer items={overlays} units={units} />
+            <StageOverlayLayer items={overlays} units={units} viewWidth={viewProfile.logicalViewWidth} />
           </BattleStage>
           {/*
            * The verdict popup binds to the runner's own verdict tick (`finalState.verdictTick`), the frame
@@ -1517,25 +1542,20 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
               </Button>
             </>
           ) : null}
-        </div>
-        <div className="ka-frame__actions" data-battle-action-bar>
-          {/*
-           * Items first: the shelf sits directly under the battlefield it acts on, and the playback
-           * transport closes the frame underneath it.
-           */}
-          {!embedded ? <>
-          <div className="ka-hud-actionlabel">
-            <span className="ka-hud-strip__label">Items</span>
-            <span className="ka-hud-actionlabel__hint">tap to use one now</span>
-          </div>
+          {!embedded && <div className="simBelt" role="group" aria-label="Battle items">
           <ConsumableActionBar
-            rows={consumableRows}
+            rows={belt}
             tick={currentTick}
             busy={busyConsumable}
             blockedReason={consumableBlockedReason}
             onUse={useConsumable}
           />
-          </> : null}
+          </div>}
+        </div>
+        <div className="ka-frame__actions" data-battle-action-bar>
+          <div className="simPlaybackTitle"><h3>Playback</h3>
+            <span>Tick {currentTick} · {Math.floor(currentTick/1200)}:{String(Math.floor(currentTick/20)%60).padStart(2,"0")}</span>
+          </div>
           {branch && !branch.complete ? (
             <p className="ka-hud-resolving" data-generated-branch-pending={branch.jobId ?? "unavailable"}>
               {branch.note ?? "the rest of this branch is still resolving"}
@@ -1543,15 +1563,14 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
           ) : null}
           <div className="ka-hud-controls" data-generated-controls>
             <Button size="sm" variant="outline" onClick={() => void toggleSound()} disabled={soundLoading}
-              aria-pressed={soundEnabled} data-action="toggle-sound">
-              {soundLoading ? "Loading sound…" : soundError ? "Retry sound" : soundEnabled ? "Sound on" : "Sound off"}
+              aria-pressed={audible} data-action="toggle-sound">
+              {soundLoading ? "Loading sound…" : soundError ? "Retry sound" : audible ? "Sound on" : "Sound off"}
             </Button>
             <label className="flex items-center gap-2 text-xs">
               Volume
               <input aria-label="Battle sound volume" data-action="sound-volume" type="range" min={0} max={255} step={1}
                 className="h-11 w-24" value={soundVolume} onChange={(event) => {
-                  const volume = Number(event.currentTarget.value);
-                  setSoundVolume(volume); soundPlayerRef.current?.setVolume(volume);
+                  changeVolume(Number(event.currentTarget.value));
                 }} />
               <output className="w-8">{Math.round(soundVolume * 100 / 255)}%</output>
             </label>
@@ -1571,6 +1590,7 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
               Next ▶
             </Button>
             <input
+              aria-label="Replay timeline"
               type="range"
               min={0}
               max={lastStep}
@@ -1603,10 +1623,6 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
           </div>
         </div>
       </div>
-      <p className="text-[11px] text-muted-foreground" data-generated-stage-fallback>
-        {stageFallbackNote}
-      </p>
-
       {/* Feedback for the last item click: what the runner changed, printed from its own acceptance. */}
       {branch ? (
         <div className="space-y-1 rounded-md border border-emerald-500/40 bg-emerald-500/5 px-3 py-2 text-xs" data-generated-branch-changes>
@@ -1757,6 +1773,32 @@ export function GeneratedBattleReplay({ initialRecord, embedded = false }: { ini
           </span>
         </summary>
         <div className="mt-3 space-y-4">
+          <div className="ka-hud-tick" data-generated-tick-summary>
+            <span className="ka-hud-tick__label">tick {currentTick}</span>
+            <span className="ka-hud-tick__text" title={tickSummary.lines.length ? tickSummary.lines.join(" · ") : "No visible change at this tick."}>
+              {tickSummary.lines.length ? tickSummary.lines.join(" · ") : "No visible change at this tick."}
+            </span>
+            {currentSkill && currentSkill.kind === "skill" ? (
+              <span className="ka-hud-chip" data-generated-skill-trigger={currentSkill.skillId}>
+                {currentSkill.name ?? currentSkill.skillId} released
+              </span>
+            ) : null}
+          </div>
+          {!embedded && !onReturnToBuilds && <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" className="min-h-11" onClick={downloadFightScenario} disabled={!activeScenario || displayedReplay.finalState.windowed || Boolean(branch && !branch.complete)} title="Import this scenario with the desktop optimizer; it includes the consumables used">
+            Optimizer JSON
+          </Button>
+          <Button size="sm" variant="outline" className="min-h-11" onClick={downloadFight} disabled={!activeScenario || displayedReplay.finalState.windowed || Boolean(branch && !branch.complete)} title="Download the complete replay, setup, and consumable actions">
+            Download fight JSON
+          </Button>
+          </div>}
+          <p className="text-xs text-muted-foreground" data-generated-live-summary>
+            Ally HP {allyHp.current}/{allyHp.maximum ?? "?"} · Enemy HP {enemyHp.current}/{enemyHp.maximum ?? "?"}
+          </p>
+      <p className="text-[11px] text-muted-foreground" data-generated-stage-fallback>
+        {stageFallbackNote}
+      </p>
+
           <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader className="pb-3">

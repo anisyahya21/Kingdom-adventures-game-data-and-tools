@@ -28,6 +28,7 @@ export type ProfileGoalInventoryItem = {
   ownership: "owned" | "unowned" | "unknown";
   currentLevel: number | null;
   quantity?: number;
+  levelLocked?: boolean;
 };
 
 export type ProfileGoalSearchInput = {
@@ -107,7 +108,7 @@ export function normalizedMaxDeviationBound(
   }));
 }
 
-type OwnedLevel = { level: number; quantity: number };
+type OwnedLevel = { level: number; quantity: number; levelLocked: boolean };
 type Candidate = { item: string; currentLevel: number; level: number; contribution: Record<string, number> };
 type SearchEvent = { kind: "node" } | { kind: "build"; build: ProfileGoalBuild };
 
@@ -116,7 +117,7 @@ function clampPositiveInteger(value: number | undefined, fallback: number, maxim
   return Math.max(1, Math.min(maximum, Math.floor(value!)));
 }
 
-function ownedCurrentLevels(inventory: ProfileGoalInventoryItem[]): Map<string, OwnedLevel> {
+export function ownedCurrentLevels(inventory: ProfileGoalInventoryItem[]): Map<string, OwnedLevel> {
   const items = new Map<string, OwnedLevel>();
   for (const row of inventory) {
     if (row.ownership !== "owned" || !row.item.trim()) continue;
@@ -126,13 +127,14 @@ function ownedCurrentLevels(inventory: ProfileGoalInventoryItem[]): Map<string, 
     const level = row.currentLevel!;
     const quantity = row.quantity ?? 1;
     if (!previous) {
-      items.set(row.item, { level, quantity });
+      items.set(row.item, { level, quantity, levelLocked: !!row.levelLocked });
     } else {
       // A profile normally has one shared-level stack per item type. If duplicate rows arrive,
       // preserve the model's conservative shared level and combined owned-copy count.
       items.set(row.item, {
         level: Math.max(previous.level, level),
         quantity: Math.min(999, previous.quantity + quantity),
+        levelLocked: previous.levelLocked || !!row.levelLocked,
       });
     }
   }
@@ -208,7 +210,7 @@ function* enumerateCharacter(
       if (!owned) continue;
       const requestedMax = Number.isFinite(input.maxLevel) ? Math.floor(input.maxLevel!) : 99;
       const maxLevel = Math.max(owned.level, Math.min(99, Math.max(1, requestedMax)));
-      const lastLevel = inventoryPolicy === "owned-upgrades" ? maxLevel : owned.level;
+      const lastLevel = inventoryPolicy === "owned-upgrades" && !owned.levelLocked ? maxLevel : owned.level;
       for (let level = owned.level; level <= lastLevel; level += 1) {
         candidates.push({ item, currentLevel: owned.level, level, contribution: contributionOf(item, level) });
       }

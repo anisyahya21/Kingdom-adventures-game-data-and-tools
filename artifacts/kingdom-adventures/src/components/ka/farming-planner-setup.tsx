@@ -1,10 +1,14 @@
-import { EncounterCards } from "@/components/ka/encounter-cards";
+import "./farming-setup.css";
+import { comparisonHerbs } from "@/lib/dps-comparison-policy";
+import { ENCOUNTER_FAMILIES } from "@/lib/battle-setup";
+import { switchEncounterFamily } from "@/lib/farming-planner";
+import { CharacterPreviewCanvas } from "@/components/character-preview-canvas";
+import { ToolIdentityArtwork } from "./tool-identity";
 import { useState } from "react";
 import { Link } from "wouter";
-import { Check, ChevronDown, FlaskConical, Heart, Package, Settings2, Users, WandSparkles } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useLocalFeature } from "@/hooks/sync/use-local-feature";
@@ -13,16 +17,6 @@ import { ENCOUNTER_BY_ID } from "@/lib/battle-setup";
 import type { SavedRoster } from "@/lib/account-rosters";
 import { DEFAULT_FARMING_SETTINGS, FARMING_PLANNER_KEY, normalizeFarmingSettings, type FarmingPlannerSettings } from "@/lib/farming-planner";
 import { ResearchStrategyBank } from "@/components/ka/research-strategy-bank";
-
-const selectClass = "h-11 w-full min-w-0 rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring";
-
-function Permission({ label, checked, onChange, icon: Icon }: { label: string; checked: boolean; onChange: (checked: boolean) => void; icon: typeof Users }) {
-  return <label className={`flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border px-3 transition-colors ${checked ? "border-primary/30 bg-primary/5" : "border-input bg-background"}`}>
-    <span className="flex items-center gap-2 min-w-0 text-xs sm:text-sm"><Icon className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />{label}</span>
-    <input type="checkbox" className="peer sr-only" checked={checked} onChange={(event) => onChange(event.target.checked)} />
-    <span aria-hidden="true" className={`relative h-5 w-9 shrink-0 rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 ${checked ? "bg-primary" : "bg-muted-foreground/30"}`}><span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-transform ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`} /></span>
-  </label>;
-}
 
 export function FarmingPlannerSetup({ onSearch, onSettingsChange, children }: { onSearch: (settings: FarmingPlannerSettings) => void; onSettingsChange: () => void; children?: React.ReactNode }) {
   const [rawSettings, setRawSettings] = useLocalFeature<unknown>(FARMING_PLANNER_KEY, DEFAULT_FARMING_SETTINGS);
@@ -34,69 +28,122 @@ export function FarmingPlannerSetup({ onSearch, onSettingsChange, children }: { 
   const [rosterTab, setRosterTab] = useState<"characters" | "equipment">("characters");
   const [filter, setFilter] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
-  const [error, setError] = useState("");
   const selected = ENCOUNTER_BY_ID.get(settings.encounterId)!;
-  const [encountersOpen, setEncountersOpen] = useState(false);
-  const eligibleCount = profile.characters.filter((row) => !settings.excludedCharacters.includes(row.id)).length;
+
+  const eligible=profile.characters.filter(row=>!settings.excludedCharacters.includes(row.id));
+  const eligibleCount=eligible.length;
+  const excludedCount=settings.excludedCharacters.length+settings.reservedEquipment.length;
+  const consumables=settings.allowConsumables&&[settings.holyHerbLimit && settings.holyHerbLimit+" herbs",settings.recoveryPotionLimit && settings.recoveryPotionLimit+" potions"].filter(Boolean).join(" · ") || "None";
+  const herbs = comparisonHerbs(settings);
+  const searchButton=eligibleCount?<Button className="run" onClick={requestSearch}>Find DPS</Button>:profile.characters.length?<Button className="run" onClick={()=>setRosterOpen(true)}>Review exclusions</Button>:<Link className="run flex items-center justify-center px-3" href="/player-profile">Add a character</Link>;
+  const lockCount = profile.lockedEquipment?.filter(name => !settings.reservedEquipment.includes(name)).length ?? 0;
   const inventoryCount = Object.keys(profile.equipment).filter((name) => !settings.reservedEquipment.includes(name)).length;
   const currentRoster = rosters.find((row) => row.id === settings.startingTeamId);
 
   function update(patch: Partial<FarmingPlannerSettings>) {
     setRawSettings((previous: unknown) => ({ ...normalizeFarmingSettings(previous), ...patch }));
-    onSettingsChange(); setError("");
+    if (children) onSettingsChange();
   }
   function toggleList(key: "excludedCharacters" | "reservedEquipment", value: string) {
     const list = settings[key]; update({ [key]: list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value] });
   }
   function requestSearch() {
-    if (settings.levelUpGear && (!/^\d+$/.test(settings.maxGearLevel) || Number(settings.maxGearLevel) < 1 || Number(settings.maxGearLevel) > 99)) { setError("Choose a maximum equipment level from 1 to 99."); setMoreOpen(true); return; }
 
-    setError(""); onSearch({ ...settings, useProfile: true, trainCharacters: false });
+    onSearch({ ...settings, useProfile: true, trainCharacters: false });
   }
-  return <div className="space-y-5">
-    <Card className="overflow-hidden border-border shadow-sm">
-      <CardContent className="space-y-5 p-4 sm:p-6">
-        <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
-          <div className="space-y-2"><p className="text-xs font-medium">Encounter</p><button type="button" aria-expanded={encountersOpen} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border px-3 text-left text-sm hover:bg-muted/40" onClick={() => setEncountersOpen(!encountersOpen)}><span>{selected.familyName} · {selected.difficultyName}</span><span className="shrink-0 text-xs text-primary">{encountersOpen ? "Close" : "Change"}</span></button></div>
-          <label className="space-y-2 text-xs font-medium"><span className="block">Goal</span><select aria-label="Goal" className={selectClass} value={settings.goal} onChange={(event) => update({ goal: event.target.value as FarmingPlannerSettings["goal"] })}><option value="rewards">Farm rewards</option><option value="clear">Clear encounter</option></select></label>
+  const family = ENCOUNTER_FAMILIES.find(f=>f.id===selected.familyId)!;
+  const reviewing=Boolean(children);
+  const title=family.name.split(" — ").at(-1);
+  const noTeam=!settings.placeholderSupports&&currentRoster?.characters.length!==6;
+  const goalLabel=settings.goal==="clear"?"Clear encounter":"Farm rewards";
+  const setGoal=(goal:"rewards"|"clear")=>update({goal});
+  const switchSupports=(example:boolean)=>update({placeholderSupports:example,startingTeamId:example?"":currentRoster?.id??rosters.find(r=>r.characters.length===6)?.id??""});
+  return <div className="kaFarm">
+    {reviewing ? <>
+      <div className="row split resultsHead">
+        <div className="row"><ToolIdentityArtwork artworkKey="/combat/multi-box" size={45}/>
+          <div><h2 className="sectionTitle">{title} · {selected.difficultyName}</h2>
+          <p className="meta">{goalLabel} · {settings.levelUpGear ? "Upgrades allowed" : "Owned gear"} · {herbs ? "Up to "+herbs+" Holy Herbs" : "No items"} · Fixed supports, continuous healer MP</p></div>
         </div>
-        {encountersOpen && <EncounterCards encounterId={settings.encounterId} onSelect={(encounterId) => { update({ encounterId }); setEncountersOpen(false); }} />}
-        <div className="grid grid-cols-2 gap-3 border-t pt-5 sm:grid-cols-2">
-          <div className="space-y-2"><p className="text-xs font-medium">Build using</p><div className="flex h-11 items-center rounded-lg border px-3 text-sm">My profile</div></div>
-          <div className="space-y-2"><p className="text-xs font-medium">Equipment</p><Permission label="Level up gear" checked={settings.levelUpGear} onChange={(levelUpGear) => update({ levelUpGear })} icon={Package} /></div>
-
-
+        <Button variant="outline" onClick={onSettingsChange}>Edit setup</Button>
+      </div>
+      {children}
+    </> : <>
+    <div className="layout">
+      <section className="blockBox encounters">
+        <div className="row split">
+          <h2 className="sectionTitle">Encounter</h2>
+          <span className="meta">{selected.enemyTotal} enemies · Lv. {selected.levelField}</span>
         </div>
-        <div className="rounded-lg border bg-muted/10 p-3">
-          <p className="mb-2 text-xs font-medium">Improve survivability</p>
-          <div className="flex flex-wrap gap-x-6 gap-y-2">{(["hp", "mp", "def"] as const).map((stat) => <label key={stat} className="flex min-h-9 cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-primary" checked={settings.maximizeStats.includes(stat)} onChange={(event) => update({ maximizeStats: event.target.checked ? [...settings.maximizeStats, stat] : settings.maximizeStats.filter((value) => value !== stat) })} />Maximize {stat.toUpperCase()}</label>)}</div>
-          <p className="mt-1 text-xs text-muted-foreground">Improve these stats at the same largest stat deviation. Different combinations can produce different rewards.</p>
+        <div className="selects">
+          <select aria-label="Encounter" value={family.id} onChange={e=>update({encounterId:switchEncounterFamily(settings,e.target.value).encounterId})}>
+            {ENCOUNTER_FAMILIES.map(f=><option key={f.id} value={f.id}>{f.name.split(" — ").at(-1)}</option>)}
+          </select>
+          <select aria-label="Difficulty" value={selected.id} onChange={e=>update({encounterId:Number(e.target.value)})}>
+            {family.variants.map(v=><option key={v.id} value={v.id}>{v.difficultyName}</option>)}
+          </select>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg border bg-muted/15 px-3 text-sm"><span className="flex items-center gap-2"><Heart className="h-4 w-4 shrink-0 text-muted-foreground" /><span>Use placeholder healer & fodders</span></span><input type="checkbox" className="h-4 w-4 shrink-0 accent-primary" checked={settings.placeholderSupports} onChange={(event) => update({ placeholderSupports: event.target.checked })} /></label>
-          <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg border bg-muted/15 px-3 text-sm"><span className="flex items-center gap-2"><FlaskConical className="h-4 w-4 shrink-0 text-muted-foreground" />Allow consumables</span><input type="checkbox" className="h-4 w-4 shrink-0 accent-primary" checked={settings.allowConsumables} onChange={(event) => update({ allowConsumables: event.target.checked })} /></label>
+        <div className="seg" role="group" aria-label="Goal">
+          <button type="button" className="pick" aria-pressed={settings.goal==="rewards"} onClick={()=>setGoal("rewards")}>Farm rewards</button>
+          <button type="button" className="pick" aria-pressed={settings.goal==="clear"} onClick={()=>setGoal("clear")}>Clear encounter</button>
         </div>
-        {settings.allowConsumables && <div className="rounded-lg border bg-muted/10 p-3">
-          <p className="mb-3 text-xs font-medium">Maximum uses per encounter</p>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="space-y-2 text-xs"><span>Holy Herbs</span><Input aria-label="Holy Herbs per encounter" type="number" min={0} max={999} value={settings.holyHerbLimit} onChange={(event) => update({ holyHerbLimit: Math.max(0, Math.min(999, Math.trunc(Number(event.target.value) || 0))) })} /></label>
-            <label className="space-y-2 text-xs"><span>Recovery Potions (L)</span><Input aria-label="Recovery Potions (L) per encounter" type="number" min={0} max={999} value={settings.recoveryPotionLimit} onChange={(event) => update({ recoveryPotionLimit: Math.max(0, Math.min(999, Math.trunc(Number(event.target.value) || 0))) })} /></label>
+        <div className="rule"/>
+        <div className="row split">
+          <h3>Team &amp; equipment</h3>
+          <button type="button" className="linkButton" onClick={()=>setMoreOpen(!moreOpen)} aria-expanded={moreOpen}>More settings <ChevronDown className="size-4"/></button>
+        </div>
+        {moreOpen&&<label className="compact smallTitle">Target matching<select aria-label="Target matching" value={settings.targetMatching} onChange={e=>update({targetMatching:e.target.value as FarmingPlannerSettings["targetMatching"]})}><option value="nearby">Closest available builds</option><option value="exact">Exact ATK, SPD, LCK and DEX</option></select></label>}
+        <div className="teamOptions">
+          <label className="check"><input type="checkbox" checked={settings.levelUpGear} onChange={e=>update({levelUpGear:e.target.checked})}/>Allow gear upgrades</label>
+          {settings.levelUpGear && <p className="meta">Lock an item’s level in <Link className="underline underline-offset-2 text-primary" href="/player-profile?from=multi-box">My Profile → Equipment</Link> to keep using it without upgrading it.</p>}
+          <label className="check"><input type="checkbox" checked={settings.placeholderSupports} onChange={e=>switchSupports(e.target.checked)}/>Use a sample healer and 4 Scholars for replay</label>
+          {!settings.placeholderSupports&&<div className="compact"><label className="compact smallTitle">Replay team<select value={currentRoster?.id??""} onChange={e=>update({startingTeamId:e.target.value})}><option value="">Choose a saved team</option>{rosters.map(r=><option key={r.id} value={r.id}>{r.name} · {r.characters.length} members</option>)}</select></label><p className="meta">{noTeam?"You can search now. Choose a six-character team to run a fight.":"The DPS replaces slot 1 for this fight. Slots 2–6 stay the same."}</p>{!rosters.length&&<Link className="linkButton" href="/combat/multi-box/simulator">Create a team in Simulator</Link>}</div>}
+        </div>
+        <div className="compact">
+          <p className="meta">Prioritize these stats when finding candidates</p>
+          <div className="row stats">{(["hp","mp","def"] as const).map(stat=><label key={stat} className="check"><input type="checkbox" checked={settings.maximizeStats.includes(stat)} onChange={e=>update({maximizeStats:e.target.checked?[...settings.maximizeStats,stat]:settings.maximizeStats.filter(v=>v!==stat)})}/>{stat.toUpperCase()}</label>)}</div>
+        </div>
+        <div className="rule"/>
+        <div className="compact">
+          <label className="check"><input type="checkbox" checked={settings.allowConsumables} onChange={e=>update({allowConsumables:e.target.checked})}/>Allow consumables</label>
+          {settings.allowConsumables&&<><div className="fields">{([["holyHerbLimit","Holy Herbs"],["recoveryPotionLimit","Recovery Potions (L)"]] as const).map(([field,label])=><label key={field} className="compact smallTitle">{label}<Input type="number" min={0} max={999} aria-label={label+" per encounter"} value={settings[field]} onChange={e=>update({[field]:Math.min(999,Math.max(0,Math.floor(Number(e.target.value)||0)))})}/></label>)}</div>
+          <p className="meta">{settings.holyHerbLimit+settings.recoveryPotionLimit===0?"Both limits are zero. No consumables will be available.":"Use items manually in a replay. Only Holy Herbs affect the ranking."}</p></>}
+        </div>
+      </section>
+      <aside className="overview">
+        <section className="blockBox profile">
+          <div className="row split"><h3>My profile</h3><Link href="/player-profile" className="linkButton">Edit profile</Link></div>
+          <div className="row profileRow">
+            {eligible.slice(0,3).map(c=><CharacterPreviewCanvas key={c.id} jobName={c.jobName} rank={c.rank} variant={c.gender===1?2:1} equipState="right" scale={2} poseFrame={0} label={c.jobName} className="h-12 w-12 object-contain"/>)}
+            <div><strong>{eligibleCount} eligible {eligibleCount===1?"character":"characters"}</strong>
+            <p className="meta">{eligibleCount===1?eligible[0].jobName+" · Rank "+eligible[0].rank+" · ":""}{inventoryCount} gear {inventoryCount===1?"type":"types"}</p></div>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">0 means none. A longer fight can run out; it cannot exceed these limits.</p>
-        </div>}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end"><label className="min-w-0 flex-1 space-y-2 text-xs font-medium"><span className="block">Starting team</span><select aria-label="Starting team" className={selectClass} value={currentRoster?.id ?? ""} onChange={(event) => update({ startingTeamId: event.target.value })}><option value="">Find automatically</option>{rosters.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label><Button variant="outline" className="min-h-11 gap-2" onClick={() => setRosterOpen(true)}><Users className="h-4 w-4" />Exclude characters & gear{settings.excludedCharacters.length + settings.reservedEquipment.length > 0 && <Badge variant="secondary">{settings.excludedCharacters.length + settings.reservedEquipment.length}</Badge>}</Button></div>
-        <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">{settings.useProfile ? <><span className="inline-flex items-center gap-1.5 font-medium text-foreground"><span className={`h-1.5 w-1.5 rounded-full ${eligibleCount ? "bg-primary" : "bg-muted-foreground"}`} />{eligibleCount ? "Profile loaded" : "Profile needs characters"}</span><span>{eligibleCount} characters · {inventoryCount} gear types</span><Link href="/player-profile" className="inline-flex min-h-9 items-center text-primary hover:underline">Edit profile</Link></> : <><Badge variant="secondary">Theoretical builds</Badge><span>Ownership restrictions off</span></>}</div>
-          <Button className="min-h-11 gap-2 px-6" onClick={requestSearch}><WandSparkles className="h-4 w-4" />Find DPS</Button>
-        </div>
-      </CardContent>
-    </Card>
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-muted-foreground"><p>{settings.levelUpGear ? `Gear up to Lv${settings.maxGearLevel || "—"}` : "Current gear levels"} · Current training · Weak & full strength</p><Button variant="ghost" className="min-h-11 gap-2 text-xs" onClick={() => setMoreOpen((value) => !value)} aria-expanded={moreOpen}><Settings2 className="h-4 w-4" />More settings<ChevronDown className={`h-3.5 w-3.5 transition-transform ${moreOpen ? "rotate-180" : ""}`} /></Button></div>
+          {profile.characters.length>0&&<button type="button" className="linkButton exclude" onClick={()=>setRosterOpen(true)}>Exclude characters &amp; gear{excludedCount>0&&<Badge>{excludedCount}</Badge>}</button>}
+          <div className="action">{searchButton}</div>
+        </section>
+        <section className="summary" aria-label="Current setup" aria-live="polite">
+          <div className="row">
+            <ToolIdentityArtwork artworkKey="/combat/multi-box" size={72}/>
+            <div><p className="goalLabel">{goalLabel}</p><h2>{title}</h2><p>{selected.difficultyName} difficulty</p></div>
+          </div>
+          <dl>
+            <dt>Gear</dt><dd>{settings.levelUpGear ? (lockCount ? "Upgrades allowed · "+lockCount+" locked" : "Upgrades allowed") : "Owned levels"}</dd>
+            <dt>Replay team</dt><dd>{settings.placeholderSupports?"1 Wizard + 4 Scholars":currentRoster?.name||"Choose a team"}</dd>
+            <dt>Survival</dt><dd>{settings.maximizeStats.join(" · ").toUpperCase()||"No extra priority"}</dd>
+            <dt>Replay items</dt><dd>{consumables}</dd>
+          </dl>
+        </section>
+        <p className="meta note"><strong>Rank by {settings.goal==="rewards"?"average chests":"win rate"}</strong> with fixed supports, continuous healer MP and {herbs ? "up to "+herbs+" Holy Herbs per fight" : "no items"}. Replays use your chosen team.</p>
+      </aside>
+    </div>
+    <div className="mobileAction"><div><strong>{title} · {selected.difficultyName}</strong><p className="meta">{goalLabel}</p></div>{searchButton}</div>
+    </>}
     <ResearchStrategyBank encounter={settings.encounterId} />
-    {moreOpen && <Card><CardContent className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5"><label className="space-y-2 text-xs font-medium">Maximum equipment level<Input aria-label="Maximum equipment level" className="h-11" inputMode="numeric" type="number" min="1" max="99" disabled={!settings.levelUpGear} value={settings.maxGearLevel} onChange={(event) => update({ maxGearLevel: event.target.value })} /></label><label className="space-y-2 text-xs font-medium">Target matching<select aria-label="Target matching" className={selectClass} value={settings.targetMatching} onChange={(event) => update({ targetMatching: event.target.value as FarmingPlannerSettings["targetMatching"] })}><option value="nearby">Closest available builds</option><option value="exact">Exact targets only</option></select></label></CardContent></Card>}
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    {children}
-    <details className="text-xs text-muted-foreground"><summary className="min-h-11 cursor-pointer py-3">Support & consumable assumptions</summary><div className="space-y-2 pb-4 leading-6"><p>{settings.placeholderSupports ? "Only the DPS comes from your profile. Simulation uses a fixed synthetic Wizard S healer and four Scholar fodders; these are not your account’s support characters." : "Select a saved six-character starting team. Simulation replaces its first character with the selected DPS and keeps the other five."}</p><p>Optimizer HP, MP, and DEF are not automatically imposed as DPS requirements. Herb dependence needs a simulation; low MP alone does not exclude a character.</p><p>Legal equipment weakness and weakness-removal skill variants remain search choices. Skill ownership is not recorded in the profile, so required skills must be checked.</p></div></details>
+
+    <details className="text-xs text-muted-foreground"><summary className="min-h-11 cursor-pointer py-3">How comparisons and replays work</summary>
+      <div className="space-y-2 pb-4 leading-6"><p>Comparisons use a fixed healer with continuous MP and four Scholars. {herbs ? "Holy Herbs trigger at 3% DPS MP or lower, up to "+herbs+" per fight. The comparison engine supports up to 16." : "No Holy Herbs are used."} Recovery Potions are excluded.</p>
+      <p>A replay is a fresh fight with {settings.placeholderSupports?"the sample supports":currentRoster?.name||"a saved team"}. Items are manual. Available items · {consumables}.</p></div>
+    </details>
     <Dialog open={rosterOpen} onOpenChange={setRosterOpen}><DialogContent className="max-w-xl"><DialogHeader><DialogTitle>Exclude characters & gear</DialogTitle><DialogDescription>Keep characters or gear out of this search.</DialogDescription></DialogHeader><div className="grid grid-cols-2 gap-2">{["characters", "equipment"].map((tab) => <Button key={tab} variant={rosterTab === tab ? "default" : "outline"} className="min-h-11" onClick={() => { setRosterTab(tab as typeof rosterTab); setFilter(""); }}>{tab === "characters" ? "Characters" : "Equipment"}</Button>)}</div><Input aria-label="Filter roster" placeholder={rosterTab === "characters" ? "Search characters…" : "Search equipment…"} value={filter} onChange={(event) => setFilter(event.target.value)} /><div className="max-h-80 space-y-2 overflow-y-auto pr-1">{rosterTab === "characters" ? profile.characters.length ? profile.characters.filter((row) => `${row.jobName} ${row.rank} ${row.id}`.toLowerCase().includes(filter.toLowerCase())).map((row) => <label key={row.id} className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border p-3"><span className="text-sm">{row.jobName} · {row.rank}<span className="ml-2 text-xs text-muted-foreground">#{row.id}</span></span><span className="flex items-center gap-2 text-xs text-muted-foreground">Exclude<input type="checkbox" className="h-4 w-4 accent-primary" checked={settings.excludedCharacters.includes(row.id)} onChange={() => toggleList("excludedCharacters", row.id)} /></span></label>) : <p className="py-8 text-center text-sm text-muted-foreground">No profile characters yet.</p> : Object.keys(profile.equipment).length ? Object.entries(profile.equipment).filter(([name]) => name.toLowerCase().includes(filter.toLowerCase())).map(([name, level]) => <label key={name} className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border p-3"><span className="text-sm">{name}<span className="ml-2 text-xs text-muted-foreground">Lv{level}</span></span><span className="flex items-center gap-2 text-xs text-muted-foreground">Exclude<input type="checkbox" className="h-4 w-4 accent-primary" checked={settings.reservedEquipment.includes(name)} onChange={() => toggleList("reservedEquipment", name)} /></span></label>) : <p className="py-8 text-center text-sm text-muted-foreground">No profile equipment yet.</p>}</div><Button className="min-h-11" onClick={() => setRosterOpen(false)}><Check className="mr-2 h-4 w-4" />Done</Button></DialogContent></Dialog>
   </div>;
 }

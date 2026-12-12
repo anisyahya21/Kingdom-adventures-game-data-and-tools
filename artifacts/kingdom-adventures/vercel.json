@@ -58,6 +58,10 @@
   ],
   "rewrites": [
     {
+      "source": "/optimizer-research/v1",
+      "destination": "https://br-empty-brook-bgitqm4z-optimizer.compute.c-9.eu-central-1.aws.neon.tech/v1"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "https://kingdom-adventures-game-data-and-tools.onrender.com/api/$1"
     },

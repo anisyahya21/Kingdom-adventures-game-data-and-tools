@@ -2,6 +2,8 @@ import { searchProfileGoalBuildPages, type ProfileGoalBuild, type ProfileGoalSea
 import { restoreProfileWorkerInput, type ProfileWorkerMessage, type ProfileWorkerRequest } from "../lib/profile-goal-worker-protocol";
 import { compareProfileStrategies, type StrategyMatchTarget } from "../lib/profile-strategy-matches";
 
+import { upgradeShortlist } from "../lib/farming-upgrades";
+
 const send = (message: ProfileWorkerMessage) => self.postMessage(message);
 let builds: ProfileGoalBuild[] = [];
 let started = false;
@@ -22,6 +24,11 @@ self.onmessage = async (event: MessageEvent<ProfileWorkerRequest>) => {
   started = true;
   try {
     if (message.type === "compare") {
+      if (message.shortlist) {
+        const matches = await upgradeShortlist(message.input,message.targets,message.maximizeStats, message.exactOnly);
+        send({type:"comparison",matches,completed:matches.length,total:matches.length,complete:true});
+        return;
+      }
       let lastSent = 0;
       for await (const progress of compareProfileStrategies(restoreProfileWorkerInput(message.input), message.targets, message.upgrades, message.maxSearchNodes, message.maximizeStats)) {
         const now = performance.now();

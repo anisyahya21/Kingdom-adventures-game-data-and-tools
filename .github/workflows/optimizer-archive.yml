@@ -1,0 +1,22 @@
+name: Archive optimizer results
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/optimizer-archive.yml"
+      - "optimizer-research/archive.mjs"
+permissions:
+  contents: write
+  id-token: write
+concurrency: ka-optimizer-archive
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main' && github.repository == 'anisyahya21/Kingdom-adventures-game-data-and-tools'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: node optimizer-research/archive.mjs

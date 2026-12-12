@@ -1,0 +1,104 @@
+.kaFarm .resultsHead{background:hsl(var(--card));border:1px solid var(--line);border-radius:14px;padding:12px}
+.kaFarm [data-dps-results] .buildGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.kaFarm .reviewGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.kaFarm .reviewGrid>div{min-width:0;padding:7px;gap:7px;overflow-wrap:anywhere}
+.kaFarm .reviewGrid img{max-width:34px}
+.kaFarm .reviewGrid{grid-template-columns:1fr 1fr}
+.kaFarm:has(.fightView) > :is(.resultsHead,details),.kaFarm:has(.fightView) > div:not(:has(.fightView)){display:none}.kaFarm .fightView{max-width:1120px;margin:auto}.kaFarm [data-dps-results] .buildGrid h3{font-size:16px}.kaFarm .reviewGrid p{font-size:12px}.kaFarm .reviewGrid p:first-child{font-size:11px}.kaFarm .reviewGrid>div{background:hsl(var(--background)/.4)}
+.farmPreview{--panel:#fffaf1;--wash:#ebe3d2;--ink:#292339;--soft:#6f6358;--line:#dcd0bc;--violet:#6541b6;max-width:1230px}
+.dark .farmPreview{--panel:#242632;--wash:#313343;--ink:#f7f1e8;--soft:#c4c1d8;--line:#424457;--violet:#c6afff;color-scheme:dark}
+body:has(.farmPreview .layout){background:#f2ecdd}
+.dark body:has(.farmPreview .layout){background:#161821}
+.farmPreview:has(.layout),.farmPreview .layout{font:500 15px/1.42 "Inter","Segoe UI",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.farmPreview:has(.layout) header h1{font-size:24px;letter-spacing:-.7px}
+.farmPreview header nav[aria-label]{background:var(--wash);border:none;padding:5px}
+.farmPreview header nav a{font-size:14px;font-weight:600;min-height:42px;color:var(--soft)}
+.farmPreview header nav a[aria-current]{background:var(--panel);color:var(--violet)}
+.farmPreview header nav a svg{display:none}
+.farmPreview header p{font-size:13px;font-weight:500;color:var(--soft)}
+.kaFarm {display:grid;gap:14px}
+.kaFarm .layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:17px;align-items:start}
+.kaFarm .layout *{min-width:0}
+.kaFarm .blockBox{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:19px;display:grid;gap:18px}
+.kaFarm .sectionTitle{font-size:20px;letter-spacing:-.5px;font-weight:750}
+.kaFarm .layout h3{font-size:17px;letter-spacing:-.32px;font-weight:700}
+.kaFarm .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.kaFarm .split{justify-content:space-between}
+.kaFarm .meta{font-size:13px;color:var(--soft);line-height:1.45}
+.kaFarm .rule{height:1px;background:var(--line)}
+.kaFarm .selects{display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:11px}
+.kaFarm .layout :is(select,input[type=number]){background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px;min-height:44px;font-weight:600;color:var(--ink);box-shadow:none}
+.kaFarm button,.kaFarm select,.kaFarm .check{cursor:pointer}
+.kaFarm .layout :focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+.kaFarm .layout :is(select,input):hover{border-color:var(--violet)}
+.kaFarm .seg{display:flex;gap:5px;background:var(--wash);border-radius:13px;padding:5px}
+.kaFarm .pick{flex:1;min-height:42px;border-radius:10px;font-weight:600;font-size:14px;color:var(--soft)}
+.kaFarm .pick[aria-pressed=true]{background:var(--panel);color:var(--violet)}
+.kaFarm .pick:hover{color:var(--ink)}
+.kaFarm .smallTitle{font-size:13px;font-weight:650}
+.kaFarm .compact{display:grid;gap:7px;min-width:0}
+.kaFarm .fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.kaFarm .check{display:flex;align-items:center;gap:11px;min-height:40px;font-weight:600;font-size:15px}
+.kaFarm .stats{gap:20px}
+.kaFarm .check input{width:19px;height:19px;accent-color:#6943bd;cursor:pointer}
+.kaFarm .teamOptions{margin-top:-4px}
+.kaFarm .overview{display:grid;gap:14px;align-content:start}
+.kaFarm .profile{gap:14px}
+.kaFarm .linkButton{display:inline-flex;align-items:center;gap:4px;color:var(--violet);font-size:13px;font-weight:600;min-height:30px}
+.kaFarm .linkButton:hover{text-decoration:underline}
+.kaFarm .profileRow{gap:10px}
+.kaFarm .profileRow strong{font-size:16px}
+.kaFarm .exclude{justify-self:start}
+.kaFarm .run{width:100%;border-radius:10px;background:#6943bd;color:white;font-size:15px;font-weight:650;min-height:44px}
+.kaFarm .run:hover{background:#7854cd}
+.kaFarm .summary{border-radius:16px;padding:21px;background:radial-gradient(ellipse at 100% 100%,#534474,#252740 70%);color:white}
+.kaFarm .summary .row{flex-wrap:nowrap;gap:14px}
+.kaFarm .summary h2{font-size:clamp(20px,2.1vw,25px);font-weight:750;line-height:1.25;letter-spacing:-.5px}
+.kaFarm .summary p,.kaFarm .summary dt{font-size:13px;color:#ddd9ee;font-weight:600}
+.kaFarm .summary .goalLabel{letter-spacing:1.4px;text-transform:uppercase;font-weight:750}
+.kaFarm .summary dl{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:17px 12px;padding-top:17px;border-top:1px solid #ffffff36;margin-top:18px}
+.kaFarm .summary dd{text-align:right;font-size:16px;line-height:1.36;overflow-wrap:anywhere;font-weight:650}
+.kaFarm .note{padding:0 6px}
+.kaFarm .mobileAction{display:none}
+@media(min-width:861px) and (min-height:700px){.kaFarm .overview{position:sticky;top:76px}}
+@media(max-width:860px){
+.kaFarm .layout{grid-template-columns:100%;gap:12px}
+.kaFarm .profile .action{display:none}
+.kaFarm .mobileAction{display:flex;align-items:center;justify-content:space-between;gap:6px;position:sticky;bottom:6px;z-index:5;padding:9px 12px;border-radius:13px;background:var(--panel);border:1px solid var(--line);font-size:13px;box-shadow:0 2px 15px #0002}
+.kaFarm .mobileAction .run{width:auto;min-width:107px;font-size:14px}
+.kaFarm .mobileAction .meta{font-size:12px}
+.kaFarm .blockBox,.kaFarm .summary{padding:14px;gap:12px}
+.kaFarm .layout :is(input[type=number],select){font-size:16px;padding:7px}
+.kaFarm .selects{grid-template-columns:minmax(0,1fr) 104px;gap:7px}
+.kaFarm .fields{gap:7px}
+.kaFarm .check{font-size:14px;min-height:42px;gap:9px}
+.kaFarm .summary dd{font-size:14px}
+.kaFarm .layout h3{font-size:16px}
+.kaFarm .sectionTitle{font-size:18px}
+.kaFarm .pick{font-size:13px}
+.kaFarm .summary img{width:56px;height:56px}
+.kaFarm .meta,.kaFarm .smallTitle,.kaFarm .linkButton{font-size:12px}
+.kaFarm .layout .row{gap:6px}
+.kaFarm .layout .stats{gap:18px}
+.kaFarm .layout .linkButton{min-height:38px}
+}
+@media(max-width:639px){
+.farmPreview:has(.layout) header h1{font-size:20px}
+.farmPreview header nav[aria-label]{display:flex;width:100%;justify-content:space-between;gap:0;padding:2px}
+.farmPreview header nav[aria-label] a{padding:0 3px;letter-spacing:-.25px;flex:auto;font-size:clamp(10px,3vw,12px);gap:2px}
+.farmPreview header p{font-size:12px;line-height:18px}
+.kaFarm .reviewGrid>div{flex-wrap:wrap}
+}
+@media(max-width:370px){.kaFarm .fields,.kaFarm .reviewGrid{grid-template-columns:1fr}}
+@media(max-width:940px){.kaFarm [data-dps-results] .buildGrid{grid-template-columns:1fr}}
+@media(max-width:639px){
+.farmPreview:has(.layout){padding-top:4px}
+.farmPreview:has(.layout)>:not(:last-child){margin-block-end:6px}
+.farmPreview:has(.layout)>header>div:first-child{gap:7px}
+.farmPreview:has(.layout)>a:first-child{min-height:32px}
+.kaFarm .layout .encounters{gap:9px;padding:12px 14px}
+.kaFarm .layout .compact{gap:4px}
+.kaFarm .teamOptions{margin-top:0}
+.kaFarm .layout .linkButton{min-height:34px}
+.kaFarm .layout .fields input{scroll-margin-block:110px}
+}

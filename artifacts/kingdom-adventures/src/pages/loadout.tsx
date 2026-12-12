@@ -1,5 +1,10 @@
+import { researchTargets } from "@/lib/optimizer-research";
+import { comparisonHerbs } from "@/lib/dps-comparison-policy";
+import { GeneratedBattleReplay } from "@/components/generated-battle-replay";
+import { startFarmingAudio, type FarmingAudio } from "@/lib/farming-replay-sound";
+import {runFarmingFight} from "@/lib/farming-fight";
 import { FarmingDpsResults } from "@/components/ka/farming-dps-results";
-import { farmingConsumableStock, farmingDpsSkills, writeFarmingSimulationHandoff, type FarmingSearchRequest } from "@/lib/farming-planner";
+import { farmingConsumableStock, farmingDpsSkills, type FarmingSearchRequest } from "@/lib/farming-planner";
 import type { SavedRoster } from "@/lib/account-rosters";
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { useLocalFeature } from "@/hooks/sync/use-local-feature";
@@ -2364,11 +2369,15 @@ function ProfileGoalSearchPanel({
 
     try {
       const residentItems = profileResidentStatItems(currentProfile);
+      const levelLocks = new Set(currentProfile.lockedEquipment);
       const inventory = Object.entries(currentProfile.equipment).map(([item, currentLevel]) => ({
         item,
+        levelLocked: levelLocks.has(item),
         ownership: "owned" as const,
         currentLevel,
       }));
+      const shortlist = !!(comparison && farmingRequest && !variantTarget && allowEquipmentLevelUp);
+      const curveKeys = new Map<ProfileGoalSearchCharacter,(item:string)=>string>();
       const characters: ProfileGoalSearchCharacter[] = currentProfile.characters.flatMap((character) => {
         const candidate: Loadout = {
           id: `profile-goal:${character.id}`,
@@ -2421,7 +2430,7 @@ function ProfileGoalSearchPanel({
           useProfileInventory: false,
           equipment: [{ name: item, level }],
         }, data);
-        return {
+        const context = {
           id: character.id,
           skills,
           skillItems: Object.fromEntries(skills.map((skill) => [skill, Object.keys(currentProfile.equipment).filter((item) => getEquipRuleState(candidate, data, item).resistanceSkill?.name === skill)])),
@@ -2430,24 +2439,39 @@ function ProfileGoalSearchPanel({
           rank: character.rank,
           available: true,
           eligible: !!jobProfile && rankExists && [...Object.keys(activeGoals), ...(nearestStrategy || comparison ? ["atk", "spd", "lck", "dex"] : [])].every((stat) => Number.isFinite(curve[stat])),
-          input: { baseStats, goals: activeGoals, slots, contribution, ...(farmingRequest ? { maxLevel: Number(farmingRequest.settings.maxGearLevel) } : {}) },
+          input: { baseStats, goals: activeGoals, slots, contribution },
         };
+        if (shortlist) curveKeys.set(context,item=>item+"|"+Number(getEquipRuleState(configured,data,item).appliesPenalty));
+        return context;
         });
       });
 
       const input = await prepareProfileWorkerInput({ characters, inventory }, allowEquipmentLevelUp, controller.signal,
-        (completed, total) => { if (generation === generationRef.current) setStatus(`Preparing equipment stats · ${completed}/${total} character contexts…`); });
+        (completed, total) => { if (generation === generationRef.current) setStatus(`Preparing equipment stats · ${completed}/${total} character contexts…`); },
+        shortlist ? (ctx,item)=>curveKeys.get(ctx)!(item) : undefined);
       if (generation !== generationRef.current || controller.signal.aborted) return;
       let comparisonOptions = strategyOptions;
       if (farmingRequest && strategyEncounter && !variantTarget) {
-        const bank = await loadResearchBank(strategyEncounter.id);
+        const [bank, community] = await Promise.all([
+          loadResearchBank(strategyEncounter.id),
+          researchTargets(strategyEncounter.id, comparisonHerbs(farmingRequest.settings)),
+        ]);
         if (generation !== generationRef.current || controller.signal.aborted) return;
         const extras = compatibleResearchTargets(input, bank);
         const curated = CHEST_STRATEGY_OPTIONS.filter(o => o.encounter === strategyEncounter.id);
         const keys = new Set(curated.map(o => [o.atk,o.spd,o.lck,o.dex].join(":")));
-        const additional = extras.filter(o => !keys.has([o.atk,o.spd,o.lck,o.dex].join(":")));
+        const additional = [...community,...extras].filter(o => {
+          const tuple=[o.atk,o.spd,o.lck,o.dex].join(":");
+          if(keys.has(tuple)) return false;
+          keys.add(tuple);
+          return true;
+        });
         setResearchComparisonOptions(additional);
         comparisonOptions = [...curated,...additional];
+        if (shortlist) {
+          comparisonOptions.sort((a,b)=>Number(b.n>=128)-Number(a.n>=128)||b.mean-a.mean||a.id.localeCompare(b.id));
+          setStatus("Matching owned gear and upgrade paths to high-performing builds…");
+        }
       }
       const worker = new Worker(new URL("../workers/profile-goal-search.worker.ts", import.meta.url), { type: "module" });
       workerRef.current = worker;
@@ -2462,7 +2486,8 @@ function ProfileGoalSearchPanel({
           } else {
             setProfileMatches(message.matches);
             const unfinished = message.matches.filter((match) => !match.complete).length;
-            setStatus(`Checked ${message.completed}/${message.total} strategy targets against your profile${message.complete ? unfinished ? ` · ${unfinished} searches not exhausted; closest builds and survival tradeoffs remain provisional` : " · search complete" : "…"}`);
+            if (shortlist) setStatus("Upgrade shortlist · "+message.completed+" research targets checked. Ranks cover tested builds only.");
+            else setStatus(`Checked ${message.completed}/${message.total} strategy targets against your profile${message.complete ? unfinished ? ` · ${unfinished} searches not exhausted; closest builds and survival tradeoffs remain provisional` : " · search complete" : "…"}`);
           }
           if (message.complete) { setBusy(false); worker.terminate(); workerRef.current = null; }
         } else if (message.type === "error") {
@@ -2486,7 +2511,7 @@ function ProfileGoalSearchPanel({
         if (variantTarget) setVariantChecks((current) => ({ ...current, [variantTarget.id]: { state: "error", message: event.message || "Profile search worker failed." } }));
         worker.terminate(); workerRef.current = null;
       };
-      if (comparison) worker.postMessage({ type: "compare", input, upgrades: allowEquipmentLevelUp,
+      if (comparison) worker.postMessage({ type: "compare", input, upgrades: allowEquipmentLevelUp, shortlist, exactOnly:farmingRequest?.settings.targetMatching==="exact",
         targets: variantTarget ? [variantTarget] : comparisonOptions.map(({ id, atk, spd, lck, dex }) => ({ id, atk, spd, lck, dex: dex ?? 18 })),
         ...(variantTarget || farmingRequest ? { maxSearchNodes: variantTarget ? 250_000 : Math.min(250_000, Math.max(1000, Math.floor(8_000_000/Math.max(1,comparisonOptions.length)))) } : {}),
         ...(farmingRequest ? { maximizeStats: farmingRequest.settings.maximizeStats } : {}),
@@ -3707,7 +3732,13 @@ export default function LoadoutPage({ view = "builder", farmingRequest }: { view
     return id;
   };
 
-  const applyProfileBuild = (build: ProfileGoalBuild, profile: PlayerProfile, destination: "builder" | "simulator" = "builder", battleSeconds?: number) => {
+  const [inFight, setInFight] = useState<FarmingAudio | null>(null);
+  const scrollFromBuild=useRef(0);
+  const [launching,setLaunching]=useState(false);
+  const launchRef=useRef(false);
+  const isHere=useRef(true);
+  useEffect(()=>{isHere.current=true;return ()=>{isHere.current=false}},[]);
+  const applyProfileBuild = async (build: ProfileGoalBuild, profile: PlayerProfile, destination: "builder" | "simulator" = "builder", battleSeconds?: number) => {
     const character = profile.characters.find((candidate) => candidate.id === build.characterId);
     if (!character) return;
     const requiresUpgrades = build.addedLevels > 0;
@@ -3741,7 +3772,11 @@ export default function LoadoutPage({ view = "builder", farmingRequest }: { view
         setProfileImportNotice("This build needs more than nine skills with the farming attacks. Choose another equipment variant.");
         return;
       }
-      const handoffWritten = writeFarmingSimulationHandoff({
+      if(launchRef.current||!data)return;
+      launchRef.current=true; setLaunching(true); setProfileImportNotice("");
+      const audio = startFarmingAudio();
+      try {
+      await runFarmingFight({
         loadout: { ...newLoadout, skills: simulationSkills, skillInvocations: simulationSkills.map(() => 0) },
         encounterId: settings.encounterId,
         placeholderSupports: settings.placeholderSupports,
@@ -3750,12 +3785,10 @@ export default function LoadoutPage({ view = "builder", farmingRequest }: { view
         startingTeamId: settings.startingTeamId,
         ...(battleSeconds === undefined ? {} : { battleSeconds }),
         ...(roster ? { startingRoster: roster.characters, ...(roster.partyBonus === undefined ? {} : { partyBonus: roster.partyBonus }) } : {}),
-      });
-      if (!handoffWritten) {
-        setProfileImportNotice("Simulate could not start because this browser blocked the one-shot handoff; no character or team was changed.");
-        return;
-      }
-      navigate("/combat/multi-box/simulator");
+      },data as unknown as SharedLoadoutData);
+      if(isHere.current){scrollFromBuild.current=window.scrollY;setInFight(audio);requestAnimationFrame(()=>window.scrollTo(0,0));}
+      else audio.player.close();
+      }catch(e){ audio.player.close(); setProfileImportNotice(e instanceof Error?e.message:String(e)); } finally {launchRef.current=false;setLaunching(false)}
       return;
     }
     save([...loadouts, newLoadout]);
@@ -3901,8 +3934,11 @@ export default function LoadoutPage({ view = "builder", farmingRequest }: { view
     };
   }, []);
 
-  if (view === "finder") return <div className="mx-auto max-w-7xl px-4 py-6">
-    {isLoading ? <p className="py-8 text-sm text-muted-foreground">Loading build data…</p> : data ? <ProfileGoalSearchPanel data={data} onCreate={applyProfileBuild} farmingRequest={farmingRequest} /> : <p role="alert">Build data could not be loaded.</p>}
+  if (view === "finder") return <div className={farmingRequest?"min-w-0":"mx-auto max-w-7xl px-4 py-6"}>
+    {farmingRequest && launching && <div role="status" className="fixed inset-0 z-[90] grid place-items-center bg-black/55"><div className="rounded-2xl bg-card p-5"><strong>Starting your fight…</strong><p className="text-sm">Loading the selected build and encounter.</p></div></div>}
+    {farmingRequest && profileImportNotice && <div role="alert" className="fixed bottom-4 left-1/2 z-50 w-[94%] max-w-lg -translate-x-1/2 rounded-xl border bg-card p-4 shadow-xl">{profileImportNotice}<Button className="ml-3" onClick={()=>setProfileImportNotice("")}>Close</Button></div>}
+    {inFight&&<section className="fightView"><GeneratedBattleReplay farmingAudio={inFight} onReturnToBuilds={()=>{setInFight(null);requestAnimationFrame(()=>window.scrollTo(0,scrollFromBuild.current))}}/></section>}
+    <div hidden={!!inFight}>{isLoading ? <p className="py-8 text-sm text-muted-foreground">Loading build data…</p> : data ? <ProfileGoalSearchPanel data={data} onCreate={applyProfileBuild} farmingRequest={farmingRequest} /> : <p role="alert">Build data could not be loaded.</p>}</div>
   </div>;
 
   return (

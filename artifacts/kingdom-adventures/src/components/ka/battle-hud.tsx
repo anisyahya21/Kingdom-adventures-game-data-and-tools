@@ -181,7 +181,7 @@ export function BattleAllyVitals({ rows }: { rows: AllyVitalRow[] }) {
             data-ally-max-mp={row.maxMp ?? "unknown"}
             data-ally-dead={row.dead ? "1" : "0"}
           >
-            <span className="ka-hud-vital__name">{row.name}</span>
+            <span className="ka-hud-vital__name" title={row.name}>{row.name}</span>
             <span className="ka-hud-vital__bars">
               <span className="ka-hud-bar">
                 <span className="ka-hud-bar__fill ka-hud-bar__fill--hp" style={{ width: `${hpPercent}%` }} />
@@ -262,7 +262,7 @@ export function ConsumableActionBar({
             type="button"
             disabled={disabled}
             aria-label={`${row.label} - stock ${row.stockAtTick} of ${row.declaredStock}`}
-            title={reason}
+            title={row.label+" · "+reason}
             onClick={() => onUse(row)}
             className={`ka-hud-item${usable ? " is-usable" : ""}${pending ? " is-pending" : ""}`}
             data-consumable={row.key}
@@ -289,7 +289,7 @@ export function ConsumableActionBar({
                 sending…
               </span>
             ) : usable ? (
-              <span className="ka-hud-item__ready">use</span>
+              <span className="ka-hud-item__ready" aria-hidden="true">use</span>
             ) : null}
             <span className="sr-only" data-consumable-reason>
               {reason}

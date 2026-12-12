@@ -151,11 +151,10 @@ export function projectHostedRecipeProfileCandidates(
           break;
         }
         // Use the player's actual level; optional upgrades are a separate candidate, never a downgrade.
-        const level = gearMode === "owned" ? ownedLevel : Math.max(ownedLevel, item.level);
+        const level = gearMode === "owned" || profile.lockedEquipment?.includes(item.name)
+          ? ownedLevel : Math.max(ownedLevel, item.level);
         if (level > ownedLevel) {
-          const requestedMax = Number.parseInt(settings.maxGearLevel, 10);
-          const maxLevel = Number.isFinite(requestedMax) ? Math.min(99, Math.max(1, requestedMax)) : 99;
-          if (level > maxLevel) {
+          if (level > 99) {
             blocked = true;
             break;
           }

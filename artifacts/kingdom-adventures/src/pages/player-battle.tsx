@@ -43,6 +43,7 @@ import {
   type BattlePreviewUnit,
 } from "@/lib/battle-preview";
 import { writeGeneratedBattle } from "@/lib/generated-battle-store";
+import { queueSimulatorAudio, startFarmingAudio } from "@/lib/farming-replay-sound";
 import { startBrowserBattle } from "@/lib/browser-battle";
 import { downloadJson } from "@/lib/download-json";
 import { optimizerScenarioFilename, optimizerScenarioFromSetup } from "@/lib/strategy-optimizer-export";
@@ -592,6 +593,7 @@ export default function PlayerBattlePage({ embedded = false }: { embedded?: bool
       return;
     }
     setRunState({ status: "running" });
+    const audio = startFarmingAudio();
     try {
       const run = await runBattleSetup(setup, transport);
       writeGeneratedBattle(
@@ -601,8 +603,10 @@ export default function PlayerBattlePage({ embedded = false }: { embedded?: bool
         variant.title,
         run.scenarioJson,
       );
+      queueSimulatorAudio(audio);
       navigate("/combat/replay");
     } catch (error) {
+      audio.player.close();
       if (error instanceof BattleSetupAdapterError) {
         setRunState({
           status: "error",

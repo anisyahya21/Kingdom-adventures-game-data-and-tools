@@ -15,7 +15,6 @@ export type FarmingPlannerSettings = {
   holyHerbLimit: number;
   recoveryPotionLimit: number;
   startingTeamId: string;
-  maxGearLevel: string;
   trainingCap: string;
   targetMatching: "nearby" | "exact";
   excludedCharacters: string[];
@@ -29,7 +28,7 @@ export const DEFAULT_FARMING_SETTINGS: FarmingPlannerSettings = {
   encounterId: ENCOUNTER_VARIANTS.find((row) => row.familyId.includes("wairo") && row.difficulty === 2)?.id ?? ENCOUNTER_VARIANTS[0].id,
   goal: "rewards", useProfile: true, levelUpGear: false, trainCharacters: false,
   placeholderSupports: true, allowConsumables: true, maximizeStats: [], holyHerbLimit: 0, recoveryPotionLimit: 0,
-  startingTeamId: "", maxGearLevel: "99", trainingCap: "999", targetMatching: "nearby",
+  startingTeamId: "", trainingCap: "999", targetMatching: "nearby",
   excludedCharacters: [], reservedEquipment: [],
 };
 
@@ -46,7 +45,7 @@ export function normalizeFarmingSettings(value: unknown): FarmingPlannerSettings
   if (Array.isArray(raw.maximizeStats)) result.maximizeStats = [...new Set(raw.maximizeStats.filter((stat): stat is "hp" | "mp" | "def" => ["hp", "mp", "def"].includes(stat)))];
   if (raw.goal === "clear") result.goal = "clear";
   if (raw.targetMatching === "exact") result.targetMatching = "exact";
-  for (const key of ["startingTeamId", "maxGearLevel", "trainingCap"] as const) {
+  for (const key of ["startingTeamId", "trainingCap"] as const) {
     if (typeof raw[key] === "string") result[key] = raw[key];
   }
   for (const key of ["excludedCharacters", "reservedEquipment"] as const) {

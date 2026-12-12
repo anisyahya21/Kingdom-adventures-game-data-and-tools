@@ -24,8 +24,10 @@ export type PlayerCharacter = {
 };
 export type PlayerProfile = {
   version: 1;
-  /** Catalog equipment names map to owned levels. Missing entries are locked. */
+  /** Catalog equipment names map to owned levels. Missing entries are unowned. */
   equipment: Record<string, number>;
+  /** Owned items that farming may equip only at their recorded level. */
+  lockedEquipment?: string[];
   characters: PlayerCharacter[];
   /** Acquired/used valuable counts. Waters record used counts, matching the loadout builder. */
   valuables: Record<string, number>;
@@ -95,7 +97,20 @@ export function sanitizePlayerProfile(raw: unknown): PlayerProfile {
       ),
     });
   }
-  return { version: 1, equipment, characters, valuables };
+  const lockedEquipment = Array.isArray(input.lockedEquipment)
+    ? [...new Set(input.lockedEquipment.filter((name): name is string =>
+        typeof name === "string" && Object.hasOwn(equipment, name)))].sort()
+    : [];
+  return { version: 1, equipment, characters, valuables,
+    ...(lockedEquipment.length ? { lockedEquipment } : {}) };
+}
+
+export function toggleEquipmentLock(profile: PlayerProfile, name: string): PlayerProfile {
+  if (!profile.equipment[name]) return profile;
+  const locked = new Set(profile.lockedEquipment);
+  if (locked.has(name)) locked.delete(name);
+  else locked.add(name);
+  return { ...profile, lockedEquipment: [...locked] };
 }
 
 /** Migrate the existing separate tool preferences only when there is no unified profile. */

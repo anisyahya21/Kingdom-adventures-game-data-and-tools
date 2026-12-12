@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
-import { Check, Loader2, Plus, Search, Trash2 } from "lucide-react";
+import { Check, Loader2, Lock, LockOpen, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth-session";
 import {
   PLAYER_VALUABLES,
+  toggleEquipmentLock,
   usePlayerProfile,
   useProfileStorageError,
   useProfileValuables,
@@ -124,7 +125,9 @@ export default function PlayerProfilePage() {
   const [tab, setTab] = useState("equipment");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");
-  const [ownedOnly, setOwnedOnly] = useState(false);
+  const fromFarming = new URLSearchParams(window.location.search).get("from") === "multi-box";
+  const [ownedOnly, setOwnedOnly] = useState(fromFarming);
+  const locks = new Set(profile.lockedEquipment);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkLevel, setBulkLevel] = useState("1");
   const [newJob, setNewJob] = useState(JOBS[0]?.name ?? "");
@@ -217,7 +220,8 @@ export default function PlayerProfilePage() {
   return (
     <main className="container mx-auto max-w-6xl space-y-5 px-3 py-6 sm:px-5">
       <div>
-        <div className="text-sm text-muted-foreground">Account</div>
+        {fromFarming ? <Link className="text-sm text-primary hover:underline" href="/combat/multi-box">← Back to Multi-Box Farming</Link>
+          : <div className="text-sm text-muted-foreground">Account</div>}
         <h1 className="text-3xl font-bold tracking-tight">Player Profile</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {notificationsOpen ? "Manage event subscriptions and reminder delivery." : "Your characters, gear and valuables, shared with Loadout and Houses."}
@@ -325,7 +329,7 @@ export default function PlayerProfilePage() {
                 <Button
                   className="min-h-11"
                   variant="secondary"
-                  disabled={!selected.length}
+                  disabled={!selected.some(name => !locks.has(name))}
                   onClick={() => {
                     const parsed = bulkLevel.trim() ? Number(bulkLevel) : 1;
                     const level = Math.max(
@@ -341,7 +345,7 @@ export default function PlayerProfilePage() {
                       equipment: {
                         ...previous.equipment,
                         ...Object.fromEntries(
-                          selected.map((name) => [name, level]),
+                          selected.filter(name => !previous.lockedEquipment?.includes(name)).map((name) => [name, level]),
                         ),
                       },
                     }));
@@ -351,9 +355,14 @@ export default function PlayerProfilePage() {
                   Set selected level
                 </Button>
               </div>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                <Lock className="mr-1 inline h-3.5 w-3.5" aria-hidden="true" />
+                Lock an item at its current level to protect other builds. Multi-Box Farming can still equip it. Bulk level changes skip locked items.
+              </p>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                 {visibleItems.map((item) => {
                   const level = profile.equipment[item.name];
+                  const locked = locks.has(item.name);
                   const isSelected = selected.includes(item.name);
                   const icon = getEquipmentIcon(null, item.name);
                   return (
@@ -400,9 +409,17 @@ export default function PlayerProfilePage() {
                           </span>
                         )}
                         {level && (
-                          <span className="absolute right-1 top-1 rounded bg-background/90 px-1.5 text-xs font-semibold">
+                          <button
+                            type="button"
+                            className={`pointer-events-auto absolute right-0 top-0 inline-flex min-h-10 items-center gap-1 rounded-md px-2 text-xs font-semibold shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${locked ? "bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-200" : "bg-background/95 hover:bg-accent"}`}
+                            aria-label={`Lock ${item.name} at level ${level}`}
+                            aria-pressed={locked}
+                            title={locked ? "Unlock level" : "Lock level for Multi-Box Farming"}
+                            onClick={() => setProfile(previous => toggleEquipmentLock(previous, item.name))}
+                          >
+                            {locked ? <Lock className="h-4 w-4" /> : <LockOpen className="h-4 w-4" />}
                             Lv {level}
-                          </span>
+                          </button>
                         )}
                       </div>
                       <div className="relative z-[1] mt-2">
@@ -418,7 +435,9 @@ export default function PlayerProfilePage() {
                         {level ? (
                           <div className="mt-2 flex items-center gap-1">
                             <span className="text-xs">Level</span>
-                            <NumberEditor
+                            {locked ? (
+                              <span className="min-w-0 flex-1 text-xs font-medium text-amber-800 dark:text-amber-300">Locked</span>
+                            ) : <NumberEditor
                               value={level}
                               min={1}
                               max={99}
@@ -427,7 +446,7 @@ export default function PlayerProfilePage() {
                                 setEquipmentLevel(item.name, value)
                               }
                               className="h-11 min-w-0 flex-1 px-2"
-                            />
+                            />}
                             <Button
                               className="h-11 w-11 shrink-0 text-destructive hover:text-destructive"
                               size="icon"

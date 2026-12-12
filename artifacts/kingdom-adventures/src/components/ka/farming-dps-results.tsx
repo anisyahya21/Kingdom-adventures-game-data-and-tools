@@ -1,9 +1,9 @@
+import { FarmingRanking, RankingProgress } from "./farming-ranking";
 import { comparisonHerbs } from "@/lib/dps-comparison-policy";
 import { DpsReference, useDpsCoverage } from "./dps-reference";
 import { useDpsComparison } from "./use-dps-comparison";
-import { ChestResult, ComparisonProgress } from "./dps-comparison-panel";
-import { compareEquipment } from "@/lib/dps-comparison";
-import { dpsReference } from "@/lib/dps-coverage";
+import { ChestResult } from "./dps-comparison-panel";
+import { rankFarmingPerformance } from "@/lib/farming-performance";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Package, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -140,12 +140,12 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
     if (created) equipmentHeading.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [created]);
   const [page, setPage] = useState(0);
-  const [createdPage, setCreatedPage] = useState(0);
+  const [inspect,setInspect] = useState<string|null>(null);
   const [showFixedTeamBenchmarks, setShowFixedTeamBenchmarks] = useState(false);
   useEffect(() => setPage(0), [matches]);
   // Streaming target updates must not send players back to page one while browsing recipes.
-  useEffect(() => setCreatedPage(0), [profile, sharedData, plannerSettings, exactOnly, created]);
-  useEffect(() => { if (busy) setCreatedPage(0); }, [busy]);
+  useEffect(() => setInspect(null), [profile, sharedData, plannerSettings, exactOnly, created]);
+  useEffect(() => { if (busy) setInspect(null); }, [busy]);
   const targetRows = useMemo(() => {
     const optionById = new Map(options.map((option) => [option.id, option]));
     const seen = new Set<string>();
@@ -168,15 +168,6 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
   }, [matches, options, profile, exactOnly, testedProfileSetup]);
   const encounter = plannerSettings?.encounterId ?? targetRows[0]?.option.encounter;
   const coverage = useDpsCoverage(encounter);
-  const firstRows = useMemo(() => {
-    const first = new Map<string, (typeof targetRows)[number]>();
-    for (const row of targetRows) if (!first.has(row.match.id)) first.set(row.match.id, row);
-    return first;
-  }, [targetRows]);
-  const matchesById = new Map((matches ?? []).map((match) => [match.id, match]));
-  const availableMatches = [...firstRows.keys()].flatMap((id) => matchesById.has(id) ? [matchesById.get(id)!] : []);
-  const pageCount = Math.max(1, Math.ceil(availableMatches.length / 25));
-  const pageMatches = availableMatches.slice(page * 25, (page + 1) * 25);
   const targetByFingerprint = useMemo(() => {
     const map = new Map<string, (typeof targetRows)[number]>();
     for (const row of targetRows) if (!map.has(row.dedupeFingerprint)) map.set(row.dedupeFingerprint, row);
@@ -258,33 +249,43 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
   const candidates = useMemo(() => {
     const seen = new Set<string>();
     return buildRows.filter((row) => {
-      if (busy && !created && row.sourceKind !== "hosted-recipe") return false;
-      if (row.sourceKind === "research-target" && created !== null && !created.includes(row.match?.id ?? "") ||
-          seen.has(row.dedupeFingerprint)) return false;
+      if (busy || seen.has(row.dedupeFingerprint)) return false;
       seen.add(row.dedupeFingerprint);
       return true;
     });
-  }, [buildRows, recipeRows, created, busy]);
+  }, [buildRows, busy]);
   const herbs = comparisonHerbs(plannerSettings);
   const comparison = useDpsComparison(candidates, encounter, profile, sharedData, busy, herbs);
-  const surveyRanks = useMemo(() => candidates.map(row => {
-    const ref = !busy && !herbs && coverage && (row.option?.encounter ?? encounter) === encounter
-      ? dpsReference(coverage, row.build.stats) : null;
-    return { row, survey: ref?.exact ? ref.row[8] : ref?.estimate, exact: ref?.exact,
-      risk: row.failedExactSetupPilot || row.observedDpsDeaths || hostedRecipeEvidenceOrder(row.hostedMatches).kind === "observed-deaths",
-      levels: row.build.addedLevels };
-  }), [candidates, coverage, encounter, busy, herbs]);
   const clearGoal = plannerSettings?.goal === "clear";
-  const createdRows = useMemo(() => surveyRanks.map(rank => {
-    const result = comparison.results.get(rank.row.dedupeFingerprint);
-    return { ...rank, sample: result?.sample, survey: result || clearGoal ? null : rank.survey, exact: !result && rank.exact };
-  }).sort((a, b) => compareEquipment(a, b, clearGoal)).map(({ row }) => row), [surveyRanks, comparison.results, clearGoal]);
-  const createdPageCount = Math.max(1, Math.ceil(createdRows.length / 5));
-  const visibleCreatedPage = Math.min(createdPage, createdPageCount - 1);
+  const rankedRows = useMemo(() => rankFarmingPerformance(candidates, comparison.results, comparison.state?.round ?? 0, clearGoal),
+    [candidates, comparison.results, comparison.state?.round, clearGoal]);
+  const firstRows = useMemo(() => {
+    const first = new Map<string, (typeof targetRows)[number]>();
+    // Browse the best tested build in each group, using the same global
+    // order as the filtered equipment view (including ties and deduplication).
+    const order = new Map(rankedRows.map((row,index)=>[row.dedupeFingerprint,index]));
+    for (const row of targetRows) {
+      const current = first.get(row.match.id);
+      if (!current || (order.get(row.dedupeFingerprint) ?? Infinity) < (order.get(current.dedupeFingerprint) ?? Infinity)) first.set(row.match.id,row);
+    }
+    return first;
+  }, [targetRows,rankedRows]);
+  const matchesById = new Map((matches ?? []).map((match) => [match.id, match]));
+  const availableMatches = [...firstRows.keys()].flatMap((id) => matchesById.has(id) ? [matchesById.get(id)!] : []);
+  const pageCount = Math.max(1, Math.ceil(availableMatches.length / 25));
+  const pageMatches = availableMatches.slice(page * 25, (page + 1) * 25);
+  const createdRows = useMemo(() => {
+    if (!created) return rankedRows;
+    const ids = new Set(targetRows.filter(row => created.includes(row.match.id)).map(row => row.dedupeFingerprint));
+    return rankedRows.filter(row => ids.has(row.dedupeFingerprint));
+  }, [created, rankedRows, targetRows]);
   const testedProfileVisible = !!testedProfileBuild && !!testedProfileCandidate && !!testedProfileSetup && !!profile &&
     testedProfileEvidenceVisible(testedProfileCandidate, testedProfileSetup);
   const visibleTestedAlternatives = !!testedProfileSetup && !!profile ? (testedProfileAlternatives ?? []).filter(({ candidate }) => testedProfileEvidenceVisible(candidate, testedProfileSetup)) : [];
-  const pageCreatedRows = useMemo(() => createdRows.slice(visibleCreatedPage * 5, (visibleCreatedPage + 1) * 5), [createdRows, visibleCreatedPage]);
+  const pageCreatedRows = useMemo(() => {
+    const row=createdRows.find(r=>r.dedupeFingerprint===inspect)??createdRows[0];
+    return row?[row]:[];
+  }, [createdRows,inspect]);
   useEffect(() => {
     let cancelled = false;
     setHostedEvidenceState(null);
@@ -303,22 +304,43 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
     });
     return () => { cancelled = true; };
   }, [pageCreatedRows, profile, sharedData, plannerSettings]);
-  useEffect(() => {
-    if (createdPage !== visibleCreatedPage) setCreatedPage(visibleCreatedPage);
-  }, [createdPage, visibleCreatedPage]);
-  const renderCreatedPagination = () => <div className="flex items-center justify-between gap-3 border-t pt-3">
-    <span className="text-xs text-muted-foreground">Showing {visibleCreatedPage * 5 + 1}–{Math.min((visibleCreatedPage + 1) * 5, createdRows.length)} of {createdRows.length} equipment builds · page {visibleCreatedPage + 1} of {createdPageCount}</span>
-    <div className="flex gap-2"><Button variant="outline" size="sm" disabled={visibleCreatedPage === 0} onClick={() => setCreatedPage((value) => Math.max(0, value - 1))}>Previous</Button><Button variant="outline" size="sm" disabled={visibleCreatedPage + 1 >= createdPageCount} onClick={() => setCreatedPage((value) => Math.min(createdPageCount - 1, value + 1))}>Next</Button></div>
-  </div>;
+  const renderActions=(row:BuildCardRow) => {
+    const {build, option}=row;
+      const saved = favorites.some((favorite) => row.favoriteFingerprints.includes(favorite.fingerprint));
+      const favoriteGoals = option
+        ? chestStrategyGoals(option, { atk: 0, spd: 0, lck: 0 })
+        : Object.fromEntries(["atk", "spd", "lck", "dex"].map((stat) => [stat, { mode: "range" as const, min: build.stats[stat], max: build.stats[stat] }]));
+    return <><Button disabled={saved} className="favoriteButton" onClick={() => { try { saveFarmingFavorite(build, profile!, favoriteGoals, allowUpgrades); setNotice("Saved to Favorites."); } catch (cause) { setNotice(cause instanceof Error ? cause.message : "Could not save favorite."); } }}><Star className={saved?"fill-current":""}/>{saved ? "Saved" : "Favorite"}</Button>
+      <Button variant="outline" onClick={() => onCreate(build, profile!, "builder")}>Save character</Button></>;
+  };
+  const renderExtra=(row:BuildCardRow) => {
+    const { build, option, recipe, fingerprint } = row;
+    const character = profile!.characters.find(c=>c.id===build.characterId);
+    const diagnostic = exactAccountDiagnosticCase(option?.encounter ?? plannerSettings?.encounterId ?? 0, build, character?.gender);
+    const hostedMatches = recipe ? row.hostedMatches : hostedEvidenceByFingerprint[fingerprint] ?? [];
+    return <>
+        {diagnostic && <div className="rounded-md border border-amber-500/30 px-3 py-2 text-xs"><p className="font-medium text-amber-700 dark:text-amber-300">{accountDiagnosticLabel(diagnostic)}</p><details className="mt-1 text-muted-foreground"><summary className="cursor-pointer">Scenario assumptions</summary><p className="mt-1">{accountDiagnosticScenario(diagnostic)}</p></details></div>}
+        <ConditionalHostedEvidence matches={hostedMatches} />
+    </>;
+  };
   return <section aria-label="Recommended DPS builds" className="space-y-3" data-dps-results>
-    <div className="flex items-center justify-between gap-3"><h2 className="text-lg font-semibold">Profile search results</h2>{busy && <Button variant="outline" onClick={onCancel}>Cancel search</Button>}</div>
-    <p role="status" className="text-xs text-muted-foreground">{status || (busy ? "Preparing your profile…" : "Profile search complete")}</p>
+    {busy && <div className="rankProgress"><div className="rankFlex"><strong>Finding equipment for your profile…</strong><Button variant="outline" onClick={onCancel}>Cancel search</Button></div>
+      <p className="rankSub" role="status">{status||"Preparing characters and gear…"}</p><progress aria-label="Finding builds"/></div>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {notice && <p role="status" className="text-sm">{notice}</p>}
     {!busy && !error && matches !== null && targetRows.length === 0 && hostedRecipeCandidates.length === 0 && <p className="rounded-lg border p-4 text-sm text-muted-foreground">No {exactOnly ? "exact " : ""}build found for this setup. Try allowing gear upgrades or removing exclusions. An unfinished search does not prove a build is impossible.</p>}
+    {!busy && createdRows.length>0 && profile && <>
+      <h2 className="sr-only" ref={equipmentHeading}>Your equipment options</h2>
+      {created!==null&&<Button variant="outline" onClick={()=>setCreated(null)}>Show all builds · ranks stay global</Button>}
+      {comparison.active&&<RankingProgress comparison={comparison} clear={clearGoal} count={rankedRows.length}/>}
+      <FarmingRanking<(typeof rankedRows)[number]> rows={createdRows} allRows={rankedRows} resetView={()=>setCreated(null)} comparison={comparison} clear={clearGoal} profile={profile} icons={equipmentIcons}
+        actions={renderActions} extra={renderExtra} onRun={b=>onCreate(b,profile,"simulator")} inspect={inspect} setInspect={setInspect}
+        manual={plannerSettings?.placeholderSupports?"sample supports":"your selected team"}/>
+    </>}
+    {!busy&&!!status&&<p className="rankSub">{status}</p>}
     {coverage && targetRows.length > 0 && <aside className="rounded-lg border bg-muted/30 px-4 py-3 text-xs leading-relaxed">
       <p className="font-medium">DPS research · {coverage.references.length.toLocaleString()} tested builds · at least 128 fights each</p>
-      <p className="text-muted-foreground">Survey results match all seven stats or use a tested prediction model. Equipment comparisons below use your actual loadouts.</p>
+      <p className="text-muted-foreground">Survey results match all seven stats or use a tested prediction model. Equipment comparisons use your actual loadouts.</p>
       {coverage.forest && <p className="text-muted-foreground">Estimates use completed simulations with fixed supports. Actual rewards depend on your team and equipment.</p>}
     </aside>}
     {targetRows.length > 0 && <details className="rounded-xl border bg-card p-4">
@@ -329,7 +351,7 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
           onChange={(event) => setShowFixedTeamBenchmarks(event.target.checked)} aria-label="Show fixed-team benchmarks" />
         <span>Show fixed-team benchmarks</span>
       </label>
-      <div className="overflow-x-auto"><table className="w-full text-left text-sm tabular-nums"><thead><tr className="border-b text-xs text-muted-foreground"><th scope="col" className="p-2">Pick</th><th scope="col" className="p-2">Research target</th><th scope="col" className="p-2">Your build</th><th scope="col" className="p-2">DPS chest research</th>{showFixedTeamBenchmarks && FIXED_TEAM_BENCHMARK_HEADERS.map((label) => <th key={label} className="whitespace-nowrap p-2 text-right" scope="col">{label}</th>)}</tr></thead><tbody>{pageMatches.map((match) => {
+      <div className="overflow-x-auto"><table className="w-full text-left text-sm tabular-nums"><thead><tr className="border-b text-xs text-muted-foreground"><th scope="col" className="p-2">Pick</th><th scope="col" className="p-2">Research target</th><th scope="col" className="p-2">Top build in group</th><th scope="col" className="p-2">Chest results</th>{showFixedTeamBenchmarks && FIXED_TEAM_BENCHMARK_HEADERS.map((label) => <th key={label} className="whitespace-nowrap p-2 text-right" scope="col">{label}</th>)}</tr></thead><tbody>{pageMatches.map((match) => {
         const found = firstRows.get(match.id)!;
         const compared = comparison.results.get(found.dedupeFingerprint);
         const build = found.build;
@@ -341,7 +363,7 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
         return <tr key={match.id} className="border-b border-border/40 last:border-0">
           <td className="p-2"><input aria-label={`Select strategy ${match.id}`} type="checkbox" className="h-4 w-4 accent-primary" checked={selected.includes(match.id)} onChange={(event) => { setSelected((old) => event.target.checked ? [...old, match.id] : old.filter((id) => id !== match.id)); }} /></td>
           <td className="p-2"><div className="whitespace-nowrap text-xs">ATK {option.atk} · SPD {option.spd} · LCK {option.lck} · DEX {option.dex}</div></td>
-          <td className="p-2 text-xs"><div className="whitespace-nowrap font-medium">{build.jobName ?? sourceCharacter?.jobName} · {build.rank ?? sourceCharacter?.rank}</div><div className="mt-1 whitespace-nowrap text-[11px]">ATK {build.stats.atk} · SPD {build.stats.spd} · LCK {build.stats.lck} · DEX {build.stats.dex}</div><div className="mt-1 whitespace-nowrap text-[11px] text-muted-foreground">HP {build.stats.hp} · MP {build.stats.mp} · DEF {build.stats.def}</div><div className="mt-1 text-[11px] text-muted-foreground">{exact ? "Exact four-stat match" : "Four-stat distance prioritized"}{!match.complete && " · closest found so far"}</div>{diagnostic && <p className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">{accountDiagnosticLabel(diagnostic)}</p>}</td>
+          <td className="p-2 text-xs"><div className="whitespace-nowrap font-medium">{build.jobName ?? sourceCharacter?.jobName} · {build.rank ?? sourceCharacter?.rank}</div><div className="mt-1 whitespace-nowrap text-[11px]">ATK {build.stats.atk} · SPD {build.stats.spd} · LCK {build.stats.lck} · DEX {build.stats.dex}</div><div className="mt-1 whitespace-nowrap text-[11px] text-muted-foreground">HP {build.stats.hp} · MP {build.stats.mp} · DEF {build.stats.def}</div><div className="mt-1 text-[11px] text-muted-foreground">{exact ? "Exact four-stat match" : "Nearby stats"}{!match.complete && " · shortlist"}</div>{diagnostic && <p className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">{accountDiagnosticLabel(diagnostic)}</p>}</td>
           <td className="p-2 text-xs text-muted-foreground">{compared ? <ChestResult {...compared} /> : <DpsReference data={coverage} encounter={option.encounter} stats={build.stats} />}<Button className="mt-2" size="sm" variant="outline" disabled={busy} aria-label={`View equipment for strategy ${match.id}`} onClick={() => setCreated([match.id])}>View equipment</Button></td>
           {showFixedTeamBenchmarks && <>
             <td className="p-2 text-right text-xs">{measured?.mean.toFixed(2) ?? <span className="text-muted-foreground">Not measured</span>}</td>
@@ -358,36 +380,6 @@ export function FarmingDpsResults({ profile, sharedData, plannerSettings, matche
       <Button className="mt-4 min-h-11" disabled={busy || selected.length === 0} onClick={() => setCreated([...selected])}>View selected equipment{selected.length > 0 ? ` (${selected.length})` : ""}</Button>
       </div>
     </details>}
-    {createdRows.length > 0 && <h2 ref={equipmentHeading} className="scroll-mt-24 pt-2 text-lg font-semibold">Your equipment options</h2>}
-    <ComparisonProgress comparison={comparison} count={createdRows.length} clearGoal={clearGoal}
-      requestedHerbs={plannerSettings?.allowConsumables ? plannerSettings.holyHerbLimit : 0} />
-    {createdRows.length > 5 && <div className="rounded-xl border bg-card p-4">{renderCreatedPagination()}</div>}
-    {pageCreatedRows.map((row) => {
-      const { sourceKind, match, build, option, recipe, fingerprint } = row;
-      const character = profile!.characters.find((character) => character.id === build.characterId);
-      const diagnostic = exactAccountDiagnosticCase(option?.encounter ?? plannerSettings?.encounterId ?? 0, build, character?.gender);
-      const saved = favorites.some((favorite) => row.favoriteFingerprints.includes(favorite.fingerprint));
-      const favoriteGoals = option
-        ? chestStrategyGoals(option, { atk: 0, spd: 0, lck: 0 })
-        : Object.fromEntries(["atk", "spd", "lck", "dex"].map((stat) => [stat, { mode: "range" as const, min: build.stats[stat], max: build.stats[stat] }]));
-      const hostedMatches = recipe ? row.hostedMatches : hostedEvidenceByFingerprint[fingerprint] ?? [];
-      const local = comparison.results.get(row.dedupeFingerprint);
-      return <Card key={`${recipe?.recipeId ?? option?.id ?? "recipe"}:${fingerprint}`}><CardContent className="space-y-4 p-4 sm:p-5">
-        <div className="flex items-center gap-3"><CharacterPreviewCanvas jobName={build.jobName ?? character?.jobName ?? "Guard"} rank={build.rank ?? character?.rank} variant={character?.gender === 1 ? 2 : 1} equipState="right" scale={2} poseFrame={0} weaponName={build.picks.find((pick) => pick.slot === "Weapon")?.item} shieldName={build.picks.find((pick) => pick.slot === "Shield")?.item} label={build.characterName} className="h-16 w-16 object-contain" /><div><h3 className="font-semibold">{build.jobName ?? character?.jobName} · Rank {build.rank ?? character?.rank}</h3><p className="text-xs text-muted-foreground">{build.addedLevels > 0 ? "Gear upgrades required" : "Owned gear"}</p></div></div>
-        <div className="flex flex-wrap gap-3 text-sm tabular-nums">{["atk", "spd", "lck", "dex", "hp", "mp", "def"].map((stat) => <span key={stat}><span className="text-xs text-muted-foreground">{stat.toUpperCase()}</span> {build.stats[stat]?.toLocaleString()}</span>)}</div>
-        {local ? <ChestResult {...local} /> : herbs ? <p className="text-sm text-muted-foreground">Awaiting the first round with Holy Herbs</p> : <DpsReference data={coverage} encounter={option?.encounter ?? plannerSettings?.encounterId} stats={build.stats} />}
-        <div><h4 className="mb-2 text-xs font-medium">Equipment</h4><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{build.picks.map((pick) => {
-          const icon = getEquipmentIcon(equipmentIcons, pick.item);
-          const upgrade = build.requiredUpgrades.find((row) => row.item === pick.item);
-          return <div key={pick.slot} className="flex items-center gap-3 rounded-lg border p-3">{icon ? <EquipmentSprite src={icon} alt="" className="h-10 w-10 shrink-0 object-contain" /> : <Package className="h-10 w-10 shrink-0 text-muted-foreground" />}<div className="min-w-0 text-sm"><p className="text-[10px] text-muted-foreground">{pick.slot}</p><p className="font-medium">{pick.item}</p><p className={`text-xs ${upgrade ? "text-primary" : "text-muted-foreground"}`}>{upgrade ? `Lv${upgrade.currentLevel} → ${pick.level}` : `Lv${pick.level}`}</p></div></div>;
-        })}{build.picks.length === 0 && <p className="text-sm text-muted-foreground">No equipment needed for these stats.</p>}</div></div>
-        {!!build.skills?.length && <p className="text-xs text-muted-foreground">Required skills: {build.skills.join(" · ")} · check ownership in game.</p>}
-        {diagnostic && <div className="rounded-md border border-amber-500/30 px-3 py-2 text-xs"><p className="font-medium text-amber-700 dark:text-amber-300">{accountDiagnosticLabel(diagnostic)}</p><details className="mt-1 text-muted-foreground"><summary className="cursor-pointer">Scenario assumptions</summary><p className="mt-1">{accountDiagnosticScenario(diagnostic)}</p></details></div>}
-        <ConditionalHostedEvidence matches={hostedMatches} />
-        <div className="flex flex-wrap gap-2"><Button onClick={() => onCreate(build, profile!, "simulator")}>Simulate</Button><Button variant="outline" onClick={() => onCreate(build, profile!, "builder")}>Save character</Button><Button variant="outline" disabled={saved} onClick={() => { try { saveFarmingFavorite(build, profile!, favoriteGoals, allowUpgrades); setNotice("Saved to Favorites."); } catch (cause) { setNotice(cause instanceof Error ? cause.message : "Could not save favorite."); } }}><Star className={`mr-2 h-4 w-4 ${saved ? "fill-current" : ""}`} />{saved ? "Saved" : "Favorite"}</Button></div>
-      </CardContent></Card>;
-    })}
-    {createdRows.length > 5 && <div className="rounded-xl border bg-card p-4">{renderCreatedPagination()}</div>}
     {(testedProfileVisible || visibleTestedAlternatives.length > 0) && <details className="rounded-xl border p-4">
       <summary className="cursor-pointer text-sm font-medium">Previous build tests</summary>
       <div className="mt-3 space-y-3">
