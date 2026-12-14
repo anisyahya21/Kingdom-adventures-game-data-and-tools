@@ -126,6 +126,10 @@
       "destination": "/_search/combat/multi-box/simulator.html"
     },
     {
+      "source": "/combat/multi-box/tutorial",
+      "destination": "/_search/combat/multi-box/tutorial.html"
+    },
+    {
       "source": "/combat/replay",
       "destination": "/_search/combat/replay.html"
     },
@@ -598,6 +602,11 @@
     {
       "source": "/loadout",
       "destination": "/combat",
+      "permanent": true
+    },
+    {
+      "source": "/multi-box-tutorial.html",
+      "destination": "/combat/multi-box/tutorial",
       "permanent": true
     }
   ]

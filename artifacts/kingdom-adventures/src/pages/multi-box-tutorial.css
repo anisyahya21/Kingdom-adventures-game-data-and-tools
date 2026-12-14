@@ -1,0 +1,347 @@
+.mbTutorial {
+  & button,
+  & summary {
+    cursor: pointer;
+  }
+  & time {
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  & .part {
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    align-items: center;
+    text-align: left;
+    gap: 12px;
+    padding: 12px 16px;
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: 12px;
+  }
+  & .part span {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: hsl(var(--muted));
+    font-weight: 600;
+  }
+  & .part[aria-pressed="true"] {
+    border-color: hsl(var(--primary));
+    background: hsl(var(--primary) / 0.12);
+  }
+  & .part[aria-pressed="true"] span {
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+  }
+  & .panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 294px;
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  & .watch {
+    min-width: 0;
+    background: #111522;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  & video {
+    width: 100%;
+    aspect-ratio: 5/3;
+    cursor: pointer;
+  }
+  & .controls {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    gap: 10px;
+    background: #1a2030;
+    color: #f6f7ff;
+    color-scheme: dark;
+  }
+  & .controls button {
+    display: grid;
+    place-items: center;
+    min-width: 38px;
+    height: 38px;
+    border-radius: 8px;
+  }
+  & .controls svg {
+    width: 19px;
+    height: 19px;
+  }
+  & .controls button:hover,
+  & .controls select {
+    background: #32394c;
+  }
+  & .controls #play {
+    background: #7549c6;
+  }
+  & .controls input {
+    min-width: 24px;
+    flex: 1;
+    accent-color: #b69bff;
+    cursor: pointer;
+  }
+  & .controls select {
+    padding: 6px;
+    border-radius: 7px;
+    min-height: 36px;
+    font-size: 14px;
+  }
+  & aside {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 12px;
+  }
+  & .tag {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: hsl(var(--muted-foreground));
+  }
+  & .links,
+  & .transcript {
+    display: grid;
+    gap: 2px;
+  }
+  & .links button,
+  & .transcript button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 10px;
+    text-align: left;
+    border-radius: 8px;
+    min-height: 38px;
+    font-weight: 550;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  & .transcript button {
+    align-items: baseline;
+    font-weight: 400;
+  }
+  & .links button:hover,
+  & .transcript button:hover {
+    background: hsl(var(--muted));
+  }
+  & button[aria-current="true"] {
+    background: hsl(var(--primary) / 0.15);
+  }
+  & button[aria-current="true"] time {
+    color: hsl(var(--primary));
+    font-weight: 700;
+  }
+  & .notes {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  & .notes p {
+    color: hsl(var(--muted-foreground));
+    margin-top: 5px;
+  }
+  & .notes strong {
+    color: hsl(var(--foreground));
+  }
+  & .notes h2 {
+    font-size: 21px;
+    font-weight: 700;
+    line-height: 1.28;
+    margin: 5px 0 12px;
+  }
+  & .notes h3 {
+    font-size: 17px;
+    font-weight: 650;
+  }
+  & .supply,
+  & .confidence {
+    border: 1px solid hsl(var(--border));
+    border-radius: 14px;
+    background: hsl(var(--card));
+    padding: 22px;
+    margin-bottom: 16px;
+  }
+  & .supply,
+  & .data {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+  & .item {
+    display: grid;
+    grid-template-columns: 44px auto;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  & .item img {
+    image-rendering: pixelated;
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+  }
+  & .example,
+  & table {
+    background: hsl(var(--background));
+    border-radius: 10px;
+  }
+  & .example {
+    padding: 18px;
+  }
+  & .measure {
+    display: flex;
+    justify-content: space-between;
+    margin: 14px 0 5px;
+  }
+  & .bar {
+    height: 8px;
+    background: hsl(var(--muted));
+    overflow: hidden;
+    border-radius: 6px;
+  }
+  & .bar span {
+    display: block;
+    height: 100%;
+    border-radius: 6px;
+    background: hsl(var(--primary));
+  }
+  & #herbs,
+  & #confidence {
+    color: hsl(var(--primary));
+    font-weight: 650;
+    margin-top: 16px;
+  }
+  & .data {
+    margin-top: 16px;
+  }
+  & table {
+    width: 100%;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+  & th,
+  & td {
+    padding: 9px;
+    text-align: right;
+  }
+  & th:first-child {
+    text-align: left;
+  }
+  & tbody tr {
+    border-top: 1px solid hsl(var(--border));
+  }
+  & tbody td:last-child {
+    font-weight: 650;
+  }
+  & caption {
+    font-weight: 600;
+    text-align: left;
+    padding-bottom: 8px;
+  }
+  & details {
+    border-bottom: 1px solid hsl(var(--border));
+  }
+  & summary {
+    padding: 15px 0;
+    font-weight: 600;
+    font-size: 17px;
+  }
+  & details p {
+    padding-bottom: 14px;
+  }
+  @media (max-width: 1000px) {
+    & .panel {
+      grid-template-columns: 1fr;
+    }
+    & .links {
+      grid-template-columns: 1fr 1fr;
+    }
+    & .links button {
+      min-height: 44px;
+    }
+  }
+  @media (max-width: 800px) {
+    & .supply,
+    & .data {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    & .part {
+      grid-template-columns: 24px 1fr;
+      gap: 4px 7px;
+      font-size: 14px;
+      line-height: 1.25;
+      padding: 10px 8px;
+    }
+    & .part time {
+      grid-column: 2;
+    }
+    & .supply,
+    & .confidence {
+      padding: 14px;
+    }
+    & th,
+    & td {
+      font-size: 13px;
+      padding: 8px 3px;
+    }
+  }
+  @media (max-width: 640px) {
+    & .controls {
+      gap: 4px;
+      padding: 6px;
+    }
+    & .controls button {
+      min-width: 30px;
+    }
+    & .controls time {
+      font-size: 11px;
+    }
+    & .controls select {
+      width: 53px;
+      padding: 2px;
+      font-size: 12px;
+    }
+    & aside {
+      padding: 12px 8px;
+    }
+    & .links button {
+      font-size: 13px;
+      gap: 6px;
+      padding: 6px;
+    }
+    & .links time {
+      font-size: 11px;
+    }
+    & .item {
+      grid-template-columns: 34px auto;
+      gap: 10px;
+    }
+    & .item img {
+      width: 34px;
+      height: 34px;
+    }
+  }
+  @media (max-width: 380px) {
+    & .part {
+      font-size: 13px;
+    }
+    & th,
+    & td {
+      font-size: 12px;
+      padding-inline: 1px;
+    }
+    & .controls time {
+      font-size: 10px;
+    }
+  }
+}

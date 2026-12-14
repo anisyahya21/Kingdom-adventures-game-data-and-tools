@@ -24,6 +24,7 @@ const JobsPage = lazy(() => import("@/pages/jobs"));
 const SkillsPage = lazy(() => import("@/pages/skills"));
 const CombatPage = lazy(() => import("@/pages/combat"));
 const CombatFormulasPage = lazy(() => import("@/pages/combat-formulas"));
+const MultiBoxTutorial = lazy(() => import("@/pages/multi-box-tutorial"));
 const MultiBoxFarmingPage = lazy(() => import("@/pages/multi-box-farming"));
 const LoadoutPage = lazy(() => import("@/pages/loadout"));
 const EggsPage = lazy(() => import("@/pages/eggs"));
@@ -215,6 +216,7 @@ function Router() {
         <Route path="/combat/multi-box">{() => <MultiBoxFarmingPage />}</Route>
         <Route path="/combat/multi-box/favorites">{() => <MultiBoxFarmingPage />}</Route>
         <Route path="/combat/multi-box/match-stats">{() => <MultiBoxFarmingPage />}</Route>
+        <Route path="/combat/multi-box/tutorial">{() => <MultiBoxTutorial />}</Route>
         <Route path="/combat/multi-box/simulator">{() => <MultiBoxFarmingPage />}</Route>
         <Route path="/combat/replay">{() => <CombatReplayPage />}</Route>
         <Route path="/combat/formulas">{() => <CombatFormulasPage />}</Route>

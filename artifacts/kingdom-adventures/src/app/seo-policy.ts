@@ -11,6 +11,7 @@ export const ROUTE_ALIASES: Record<string, string> = {
   "/survey-planner": "/survey",
   "/items-reference": "/item-sources",
   "/loadout": "/combat",
+  "/multi-box-tutorial.html": "/combat/multi-box/tutorial",
 };
 
 // The edge and the client use the same mapping for old bookmarks.
@@ -21,6 +22,9 @@ export const LEGACY_TOOL_TABS = [
 ];
 
 export function legacyToolDestination(path: string, search: string, hash: string) {
+  if (path === "/multi-box-tutorial.html") {
+    return ROUTE_ALIASES[path] + (search ? "?" + search : "") + hash;
+  }
   const params = new URLSearchParams(search);
   const tab = params.get("tab");
   const rule = LEGACY_TOOL_TABS.find(rule =>

@@ -27,9 +27,16 @@ export default function MultiBoxFarmingPage() {
   const favorites = useFarmingFavorites();
   return <>
     <div className="farmPreview mx-auto max-w-7xl space-y-3 px-3 py-3 sm:px-5">
-      <Link href="/combat" className="inline-flex min-h-9 items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Combat Hub</Link>
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
+        <Link href="/combat" className="inline-flex min-h-9 items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" />Combat Hub</Link>
+        {!simulator && !matchStats && !favoritesPage && (
+          <Link className="inline-flex min-h-9 items-center gap-1.5 text-sm font-medium text-primary hover:underline" href="/combat/multi-box/tutorial">
+            <Play size={15} aria-hidden="true" /> Watch tutorial
+          </Link>
+        )}
+      </div>
       <PageHeader icon={<Boxes className="h-5 w-5 text-primary" />} title={<span className="flex flex-wrap items-center gap-2">Multi-Box Farming</span>} actions={<nav aria-label="Farming tools" className="grid max-w-full grid-cols-2 gap-1 rounded-xl border bg-muted/30 p-1 sm:inline-flex">{modes.map(({ href, label, icon: Icon }) => <Link key={href} href={href} aria-current={location === href ? "page" : undefined} className={`inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-3 text-xs font-medium sm:px-4 sm:text-sm ${location === href ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}><Icon className="h-4 w-4" />{label}{label === "Favorites" && favorites.length > 0 && <span className="text-xs">{favorites.length}</span>}</Link>)}</nav>}>
-        <p>{simulator ? "Test your team against the selected encounter." : matchStats ? "Find legal builds for specific stat targets." : favoritesPage ? "Reopen your saved builds without searching again." : <>Fights run on your device. Build stats and simulation results are shared automatically in a public research archive. Your profile and inventory stay out of the research database. <a className="underline" href="/multi-box-tutorial.html" target="_blank" rel="noopener noreferrer">Step-by-step tutorial</a></>}</p>
+        <p>{simulator ? "Test your team against the selected encounter." : matchStats ? "Find legal builds for specific stat targets." : favoritesPage ? "Reopen your saved builds without searching again." : <>Fights run on your device. Build stats and simulation results are shared automatically in a public research archive. Your profile and inventory stay out of the research database.</>}</p>
       </PageHeader>
       <GameAccountPicker onChange={() => setRequest(undefined)} />
       {!simulator && !matchStats && !favoritesPage && <FarmingPlannerSetup onSettingsChange={() => {setRequest(undefined);window.scrollTo(0,0)}} onSearch={(settings) => {setRequest({ id: Date.now(), settings });window.scrollTo(0,0)}}>

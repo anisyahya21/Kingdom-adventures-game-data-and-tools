@@ -1,5 +1,6 @@
 import "./farming-setup.css";
-import { comparisonHerbs } from "@/lib/dps-comparison-policy";
+import { getItemIcon } from "@/lib/equipment-icons";
+import { MAX_COMPARISON_HERBS, comparisonHerbs } from "@/lib/dps-comparison-policy";
 import { ENCOUNTER_FAMILIES } from "@/lib/battle-setup";
 import { switchEncounterFamily } from "@/lib/farming-planner";
 import { CharacterPreviewCanvas } from "@/components/character-preview-canvas";
@@ -35,7 +36,7 @@ export function FarmingPlannerSetup({ onSearch, onSettingsChange, children }: { 
   const excludedCount=settings.excludedCharacters.length+settings.reservedEquipment.length;
   const consumables=settings.allowConsumables&&[settings.holyHerbLimit && settings.holyHerbLimit+" herbs",settings.recoveryPotionLimit && settings.recoveryPotionLimit+" potions"].filter(Boolean).join(" · ") || "None";
   const herbs = comparisonHerbs(settings);
-  const searchButton=eligibleCount?<Button className="run" onClick={requestSearch}>Find DPS</Button>:profile.characters.length?<Button className="run" onClick={()=>setRosterOpen(true)}>Review exclusions</Button>:<Link className="run flex items-center justify-center px-3" href="/player-profile">Add a character</Link>;
+  const searchButton=eligibleCount?<Button className="run" onClick={requestSearch}>Find DPS</Button>:profile.characters.length?<Button className="run" onClick={()=>setRosterOpen(true)}>Review exclusions</Button>:<Link className="run flex items-center justify-center px-3" href="/player-profile?from=multi-box&tab=characters">Add a character</Link>;
   const lockCount = profile.lockedEquipment?.filter(name => !settings.reservedEquipment.includes(name)).length ?? 0;
   const inventoryCount = Object.keys(profile.equipment).filter((name) => !settings.reservedEquipment.includes(name)).length;
   const currentRoster = rosters.find((row) => row.id === settings.startingTeamId);
@@ -106,13 +107,30 @@ export function FarmingPlannerSetup({ onSearch, onSettingsChange, children }: { 
         <div className="rule"/>
         <div className="compact">
           <label className="check"><input type="checkbox" checked={settings.allowConsumables} onChange={e=>update({allowConsumables:e.target.checked})}/>Allow consumables</label>
-          {settings.allowConsumables&&<><div className="fields">{([["holyHerbLimit","Holy Herbs"],["recoveryPotionLimit","Recovery Potions (L)"]] as const).map(([field,label])=><label key={field} className="compact smallTitle">{label}<Input type="number" min={0} max={999} aria-label={label+" per encounter"} value={settings[field]} onChange={e=>update({[field]:Math.min(999,Math.max(0,Math.floor(Number(e.target.value)||0)))})}/></label>)}</div>
-          <p className="meta">{settings.holyHerbLimit+settings.recoveryPotionLimit===0?"Both limits are zero. No consumables will be available.":"Use items manually in a replay. Only Holy Herbs affect the ranking."}</p></>}
+          {settings.allowConsumables && <>
+            <div className="fields">
+              {([["holyHerbLimit", "Holy Herbs", "Holy Herb"], ["recoveryPotionLimit", "Recovery Potions (L)", "Recovery Potion (L)"]] as const).map(([field, label, name]) =>
+                <label key={field} className="compact smallTitle">
+                  <span className="supplyLabel">
+                    <img alt="" width={32} height={32} src={getItemIcon(name)} />
+                    <span>{label}<small>{field === "holyHerbLimit" ? "Ranking + replay" : "Replay only"}</small></span>
+                  </span>
+                  <Input type="number" min={0} max={999} aria-label={label+" per encounter"} value={settings[field]}
+                    onChange={e=>update({[field]:Math.min(999,Math.max(0,Math.floor(Number(e.target.value)||0)))})}/>
+                </label>)}
+            </div>
+            <p className="meta supplyHint">
+              {herbs ? <>At 3% MP or less, the DPS automatically uses up to <strong>{herbs} {herbs === 1 ? "herb" : "herbs"} per fight</strong> during ranking. </> :
+                <>With zero herbs, ranking uses no items. </>}
+              {settings.holyHerbLimit > MAX_COMPARISON_HERBS && <>The ranking limit is {MAX_COMPARISON_HERBS}. </>}
+              In a replay, you use both items manually.
+            </p>
+          </>}
         </div>
       </section>
       <aside className="overview">
         <section className="blockBox profile">
-          <div className="row split"><h3>My profile</h3><Link href="/player-profile" className="linkButton">Edit profile</Link></div>
+          <div className="row split"><h3>My profile</h3><Link href="/player-profile?from=multi-box&tab=characters" className="linkButton">Edit profile</Link></div>
           <div className="row profileRow">
             {eligible.slice(0,3).map(c=><CharacterPreviewCanvas key={c.id} jobName={c.jobName} rank={c.rank} variant={c.gender===1?2:1} equipState="right" scale={2} poseFrame={0} label={c.jobName} className="h-12 w-12 object-contain"/>)}
             <div><strong>{eligibleCount} eligible {eligibleCount===1?"character":"characters"}</strong>

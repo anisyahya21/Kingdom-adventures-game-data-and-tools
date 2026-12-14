@@ -122,11 +122,12 @@ export default function PlayerProfilePage() {
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(() => new URLSearchParams(window.location.search).get("tab") === "notifications");
-  const [tab, setTab] = useState("equipment");
+  const startWithCharacters = new URLSearchParams(window.location.search).get("tab") === "characters";
+  const [tab, setTab] = useState(startWithCharacters ? "characters" : "equipment");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");
   const fromFarming = new URLSearchParams(window.location.search).get("from") === "multi-box";
-  const [ownedOnly, setOwnedOnly] = useState(fromFarming);
+  const [ownedOnly, setOwnedOnly] = useState(fromFarming && !startWithCharacters);
   const locks = new Set(profile.lockedEquipment);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulkLevel, setBulkLevel] = useState("1");

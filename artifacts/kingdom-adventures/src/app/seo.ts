@@ -88,6 +88,7 @@ const ROUTE_SEO: Record<string, Omit<SeoMeta, "canonicalPath">> = {
   "/combat/multi-box": { title: "Multi-Box Farming", description: "Find builds for target stats using your profile characters and gear." },
   "/combat/multi-box/favorites": { title: "Favorite Builds", description: "Reopen saved farming builds without searching again." },
   "/combat/multi-box/match-stats": { title: "Match Stats", description: "Find legal character and equipment builds for your stat targets." },
+  "/combat/multi-box/tutorial": { title: "Multi-Box Farming Tutorial", description: "Set up your profile, compare farming builds, test more fights and use items in a replay." },
   "/combat/multi-box/simulator": { title: "Farming Simulator", description: "Test your farming team in the battle simulator." },
   "/combat/formulas": { title: "Combat Formulas", description: "Explore native damage, magic, arrow skills, and target selection." },
   "/loadout": {

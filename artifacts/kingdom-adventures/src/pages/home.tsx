@@ -6,7 +6,7 @@ import { HomeToolGroups } from "@/components/ka/home-tool-groups";
 import { ToolNavigationCard } from "@/components/ka/tool-navigation-card";
 import { useArtworkPreference } from "@/hooks/use-artwork-preference";
 import { useLatestUpdatesUnread } from "@/hooks/use-latest-updates";
-import { Plus, Trash2, ExternalLink, BookOpen, CalendarDays, ArrowUpRight, Palette } from "lucide-react";
+import { Plus, Trash2, ExternalLink, BookOpen, CalendarDays, ArrowUpRight, Palette, Map as MapIcon, Hammer } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -365,24 +365,26 @@ function HomeCountdownBanner() {
 }
 
 function HomeWorldMapCard() {
+  const action = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/35 bg-black/75 px-2.5 py-2 text-sm font-semibold text-white no-underline shadow-sm hover:bg-black/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:px-4 sm:text-base max-[360px]:px-2 max-[360px]:text-[14px]";
   return (
-    <Link href="/world-map-v2" className="group block min-w-0 rounded-xl no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
-      <Card className="flex h-full flex-col overflow-hidden shadow-none transition-colors group-hover:border-primary/40">
-        <div className="relative min-h-48 flex-1 overflow-hidden bg-muted sm:min-h-64">
-          <img
-            src="/Images/world-map-v2-thumbnail.jpg"
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-            fetchPriority="high"
-            width={1418}
-            height={497}
-          />
-        </div>
-        <CardContent className="px-4 py-3">
-          <h2 className="text-base font-medium text-foreground group-hover:text-primary">World map</h2>
-        </CardContent>
-      </Card>
-    </Link>
+    <Card className="relative isolate min-h-52 min-w-0 overflow-hidden shadow-none sm:min-h-64">
+      <img
+        src="/Images/world-map-v2-thumbnail.jpg"
+        alt=""
+        className="absolute inset-0 h-full w-full object-cover"
+        fetchPriority="high"
+        width={1418}
+        height={497}
+      />
+      <nav aria-label="World tools" className="absolute inset-0 flex items-end gap-2 p-2 sm:p-4">
+        <Link href="/world-map-v2" className={action + " after:absolute after:inset-0 after:content-['']"}>
+          <MapIcon className="size-4 max-[360px]:hidden" aria-hidden="true" />World Map
+        </Link>
+        <Link href="/world-builder" className={action + " relative ml-auto"}>
+          <Hammer className="size-4 max-[360px]:hidden" aria-hidden="true" />World Builder
+        </Link>
+      </nav>
+    </Card>
   );
 }
 

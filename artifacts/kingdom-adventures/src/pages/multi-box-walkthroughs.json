@@ -1,0 +1,266 @@
+[
+  {
+    "key": "profile",
+    "label": "Set up your profile",
+    "steps": [
+      {
+        "time": 0,
+        "title": "Open Combat Hub",
+        "sub": "Scroll down the home page to find it.",
+        "link": "Find the tool"
+      },
+      {
+        "time": 3.8,
+        "title": "Choose Multi-Box Farming",
+        "sub": "We’ll find a damage dealer for your team."
+      },
+      {
+        "time": 7.4,
+        "title": "Click Add a character",
+        "sub": "If you already have characters, choose Edit profile instead."
+      },
+      {
+        "time": 13.2,
+        "title": "Choose your character’s job",
+        "sub": "We’ll use a Ninja for this example.",
+        "link": "Add a character"
+      },
+      {
+        "time": 17.6,
+        "title": "Click Add character",
+        "sub": "The character form opens below."
+      },
+      {
+        "time": 20.8,
+        "title": "Match gender and rank",
+        "sub": "This Ninja is male and rank A."
+      },
+      {
+        "time": 25.3,
+        "title": "Enter the training levels",
+        "sub": "HP level 321 goes here, even if your Ninja has thousands of HP."
+      },
+      {
+        "time": 32.7,
+        "title": "Fill in the remaining levels",
+        "sub": "Repeat for each character you want to test."
+      },
+      {
+        "time": 38.2,
+        "title": "Open Equipment",
+        "sub": "Add the gear you own.",
+        "link": "Enter your gear"
+      },
+      {
+        "time": 41.9,
+        "title": "Search by name",
+        "sub": "We’ll look for a Winged Bandana."
+      },
+      {
+        "time": 45.8,
+        "title": "Click the matching item",
+        "sub": "Check its rank before adding it."
+      },
+      {
+        "time": 49.8,
+        "title": "Enter its current level",
+        "sub": "This bandana is level 75. Repeat for your other gear."
+      },
+      {
+        "time": 54.7,
+        "title": "Optional • Lock the level",
+        "sub": "Click the lock if another build needs this item at level 75.",
+        "link": "Lock an item"
+      },
+      {
+        "time": 59.7,
+        "title": "The bandana stays usable",
+        "sub": "The optimizer can equip it but won’t suggest leveling it up."
+      },
+      {
+        "time": 65.5,
+        "title": "Open Valuables",
+        "sub": "Include your permanent stat bonuses.",
+        "link": "Add valuables"
+      },
+      {
+        "time": 69.5,
+        "title": "Check the count on each valuable",
+        "sub": "For water, enter how many you’ve used on your residents."
+      },
+      {
+        "time": 76.1,
+        "title": "Return to Multi-Box Farming",
+        "sub": "Your profile saves as you go."
+      },
+      {
+        "time": 80.6,
+        "title": "Check My profile",
+        "sub": "Our Ninja is eligible. We can now find a build."
+      }
+    ],
+    "duration": 85.4
+  },
+  {
+    "key": "strategy",
+    "label": "Find & test a build",
+    "steps": [
+      {
+        "time": 0,
+        "title": "Choose the fight you’ll farm",
+        "sub": "We’ll use Wairo Dungeon on Extreme.",
+        "link": "Choose a fight"
+      },
+      {
+        "time": 4.8,
+        "title": "Farm rewards ranks by average chests",
+        "sub": "Choose Clear encounter if your priority is winning."
+      },
+      {
+        "time": 11.3,
+        "title": "Would you level up your gear?",
+        "sub": "Leave this off for current levels. Turn it on to see upgrade options.",
+        "link": "Set gear & team"
+      },
+      {
+        "time": 17.9,
+        "title": "Choose the team for your replay",
+        "sub": "Rankings use the same supports for every build. Replays use your team."
+      },
+      {
+        "time": 24.7,
+        "title": "Turn on Allow consumables",
+        "sub": "Set a budget you’d spend on every fight.",
+        "link": "Set Holy Herbs & potions",
+        "anchor": "items"
+      },
+      {
+        "time": 29.5,
+        "title": "Enter your Holy Herb limit",
+        "sub": "For a build that needs no items, leave this at zero."
+      },
+      {
+        "time": 35.3,
+        "title": "Why herbs can change the ranking",
+        "sub": "At 3% MP or less, the attacker uses an herb to keep using skills."
+      },
+      {
+        "time": 42.3,
+        "title": "One herb per fight averaged 22.65 chests",
+        "sub": "With a ten-herb limit, the Ninja averaged 43 over the same 128 fights."
+      },
+      {
+        "time": 50.2,
+        "title": "Potions only affect your replay",
+        "sub": "We’ll bring four for HP. They won’t change the rankings."
+      },
+      {
+        "time": 55.9,
+        "title": "Click Find DPS",
+        "sub": "The optimizer tests builds that fit your profile.",
+        "link": "Run Find DPS"
+      },
+      {
+        "time": 60.4,
+        "title": "Keep the page open while it works",
+        "sub": "Early scores can change. Wait for “Comparison complete” at 32 fights each.",
+        "link": "Wait for results"
+      },
+      {
+        "time": 67,
+        "title": "Start with the average",
+        "sub": "Over 32 fights this build averaged 52.72 chests. Its best fight earned 124.",
+        "link": "Read the ranking"
+      },
+      {
+        "time": 74,
+        "title": "How much can you trust that lead?",
+        "sub": "The top two average 52.72 and 46.28. A few lucky fights can widen that gap.",
+        "link": "Why test more?",
+        "anchor": "confidence"
+      },
+      {
+        "time": 80.8,
+        "title": "Test 128 fights each for more confidence",
+        "sub": "More fights reduce the influence of lucky or unlucky runs on the average.",
+        "link": "Test 128 fights"
+      },
+      {
+        "time": 88.2,
+        "title": "The lead shrank from 6.44 to 1.11 chests",
+        "sub": "After 128 fights each, the same builds average 43.00 and 41.89."
+      },
+      {
+        "time": 95.7,
+        "title": "Still close? Test 512 fights each",
+        "sub": "This takes longer. It’s worth checking before you spend on upgrades.",
+        "link": "Check at 512"
+      },
+      {
+        "time": 103.1,
+        "title": "Rank 2 had a better single fight",
+        "sub": "169 versus 159 chests. Rank 1 still averaged more over 512 fights."
+      },
+      {
+        "time": 111,
+        "title": "The upgrade lead is now just 0.77 chests",
+        "sub": "That small edge could still be luck. Would you spend 30 gear levels for it?"
+      },
+      {
+        "time": 118.5,
+        "title": "Select a build to inspect it",
+        "sub": "We’ll try the top build to see how it plays.",
+        "link": "Inspect the build"
+      },
+      {
+        "time": 123.7,
+        "title": "Check the upgrades",
+        "sub": "Here the Golden Club goes from 1 to 22 and the Royal Robe from 90 to 99."
+      },
+      {
+        "time": 129.5,
+        "title": "Try it with Run one fight",
+        "sub": "Watch a fresh fight before committing to the build in game.",
+        "link": "Watch a fight"
+      },
+      {
+        "time": 135.2,
+        "title": "Use items while the battle runs",
+        "sub": "Click the potion on the left to restore HP during the fight.",
+        "link": "Use items in battle"
+      },
+      {
+        "time": 141.5,
+        "title": "One potion used, three left",
+        "sub": "Watch the pink MP bar as the Ninja spends MP on skills."
+      },
+      {
+        "time": 147.2,
+        "title": "Low on MP? Click the Holy Herb",
+        "sub": "In a replay you choose when to use it. Here the Ninja is below 30% MP."
+      },
+      {
+        "time": 153.7,
+        "title": "The herb restores MP",
+        "sub": "The pink bar fills up and the herb count drops from ten to nine."
+      },
+      {
+        "time": 159.3,
+        "title": "Follow the chest counter",
+        "sub": "Keep using items as needed. The counter shows chests queued so far.",
+        "link": "Check the chests"
+      },
+      {
+        "time": 166.7,
+        "title": "Victory with 42 chests queued",
+        "sub": "That’s one simulated fight. Use the 512-fight average to plan repeated runs."
+      },
+      {
+        "time": 173.9,
+        "title": "Would you spend that many items?",
+        "sub": "We used five herbs and one potion. Adjust your limits if that’s too much."
+      }
+    ],
+    "duration": 179.9
+  }
+]

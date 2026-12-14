@@ -95,10 +95,18 @@ body:has(.farmPreview .layout){background:#f2ecdd}
 .farmPreview:has(.layout){padding-top:4px}
 .farmPreview:has(.layout)>:not(:last-child){margin-block-end:6px}
 .farmPreview:has(.layout)>header>div:first-child{gap:7px}
-.farmPreview:has(.layout)>a:first-child{min-height:32px}
+.farmPreview:has(.layout)>div:first-child>a{min-height:32px}
 .kaFarm .layout .encounters{gap:9px;padding:12px 14px}
 .kaFarm .layout .compact{gap:4px}
 .kaFarm .teamOptions{margin-top:0}
 .kaFarm .layout .linkButton{min-height:34px}
 .kaFarm .layout .fields input{scroll-margin-block:110px}
+}
+.kaFarm .supplyLabel{display:flex;align-items:center;gap:8px;line-height:1.28}
+.kaFarm .supplyLabel img{flex:none;width:32px;height:32px;object-fit:contain;image-rendering:pixelated}
+.kaFarm .supplyLabel small{display:block;color:var(--soft);font-size:12px;font-weight:500;margin-top:2px}
+.kaFarm .supplyHint strong{color:var(--ink)}
+@media(max-width:480px){.kaFarm .supplyLabel{gap:5px}.kaFarm .supplyLabel img{width:26px;height:26px}}
+@media(max-width:860px){
+  .kaFarm:has(.fields input:focus) .mobileAction{position:static}
 }
