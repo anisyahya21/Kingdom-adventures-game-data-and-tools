@@ -232,7 +232,7 @@ const ELEMENT_ICON_BY_ATTR: Record<number, { label: string; src: string }> = {
 };
 const ELEMENT_BONUS_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
-function parseElementAttribute(raw: unknown, rawType: unknown): number | null {
+function parseElementAttribute(raw: unknown, rawType: string | number | null): number | null {
   const parsed = Number(raw);
   if (!Number.isFinite(parsed) || parsed < 0 || parsed > 7) return null;
 
@@ -336,10 +336,11 @@ function parseLocalEquipmentSnapshot(): EquipmentItem[] {
     const displayName = getVariantDisplayName(name, sourceId);
     const rawType = typeColIdx >= 0 ? row[typeColIdx] : null;
     const parsedType = rawType == null || rawType === "" ? null : Number(rawType);
-    const sheetSlot = slotFromEquipmentType(Number.isFinite(parsedType as number) ? parsedType : rawType);
+    const equipmentType = parsedType !== null && Number.isFinite(parsedType) ? parsedType : rawType;
+    const sheetSlot = slotFromEquipmentType(equipmentType);
     const elementAttribute = parseElementAttribute(
       attributeColIdx >= 0 ? row[attributeColIdx] : null,
-      Number.isFinite(parsedType as number) ? parsedType : rawType,
+      equipmentType,
     );
 
     const baseStats: Record<string, number> = Object.fromEntries(STAT_ORDER.map((stat) => [stat, 0]));

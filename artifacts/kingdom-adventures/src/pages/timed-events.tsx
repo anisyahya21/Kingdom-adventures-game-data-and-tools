@@ -120,6 +120,7 @@ export default function TimedEventsPage() {
             : card.href === "/wario-dungeon" ? (warioDungeonLive ? "live" : "inactive")
             : card.href === "/daily-rank-rewards" ? "live"
             : card.status;
+          const Icon = card.icon ?? Clock3;
           const facIcon = card.facilityIconId ? getFacilityIcon(card.facilityIconId) : undefined;
           const content = (
             <Card className={`h-full shadow-sm transition-all overflow-hidden ${eventStatusCardClass(status)} ${card.disabled ? "opacity-75" : "hover:shadow-md hover:border-primary/30 cursor-pointer"}`}>
@@ -129,7 +130,7 @@ export default function TimedEventsPage() {
                     ? <img src={card.customIcon} alt="" className="w-full h-full object-contain" style={{ imageRendering: "pixelated" }} />
                     : facIcon
                     ? <img src={facIcon} alt="" className="w-full h-full object-contain" style={{ imageRendering: "pixelated" }} />
-                    : <card.icon className="w-8 h-8 text-primary" />}
+                    : <Icon className="w-8 h-8 text-primary" />}
                 </div>
                 <div className="flex flex-col flex-1 min-w-0">
                   <CardHeader className="pb-2">
