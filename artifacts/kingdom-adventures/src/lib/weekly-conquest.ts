@@ -346,7 +346,7 @@ export async function fetchAutomaticWeeklyConquestTimeline(
 
 export function buildLocalAutomaticWeeklyConquestTimeline(
   now = new Date(),
-  radius = 2,
+  radius: number | "all" = 2,
 ): AutomaticWeeklyConquestTimeline {
   const events = parseCampaignLookupCsv(campaignLookupCsv);
   if (events.size === 0) return { currentId: 0, entries: [] };
@@ -375,9 +375,11 @@ export function buildLocalAutomaticWeeklyConquestTimeline(
   const basePeriodMs = (events.get(current.id)?.periodDays || 7) * 24 * 60 * 60 * 1000;
   const entries: AutomaticWeeklyConquest[] = [];
 
-  for (let offset = -radius; offset <= radius; offset += 1) {
-    const circularIndex = (currentIndex + offset + orderedIds.length) % orderedIds.length;
-    const eventId = orderedIds[circularIndex];
+  const firstOffset = radius === "all" ? -currentIndex : -radius;
+  const lastOffset = radius === "all" ? orderedIds.length - currentIndex - 1 : radius;
+  for (let offset = firstOffset; offset <= lastOffset; offset += 1) {
+    const index = (currentIndex + offset + orderedIds.length) % orderedIds.length;
+    const eventId = orderedIds[index];
     const event = events.get(eventId);
     if (!event) continue;
 
@@ -404,7 +406,7 @@ export function buildLocalAutomaticWeeklyConquestTimeline(
 export function resolveAutomaticWeeklyConquestTimelineForNow(
   timeline: AutomaticWeeklyConquestTimeline | undefined,
   now = new Date(),
-  radius = 4,
+  radius: number | "all" = 4,
 ): AutomaticWeeklyConquestTimeline {
   const nowMs = now.getTime();
   const active = timeline?.entries.find((entry) => entry.startedAt <= nowMs && nowMs < entry.endsAt);
