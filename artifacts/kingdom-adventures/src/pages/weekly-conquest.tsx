@@ -444,7 +444,7 @@ function recordedConquestSpawns(name: string, sightings: Record<string, Communit
 function unverifiedConquestSpawn(name: string) {
   const monster = MINED_MONSTER_SUMMARY_MAP[name];
   if (monster?.terrainCode !== 0) return null;
-  return `Water · data range Lv${monster.areaLevelMin.toLocaleString()}–${monster.areaLevelMax.toLocaleString()}`;
+  return `Water, area Lv${monster.areaLevelMin.toLocaleString()}–${monster.areaLevelMax.toLocaleString()}`;
 }
 
 function groupConquestSpawns(spawns: MonsterSpawn[]) {
@@ -480,31 +480,31 @@ function ConquestCalendarCard({
   const showJob = shown.jobs && reward.jobName && reward.jobRank;
   const showDiamonds = shown.diamonds && reward.diamonds > 0;
   return (
-    <article className={cn("relative flex h-full min-w-0 flex-col rounded-xl border p-3 transition-colors hover:border-primary hover:bg-primary/10 sm:p-4",
+    <article className={cn("relative flex h-full min-w-0 flex-col rounded-xl border px-3 py-2 transition-colors hover:border-primary hover:bg-primary/10",
       isCurrent ? "border-primary/70 bg-primary/5" : "border-border bg-muted/25")}>
-      <div className="flex flex-wrap items-center justify-between gap-1">
-        <h3 className="text-base font-semibold leading-6 text-foreground">{entry.name}</h3>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pr-16">
+        <h3 className="text-sm font-semibold leading-5 text-foreground">{entry.name}</h3>
         {isCurrent && <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">This week</span>}
       </div>
-      <p className="mt-1 text-sm leading-5 text-muted-foreground">{formatCalendarRange(entry.startedAt, entry.endsAt)}</p>
+      <div className="text-xs leading-4 text-muted-foreground">{formatCalendarRange(entry.startedAt, entry.endsAt)}</div>
       {(showRewards || shown.spawns) && (
-        <div className={cn("my-3 grid gap-3", showRewards && shown.spawns && "sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]")}>
+        <div className={cn("mt-1.5 grid items-start gap-2", showRewards && shown.spawns && "grid-cols-[minmax(0,2fr)_minmax(0,3fr)]")}>
           {showRewards && (
-            <section aria-label="Rewards" className="min-w-0 rounded-lg bg-background/45 px-2.5 py-2">
-              <h4 className="mb-1 text-sm font-semibold">Rewards</h4>
-              <ul className="space-y-1 text-sm font-medium leading-5 text-foreground">
-                {equipment && <li className="flex min-h-11 items-center gap-2">
-                  {equipmentIcon ? <img src={equipmentIcon} alt="" loading="lazy" className="size-11 shrink-0 object-contain [image-rendering:pixelated]" />
-                    : <Trophy aria-hidden="true" className="size-8 shrink-0 text-muted-foreground" />}
+            <section aria-label="Rewards" className="min-w-0">
+              <h4 className="sr-only">Rewards</h4>
+              <ul className={cn("flex gap-x-3 gap-y-0.5 text-sm font-medium leading-4 text-foreground", shown.spawns ? "flex-col" : "flex-wrap")}>
+                {equipment && <li className="flex min-h-9 items-center gap-1.5">
+                  {equipmentIcon ? <img src={equipmentIcon} alt="" loading="lazy" className="size-9 shrink-0 object-contain [image-rendering:pixelated]" />
+                    : <Trophy aria-hidden="true" className="size-7 shrink-0 text-muted-foreground" />}
                   <span>{equipment}</span>
                 </li>}
-                {showJob && <li className="flex min-h-11 items-center gap-2">
-                  <CharacterPreviewCanvas jobName={reward.jobName} rank={reward.jobRank} variant={1} equipState="right" scale={2} poseFrame={0} label="" className="size-11 shrink-0 object-contain [image-rendering:pixelated]" />
+                {showJob && <li className="flex min-h-9 items-center gap-1.5">
+                  <CharacterPreviewCanvas jobName={reward.jobName} rank={reward.jobRank} variant={1} equipState="right" scale={2} poseFrame={0} label="" className="size-9 shrink-0 object-contain [image-rendering:pixelated]" />
                   <span>{reward.jobRank} · {reward.jobName}</span>
                 </li>}
-                {showDiamonds && <li className="flex min-h-11 items-center gap-2">
-                  {diamondsIcon ? <img src={diamondsIcon} alt="" loading="lazy" className="size-11 shrink-0 object-contain [image-rendering:pixelated]" />
-                    : <Diamond aria-hidden="true" className="size-8 shrink-0 text-muted-foreground" />}
+                {showDiamonds && <li className="flex min-h-9 items-center gap-1.5">
+                  {diamondsIcon ? <img src={diamondsIcon} alt="" loading="lazy" className="size-9 shrink-0 object-contain [image-rendering:pixelated]" />
+                    : <Diamond aria-hidden="true" className="size-7 shrink-0 text-muted-foreground" />}
                   <span>{reward.diamonds.toLocaleString()} diamonds</span>
                 </li>}
                 {!equipment && !showJob && !showDiamonds && <li className="text-muted-foreground">No rewards recorded for these filters.</li>}
@@ -512,30 +512,29 @@ function ConquestCalendarCard({
             </section>
           )}
           {shown.spawns && (
-            <section aria-label="Spawns and kill counts" className="min-w-0 rounded-lg bg-background/45 px-2.5 py-2">
-              <h4 className="mb-1 text-sm font-semibold">Spawns &amp; kills</h4>
+            <section aria-label="Spawns and kill counts" className={cn("min-w-0", showRewards && "border-l border-border/70 pl-2")}>
+              <h4 className="sr-only">Spawns &amp; kills</h4>
               {entry.monsters.length ? (
-                <ul className={cn("divide-y divide-border/60", !showRewards && "sm:grid sm:grid-cols-2 sm:gap-x-4 sm:divide-y-0")}>
+                <ul className={cn("divide-y divide-border/60", !showRewards && "grid grid-cols-2 gap-x-3 divide-y-0")}>
                   {entry.monsters.map((name) => {
                     const icon = getMonsterSprite(name)?.src;
                     const count = entry.monsterCounts?.[name];
                     const spawns = groupConquestSpawns(recordedConquestSpawns(name, communitySightings));
                     const unverifiedSpawn = !spawns.length ? unverifiedConquestSpawn(name) : null;
                     return (
-                      <li key={name} className="flex min-h-11 items-center gap-2 py-1">
-                        <span className="flex size-9 shrink-0 items-center justify-center">
-                          {icon ? <img src={icon} alt="" loading="lazy" className="size-9 object-contain [image-rendering:pixelated]" />
+                      <li key={name} className="flex min-h-8 items-center gap-1.5">
+                        <span className="flex size-8 shrink-0 items-center justify-center">
+                          {icon ? <img src={icon} alt="" loading="lazy" className="size-8 object-contain [image-rendering:pixelated]" />
                             : <Trophy aria-hidden="true" className="size-5 text-muted-foreground" />}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                            <span className="text-sm font-medium leading-5">{name}</span>
-                            <span className="text-xs font-semibold tabular-nums text-foreground">{count != null && count > 0 ? `${count.toLocaleString()} kills` : "Kills not recorded"}</span>
+                          <div className="text-sm font-medium leading-4">{name}</div>
+                          <div className="flex flex-wrap items-baseline justify-between gap-x-1 text-xs leading-4">
+                            <span className="text-muted-foreground">
+                              {spawns.length ? spawns.map(([, group]) => `${group.area} Lv${group.minLevel}+`).join(" · ") : unverifiedSpawn ? "Water · no verified tile" : "No recorded spawn levels"}
+                            </span>
+                            <span className="shrink-0 font-semibold tabular-nums text-foreground">{count != null && count > 0 ? `${count.toLocaleString()} kills` : "Kills not recorded"}</span>
                           </div>
-                          <p className="text-xs leading-4 text-muted-foreground">
-                            {spawns.length ? spawns.map(([, group]) => `${group.area} Lv${group.minLevel}+`).join(" · ") : unverifiedSpawn ?? "No recorded spawn levels"}
-                            {unverifiedSpawn && <span className="block">Exact locations unverified</span>}
-                          </p>
                         </div>
                       </li>
                     );
@@ -547,8 +546,8 @@ function ConquestCalendarCard({
         </div>
       )}
       <button type="button" aria-label={`View ${entry.name}`} onClick={onOpen}
-        className="mt-auto inline-flex min-h-10 items-center gap-1 self-start text-sm font-semibold text-primary after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring">
-        View event <ChevronRight aria-hidden="true" className="size-4" />
+        className="absolute inset-0 w-full rounded-xl text-xs font-semibold leading-5 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span className="absolute right-2 top-2 inline-flex items-center gap-0.5">View <ChevronRight aria-hidden="true" className="size-4" /></span>
       </button>
     </article>
   );
@@ -796,13 +795,13 @@ export default function WeeklyConquestPage() {
 
   return (
     <div className="min-h-screen bg-background transition-colors">
-      <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-7">
-        <header className="mb-4 flex flex-wrap items-end gap-x-8 gap-y-3">
+      <div className={cn("mx-auto px-3 sm:px-6", showConquestCalendar ? "max-w-[2000px] py-3" : "max-w-7xl py-5 sm:py-7")}>
+        <header className={cn("flex flex-wrap items-end gap-x-8 gap-y-2", showConquestCalendar ? "mb-2" : "mb-4")}>
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               <Trophy aria-hidden="true" className="size-6 shrink-0 text-amber-500" />Weekly Conquest
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">Browse weekly rewards or plan where to deploy.</p>
+            {!showConquestCalendar && <p className="mt-1 text-sm text-muted-foreground">Browse weekly rewards or plan where to deploy.</p>}
           </div>
           <nav aria-label="Weekly Conquest views" className="flex flex-wrap gap-2">
             <Button asChild size="default" variant={showConquestCalendar ? "outline" : "default"} className="min-h-11">
@@ -823,21 +822,19 @@ export default function WeeklyConquestPage() {
             <section aria-label={showConquestCalendar ? "Event calendar" : "Selected conquest event"} className="rounded-xl border border-border bg-card p-3 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-primary">
-                    {showConquestCalendar ? "Conquest schedule" : conquestMeta?.isCurrent ? "This week" : conquestOffset < 0 ? "Past event" : "Upcoming event"}
-                  </p>
+                  {!showConquestCalendar && <p className="text-sm font-semibold text-primary">
+                    {conquestMeta?.isCurrent ? "This week" : conquestOffset < 0 ? "Past event" : "Upcoming event"}
+                  </p>}
                   <h2 ref={eventTitleRef} tabIndex={-1} className="mt-0.5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                     {showConquestCalendar ? "Event calendar" : conquestMeta?.title ?? "Weekly event"}
                   </h2>
-                  <p className="mt-1 text-sm leading-5 text-muted-foreground">
-                    {showConquestCalendar ? "Compare rewards, monster targets and spawn locations. Open any event to see its map." : conquestMeta?.range}
-                  </p>
+                  {!showConquestCalendar && <p className="mt-1 text-sm leading-5 text-muted-foreground">{conquestMeta?.range}</p>}
                   {!showConquestCalendar && conquestMeta?.subtitle && <p className="mt-1 text-sm text-muted-foreground">{conquestMeta.subtitle}</p>}
                   {!showConquestCalendar && conquestCountdown && (
                     <p className="mt-2 text-sm font-medium tabular-nums text-amber-700 dark:text-amber-300">{conquestCountdown}</p>
                   )}
                 </div>
-                <form className="text-sm" onSubmit={(event) => {
+                <form className={cn("text-sm", showConquestCalendar && "flex flex-wrap items-center gap-x-2")} onSubmit={(event) => {
                   event.preventDefault();
                   const id = Number(manualConquestId);
                   if (!Number.isInteger(id) || id < firstEventNumber || id > lastEventNumber) {
@@ -847,7 +844,7 @@ export default function WeeklyConquestPage() {
                   if (selectConquestById(id)) openEventDetails();
                 }}>
                   <label htmlFor="conquest-event-number" className="font-medium">Find an event by number</label>
-                  <div className="mt-1.5 flex items-center gap-2">
+                  <div className={cn("flex items-center gap-2", !showConquestCalendar && "mt-1.5")}>
                     <Input id="conquest-event-number" type="number" min={firstEventNumber} max={lastEventNumber} inputMode="numeric"
                       value={manualConquestId}
                       onChange={(event) => {
@@ -863,37 +860,41 @@ export default function WeeklyConquestPage() {
 
               {showConquestCalendar ? (
                 <>
-                  <div aria-label="Weeks to show" role="group" className="mt-4 flex flex-wrap gap-2">
-                    {CALENDAR_RANGES.map(([range, label]) => (
-                      <Button key={range} type="button" className="min-h-11"
-                        variant={calendarRange === range ? "secondary" : "outline"}
-                        aria-pressed={calendarRange === range}
-                        onClick={() => { setCalendarRange(range); setCalendarLimit(CALENDAR_PAGE_SIZE); }}>
-                        {label}
-                      </Button>
-                    ))}
-                  </div>
-                  <div role="group" aria-label="Show on event cards" className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className="mr-1 text-sm font-medium text-muted-foreground">Show:</span>
-                    {CALENDAR_CONTENT.map(([key, label]) => (
-                      <Button key={key} type="button" aria-pressed={calendarContent[key]}
-                        variant="outline" className={cn("min-h-11 gap-1.5 px-3", calendarContent[key] && "border-primary/50 bg-primary/10 text-foreground")}
-                        onClick={() => setCalendarContent((current) => ({ ...current, [key]: !current[key] }))}>
-                        <span className={cn("flex size-4 items-center justify-center rounded border", calendarContent[key] ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/60")}>
-                          {calendarContent[key] && <Check aria-hidden="true" className="size-3" />}
-                        </span>
-                        {label}
-                      </Button>
-                    ))}
-                  </div>
-                  {visibleCalendarEntries.length ? (
-                    <>
-                      <p role="status" className="mt-3 text-sm text-muted-foreground">
+                  <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <div aria-label="Weeks to show" role="group" className="flex flex-wrap gap-1.5">
+                      {CALENDAR_RANGES.map(([range, label]) => (
+                        <Button key={range} type="button" className="min-h-10 px-2.5 sm:min-h-9"
+                          variant={calendarRange === range ? "secondary" : "outline"}
+                          aria-pressed={calendarRange === range}
+                          onClick={() => { setCalendarRange(range); setCalendarLimit(CALENDAR_PAGE_SIZE); }}>
+                          {label}
+                        </Button>
+                      ))}
+                    </div>
+                    <div role="group" aria-label="Show on event cards" className="flex flex-wrap items-center gap-1.5">
+                      <span className="mr-0.5 text-sm font-medium text-muted-foreground">Show:</span>
+                      {CALENDAR_CONTENT.map(([key, label]) => (
+                        <Button key={key} type="button" aria-pressed={calendarContent[key]}
+                          variant="outline" className={cn("min-h-10 gap-1 px-2.5 sm:min-h-9", calendarContent[key] && "border-primary/50 bg-primary/10 text-foreground")}
+                          onClick={() => setCalendarContent((current) => ({ ...current, [key]: !current[key] }))}>
+                          <span className={cn("flex size-4 items-center justify-center rounded border", calendarContent[key] ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/60")}>
+                            {calendarContent[key] && <Check aria-hidden="true" className="size-3" />}
+                          </span>
+                          {label}
+                        </Button>
+                      ))}
+                    </div>
+                    {!!visibleCalendarEntries.length && (
+                      <p role="status" className="sr-only lg:not-sr-only lg:ml-auto lg:text-sm lg:text-muted-foreground">
                         {visibleCalendarEntries.length === calendarEntries.length
                           ? `${calendarEntries.length} events`
                           : `Showing ${visibleCalendarEntries.length} of ${calendarEntries.length} events`}
                       </p>
-                      <ul className="mt-2 grid gap-3 lg:grid-cols-2">
+                    )}
+                  </div>
+                  {visibleCalendarEntries.length ? (
+                    <>
+                      <ul className="mt-2 grid gap-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {visibleCalendarEntries.map((entry) => (
                           <li key={entry.id} className="min-w-0">
                             <ConquestCalendarCard entry={entry} isCurrent={entry.id === currentTimelineId}
@@ -1091,7 +1092,7 @@ export default function WeeklyConquestPage() {
                           </div>
                         ) : (
                           <div className="mt-1.5 rounded bg-background/30 px-1.5 py-1">
-                            <p className="text-sm text-muted-foreground">{unverifiedSpawn ? `${unverifiedSpawn}. Exact locations unverified.` : "No recorded spawn levels."}</p>
+                            <p className="text-sm text-muted-foreground">{unverifiedSpawn ? `Normal spawn filter: ${unverifiedSpawn}. This is an eligibility rule, not a confirmed dig location.` : "No recorded spawn levels."}</p>
                           </div>
                         )}
                       </div>
