@@ -82,6 +82,7 @@ export type JobProfile = {
   rangeGroups: Array<{ label: string; index: JobRangeIndex; groups: JobRangeGroup[] }>;
   learnedSkillGroups: JobSkillGroup[];
   marriage: {
+    source: SharedJobProfileData;
     pairs: JobProfilePair[];
     children: string[];
   };
@@ -227,6 +228,7 @@ export function getJobProfile(
       .filter((range) => range.groups.length > 0),
     learnedSkillGroups: getCollapsedSkillGroups(name),
     marriage: {
+      source: shared,
       pairs,
       children: Array.from(new Set(pairs.flatMap((pair) => pair.children))).sort(),
     },
