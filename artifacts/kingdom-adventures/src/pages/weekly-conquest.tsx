@@ -441,6 +441,12 @@ function recordedConquestSpawns(name: string, sightings: Record<string, Communit
   return mergeUniqueSpawns(MINED_MONSTER_SUMMARY_MAP[name]?.nativeMapSpawns, sightings[name] ?? []);
 }
 
+function unverifiedConquestSpawn(name: string) {
+  const monster = MINED_MONSTER_SUMMARY_MAP[name];
+  if (monster?.terrainCode !== 0) return null;
+  return `Water · data range Lv${monster.areaLevelMin.toLocaleString()}–${monster.areaLevelMax.toLocaleString()}`;
+}
+
 function groupConquestSpawns(spawns: MonsterSpawn[]) {
   const groups = new Map<string, { area: string; minLevel: number; spawns: MonsterSpawn[] }>();
   for (const spawn of spawns) {
@@ -514,6 +520,7 @@ function ConquestCalendarCard({
                     const icon = getMonsterSprite(name)?.src;
                     const count = entry.monsterCounts?.[name];
                     const spawns = groupConquestSpawns(recordedConquestSpawns(name, communitySightings));
+                    const unverifiedSpawn = !spawns.length ? unverifiedConquestSpawn(name) : null;
                     return (
                       <li key={name} className="flex min-h-11 items-center gap-2 py-1">
                         <span className="flex size-9 shrink-0 items-center justify-center">
@@ -526,7 +533,8 @@ function ConquestCalendarCard({
                             <span className="text-xs font-semibold tabular-nums text-foreground">{count != null && count > 0 ? `${count.toLocaleString()} kills` : "Kills not recorded"}</span>
                           </div>
                           <p className="text-xs leading-4 text-muted-foreground">
-                            {spawns.length ? spawns.map(([, group]) => `${group.area} Lv${group.minLevel}+`).join(" · ") : "No recorded spawn levels"}
+                            {spawns.length ? spawns.map(([, group]) => `${group.area} Lv${group.minLevel}+`).join(" · ") : unverifiedSpawn ?? "No recorded spawn levels"}
+                            {unverifiedSpawn && <span className="block">Exact locations unverified</span>}
                           </p>
                         </div>
                       </li>
@@ -1021,6 +1029,7 @@ export default function WeeklyConquestPage() {
                     const entry = weeklyMonsterEntries[i];
                     const mName = entry?.name;
                     const spawnSummaries = groupConquestSpawns(entry?.spawns ?? []);
+                    const unverifiedSpawn = mName ? unverifiedConquestSpawn(mName) : null;
                     return mName ? (
                       <div key={i} className="min-w-0 rounded-md border border-border bg-card p-3 text-sm">
                         <div className="flex items-center gap-2">
@@ -1082,7 +1091,7 @@ export default function WeeklyConquestPage() {
                           </div>
                         ) : (
                           <div className="mt-1.5 rounded bg-background/30 px-1.5 py-1">
-                            <p className="text-sm text-muted-foreground/70">No recorded spawn levels.</p>
+                            <p className="text-sm text-muted-foreground">{unverifiedSpawn ? `${unverifiedSpawn}. Exact locations unverified.` : "No recorded spawn levels."}</p>
                           </div>
                         )}
                       </div>
