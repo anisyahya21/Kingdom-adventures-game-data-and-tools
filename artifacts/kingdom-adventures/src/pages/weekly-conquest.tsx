@@ -441,10 +441,15 @@ function recordedConquestSpawns(name: string, sightings: Record<string, Communit
   return mergeUniqueSpawns(MINED_MONSTER_SUMMARY_MAP[name]?.nativeMapSpawns, sightings[name] ?? []);
 }
 
-function unverifiedConquestSpawn(name: string) {
+const MAX_WORLD_AREA_LEVEL = Math.max(...NATIVE_MAP.flat().map(({ level }) => level));
+
+function waterSpawnLabel(name: string) {
   const monster = MINED_MONSTER_SUMMARY_MAP[name];
   if (monster?.terrainCode !== 0) return null;
-  return `Water, area Lv${monster.areaLevelMin.toLocaleString()}–${monster.areaLevelMax.toLocaleString()}`;
+  const min = monster.areaLevelMin.toLocaleString();
+  // Use “+” only if there are no higher map levels beyond the native upper bound.
+  const end = monster.areaLevelMax >= MAX_WORLD_AREA_LEVEL ? "+" : `–${monster.areaLevelMax.toLocaleString()}`;
+  return `Water Lv${min}${end}`;
 }
 
 function groupConquestSpawns(spawns: MonsterSpawn[]) {
@@ -520,7 +525,7 @@ function ConquestCalendarCard({
                     const icon = getMonsterSprite(name)?.src;
                     const count = entry.monsterCounts?.[name];
                     const spawns = groupConquestSpawns(recordedConquestSpawns(name, communitySightings));
-                    const unverifiedSpawn = !spawns.length ? unverifiedConquestSpawn(name) : null;
+                    const waterSpawn = waterSpawnLabel(name);
                     return (
                       <li key={name} className="flex min-h-8 items-center gap-1.5">
                         <span className="flex size-8 shrink-0 items-center justify-center">
@@ -531,7 +536,7 @@ function ConquestCalendarCard({
                           <div className="text-sm font-medium leading-4">{name}</div>
                           <div className="flex flex-wrap items-baseline justify-between gap-x-1 text-xs leading-4">
                             <span className="text-muted-foreground">
-                              {spawns.length ? spawns.map(([, group]) => `${group.area} Lv${group.minLevel}+`).join(" · ") : unverifiedSpawn ? "Water · no verified tile" : "No recorded spawn levels"}
+                              {waterSpawn ?? (spawns.length ? spawns.map(([, group]) => `${group.area} Lv${group.minLevel}+`).join(" · ") : "No recorded spawn levels")}
                             </span>
                             <span className="shrink-0 font-semibold tabular-nums text-foreground">{count != null && count > 0 ? `${count.toLocaleString()} kills` : "Kills not recorded"}</span>
                           </div>
@@ -1030,7 +1035,7 @@ export default function WeeklyConquestPage() {
                     const entry = weeklyMonsterEntries[i];
                     const mName = entry?.name;
                     const spawnSummaries = groupConquestSpawns(entry?.spawns ?? []);
-                    const unverifiedSpawn = mName ? unverifiedConquestSpawn(mName) : null;
+                    const waterSpawn = mName ? waterSpawnLabel(mName) : null;
                     return mName ? (
                       <div key={i} className="min-w-0 rounded-md border border-border bg-card p-3 text-sm">
                         <div className="flex items-center gap-2">
@@ -1049,6 +1054,12 @@ export default function WeeklyConquestPage() {
                             <p className="text-sm text-muted-foreground">Kills: {entry.count != null ? entry.count.toLocaleString() : "-"}</p>
                           </div>
                         </div>
+                        {waterSpawn && (
+                          <div className="mt-1.5">
+                            <span className="inline-flex rounded bg-muted px-2 py-1.5 text-sm font-medium leading-tight text-muted-foreground">{waterSpawn}</span>
+                            <p className="mt-1 text-sm text-muted-foreground">Deploy to dig a Log Bridge in that area level range. Regular bridges can’t be dug.</p>
+                          </div>
+                        )}
                         {spawnSummaries.length > 0 ? (
                           <div className="mt-1.5 flex flex-wrap gap-1">
                             {spawnSummaries.map(([key, group]) => {
@@ -1090,9 +1101,9 @@ export default function WeeklyConquestPage() {
                               );
                             })}
                           </div>
-                        ) : (
+                        ) : !waterSpawn && (
                           <div className="mt-1.5 rounded bg-background/30 px-1.5 py-1">
-                            <p className="text-sm text-muted-foreground">{unverifiedSpawn ? `Normal spawn filter: ${unverifiedSpawn}. This is an eligibility rule, not a confirmed dig location.` : "No recorded spawn levels."}</p>
+                            <p className="text-sm text-muted-foreground">No recorded spawn levels.</p>
                           </div>
                         )}
                       </div>
