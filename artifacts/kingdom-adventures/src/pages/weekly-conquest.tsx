@@ -1057,7 +1057,13 @@ export default function WeeklyConquestPage() {
                         {waterSpawn && (
                           <div className="mt-1.5">
                             <span className="inline-flex rounded bg-muted px-2 py-1.5 text-sm font-medium leading-tight text-muted-foreground">{waterSpawn}</span>
-                            <p className="mt-1 text-sm text-muted-foreground">Deploy to dig a Log Bridge in that area level range. Regular bridges can’t be dug.</p>
+                            <div className="mt-1 flex items-center gap-2">
+                              {/* The water atlas has two 48×23 frames. Show only the first tile. */}
+                              <span className="inline-flex h-[23px] w-12 shrink-0 overflow-hidden">
+                                <img src={`${import.meta.env.BASE_URL}world-assets/chip/mizu00.png`} alt="Water tile" title="Water tile" width={48} height={46} className="h-[46px] w-12 max-w-none [image-rendering:pixelated]" />
+                              </span>
+                              <img src={`${import.meta.env.BASE_URL}world-assets/chip/logbridge00.png`} alt="Log Bridge" title="Log Bridge" width={48} height={26} className="h-[26px] w-12 shrink-0 [image-rendering:pixelated]" />
+                            </div>
                           </div>
                         )}
                         {spawnSummaries.length > 0 ? (
