@@ -11,6 +11,24 @@
   --purple: #6523a6;
   --brick: hsl(var(--primary));
   --blue: #075d8b;
+  --guide-affection-color: #9c245d;
+  --guide-goal-color: #8a4b09;
+
+  /* Semantic accents stay the same from the first wedding through Lv 999 planning. */
+  .guide-affection, .checkpoint-rate { color:var(--guide-affection-color); }
+  .guide-compatibility, .quick-diamonds, .diamond-amount { color:var(--blue); }
+  .guide-awakening { color:var(--purple); }
+  .guide-support { color:var(--green); }
+  .guide-goal { color:var(--guide-goal-color); }
+  .guide-key-rule {
+    padding:12px 15px;
+    background:color-mix(in srgb, var(--guide-goal-color) 9%, var(--paper));
+    border:1px solid var(--line);
+    border-inline-start:4px solid var(--guide-goal-color);
+    border-radius:9px;
+  }
+  .guide-key-rule strong { display:block; margin-bottom:2px; }
+  .marriage-checkpoints h3, .inheritance-figure h3 { font-weight:700; }
 
   :is(section, aside, figure, h3)[id] { scroll-margin-top: 5rem; }
   h2 { font-size: 1.25rem; font-weight: 700; }
@@ -28,7 +46,7 @@
   .intro-steps li { position:relative; padding-left:32px; color:var(--guide-muted); font-size:14px; }
   .intro-steps li::before { counter-increment:step; content:counter(step); position:absolute; left:0; top:0; width:24px; height:24px; display:grid; place-items:center; border-radius:50%; color:#78442f; background:#f3e4d7; font-weight:700; font-size:13px; }
   .step-icon { width:21px; height:21px; object-fit:contain; image-rendering:pixelated; vertical-align:-4px; margin-right:4px; }
-  .intro-steps strong { display:block; font-size:15.5px; color:var(--ink); }
+  .intro-steps strong { display:block; font-size:15.5px; }
   .intro-note { margin-top:14px; padding-top:11px; border-top:1px solid var(--rule); color:var(--guide-muted); font-size:14px; }
   .intro-note strong { color:var(--ink); }
   section.strategy { margin-top:35px; }
@@ -36,7 +54,7 @@
   #unawakened-parents { margin-top:48px; }
   .strategy-opening { margin-bottom:24px; padding:clamp(14px, 3vw, 25px); background:var(--paper); border:1px solid var(--rule); border-left:4px solid var(--purple); border-radius:12px; }
   .strategy-opening p { max-width:76ch; margin-top:9px; font-size:clamp(16px, 2.4vw, 18px); color:var(--guide-muted); }
-  .strategy-opening strong { color:var(--ink); }
+  .strategy-opening strong:not([class]) { color:var(--ink); }
   .strategy-lead { color:var(--guide-muted); }
   .formula { margin:15px 0 9px; padding:8px 11px; background:var(--row-tint); border-left:3px solid #b9866a; font-size:15px; font-weight:650; }
   .bonus { color:var(--green); }
@@ -121,7 +139,7 @@
   .save { color:var(--green); font-weight:800; }
   .cost-card .comparison { margin-top:8px; }
   .checks { margin-top:15px; padding:13px 15px; border:1px solid var(--rule); border-left:3px solid #ad8069; border-radius:8px; background:var(--row-tint); color:var(--guide-muted); font-size:14px; }
-  .checks strong { color:var(--ink); }
+  .checks strong:not([class]) { color:var(--ink); }
   .guide-icon { width:23px; height:23px; image-rendering:pixelated; vertical-align:-6px; }
   .tools { margin-block:22px 26px; display:flex; flex-wrap:wrap; gap:8px 16px; font-weight:700; font-size:14px; }
   @media (max-width:760px) {
@@ -202,13 +220,13 @@
   .checkpoint-list li { display:grid; grid-template-columns:88px minmax(0,1.35fr) minmax(0,1fr); align-items:start; gap:15px; padding:11px 13px; font-size:14px; }
   .checkpoint-list li + li { border-top:1px solid var(--rule); }
   .checkpoint-list li:nth-child(odd) { background:var(--row-tint); }
-  .checkpoint-rate { color:var(--purple); font-weight:800; font-variant-numeric:tabular-nums; align-self:center; }
+  .checkpoint-rate { color:var(--guide-affection-color); font-weight:800; font-variant-numeric:tabular-nums; align-self:center; }
   .checkpoint-list h4 { margin:0 0 3px; font-size:15px; }
   .move-note { color:var(--guide-muted); line-height:1.45; }
   .move-note strong { display:block; color:var(--ink); margin-bottom:3px; }
   .inheritance-list { max-width:860px; padding-left:23px; margin:12px 0; color:var(--guide-muted); }
   .inheritance-list li + li { margin-top:7px; }
-  .inheritance-list strong { color:var(--ink); }
+  .inheritance-list strong:not([class]) { color:var(--ink); }
   .inheritance-figure { max-width:540px; margin-top:16px; }
   .inheritance-figure h3 { margin-bottom:8px; }
   .inheritance-figure .cost-table { margin-top:0; }
@@ -239,6 +257,8 @@
   --green: #77dec3;
   --purple: #c7a6ff;
   --blue: #87c7f7;
+  --guide-affection-color: #f7a8cd;
+  --guide-goal-color: #f4c27e;
   .quick-cost-table tbody tr:nth-child(odd) { background:var(--row-tint); }
   .quick-cost-table tbody tr:nth-child(even) { background:var(--paper); }
   .jump a { color:var(--ink); }

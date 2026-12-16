@@ -92,10 +92,10 @@ export function JobDetailOverview({ profile, rank, levelInput, stats, onRank, on
       <JobRangeDiagrams compact jobName={profile.name} rank={rank} ranks={profile.rankNames} onRankChange={onRank} />
     </div>
     <section aria-label="Marriage compatibility" className={panel}>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Marriage compatibility <span className="ml-1 font-normal text-muted-foreground">{profile.generation === 1 ? `${pairs.length} / ${totalPairs} partners` : ""}</span></h3>{profile.generation === 1 && filters}</div>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Marriage compatibility <span className="ml-1 font-normal text-muted-foreground">{profile.generation === 1 ? `${pairs.length} / ${totalPairs} partners` : ""}</span></h3>{profile.generation === 1 && <div className="[&_button]:min-h-11 [&_button]:min-w-11 [&_button]:rounded-md [&_button]:text-sm [&_span]:text-sm">{filters}</div>}</div>
       {profile.generation === 1 && pairs.length > 0 && <p className="mb-2 text-xs text-muted-foreground">
         Lv 999: Awk. is both parents’ combined awakenings. Estimates use {profile.name} ({rank}) and the partner’s highest rank for the pair’s usual child job.
-        Diamonds exclude parent purchases and Diamond Guide discounts. <Link href="/marriage-diamond-cost" className="text-primary underline-offset-2 hover:underline">Customize the cost</Link>.
+        <strong>Diamonds are for awakenings only.</strong> Both parents are assumed owned; no Diamond Guides applied. <Link href="/marriage-diamond-cost" className="text-primary underline-offset-2 hover:underline">Customize the cost</Link>.
       </p>}
       {profile.generation === 2 ? <p className="text-sm text-muted-foreground">Marriage Exclusive jobs cannot be parents.</p> : pairs.length ? <div className={`grid gap-2 ${parts === 3 ? "lg:grid-cols-2 2xl:grid-cols-3" : parts === 2 ? "lg:grid-cols-2" : ""}`}>
         {groups.map((group, index) => <table key={index} aria-label={`Marriage partners ${index + 1}`} className="w-full table-fixed border-collapse text-left text-xs sm:text-sm [&_td]:px-1 [&_td]:!py-0.5 [&_th]:px-1 [&_th]:!py-0.5 [&_td]:!leading-5 [&_th]:!leading-5">
