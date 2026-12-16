@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Diamond, Loader2, MapPin, Trophy } from "lucide-react";
-import { Link } from "wouter";
+import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Diamond, Loader2, MapPin, Trophy } from "lucide-react";
+import { Link, useLocation, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { CharacterPreviewCanvas } from "@/components/character-preview-canvas";
 import RuntimeWorldRenderTestPage from "@/pages/runtime-world-render-test";
@@ -35,6 +35,11 @@ type WeeklyMonsterStyle = { color: string; patternIndex: number };
 const CONQUEST_TIMELINE_RADIUS = 12;
 const CONQUEST_CALENDAR_PAST_WEEKS = 4;
 const CONQUEST_CALENDAR_FUTURE_WEEKS = 12;
+const conquestDate = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+function formatCalendarRange(start: number, end: number) {
+  return `${conquestDate.format(start)} – ${conquestDate.format(end)}`;
+}
 
 const FULL_TERRAIN_MAP = parseTerrainMapCsv(fullTerrainCsv);
 
@@ -431,7 +436,17 @@ export default function WeeklyConquestPage() {
   const equipIcons = data?.equipIcons ?? {};
   const diamondsIcon = getItemIcon("Diamonds");
   const fallbackWeeklyConquest: WeeklyConquest = data?.weeklyConquest ?? null;
-  const [showConquestCalendar, setShowConquestCalendar] = useState(false);
+  const [, navigate] = useLocation();
+  const search = useSearch();
+  const showConquestCalendar = new URLSearchParams(search).get("view") === "calendar";
+  const [showPastEvents, setShowPastEvents] = useState(false);
+  const eventTitleRef = useRef<HTMLHeadingElement>(null);
+  const changeView = (calendar: boolean) => navigate(calendar ? "/weekly-conquest?view=calendar" : "/weekly-conquest");
+  const openEventDetails = () => {
+    if (!showConquestCalendar) return;
+    changeView(false);
+    requestAnimationFrame(() => eventTitleRef.current?.focus());
+  };
   const [timeNow, setTimeNow] = useState(() => Date.now());
   const [conquestOffset, setConquestOffset] = useState(0);
   const [manualConquestId, setManualConquestId] = useState<string>("0");
@@ -481,7 +496,7 @@ export default function WeeklyConquestPage() {
   const conquestMeta = browsedConquest
     ? {
         title: browsedConquest.name,
-        subtitle: "Automatic from Campaign + Campaign_lookup",
+        subtitle: "",
         range: `${new Date(browsedConquest.startedAt).toLocaleString()} - ${new Date(browsedConquest.endsAt).toLocaleString()}`,
         isCurrent: conquestOffset === 0,
       }
@@ -505,7 +520,8 @@ export default function WeeklyConquestPage() {
       currentIndex + CONQUEST_CALENDAR_FUTURE_WEEKS + 1,
     );
   }, [currentTimeline, currentTimelineId]);
-  const conquestEventEntries = conquestCalendarEntries;
+  const visibleCalendarEntries = conquestCalendarEntries.filter((entry) =>
+    showPastEvents ? entry.id < currentTimelineId : entry.id >= currentTimelineId);
   const selectedConquestId = currentTimelineId + conquestOffset;
   const isOngoingEvent = browsedConquest ? timeNow >= browsedConquest.startedAt && timeNow < browsedConquest.endsAt : false;
 
@@ -523,6 +539,7 @@ export default function WeeklyConquestPage() {
     }
     setManualConquestError(null);
     setConquestOffset(entry.id - currentTimelineId);
+    return true;
   }, [currentTimeline.entries, currentTimelineId]);
   const weeklyMonsterEntries = useMemo<WeeklyMonsterEntry[]>(() => {
     return (weeklyConquest?.monsters ?? []).map((monsterName) => {
@@ -654,86 +671,139 @@ export default function WeeklyConquestPage() {
 
   return (
     <div className="min-h-screen bg-background transition-colors">
-      <div className="max-w-5xl mx-auto px-3 py-5">
-        <div className="flex items-center gap-3 mb-3">
-          <h1 className="text-base font-bold text-foreground flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-amber-500" />Weekly Conquest
-          </h1>
-        </div>
+      <div className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-7">
+        <header className="mb-4 flex flex-wrap items-end gap-x-8 gap-y-3">
+          <div>
+            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              <Trophy aria-hidden="true" className="size-6 shrink-0 text-amber-500" />Weekly Conquest
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">Browse weekly rewards or plan where to deploy.</p>
+          </div>
+          <nav aria-label="Weekly Conquest views" className="flex flex-wrap gap-2">
+            <Button asChild size="default" variant={showConquestCalendar ? "outline" : "default"} className="min-h-11">
+              <Link href="/weekly-conquest" aria-current={!showConquestCalendar ? "page" : undefined}>Event details</Link>
+            </Button>
+            <Button asChild size="default" variant={showConquestCalendar ? "default" : "outline"} className={cn("min-h-11 gap-2", !showConquestCalendar && "border-primary/50 bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary")}>
+              <Link href="/weekly-conquest?view=calendar" aria-current={showConquestCalendar ? "page" : undefined}>
+                <CalendarDays aria-hidden="true" className="size-5" /> Event calendar
+              </Link>
+            </Button>
+          </nav>
+        </header>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-16"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
+          <div className="flex items-center justify-center py-16"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>
         ) : (
-          <Card className="shadow-sm mb-4 border-violet-200 dark:border-violet-900/50">
-            <CardHeader className="p-3 pb-2">
-              <CardTitle className="text-sm flex items-center gap-2">
-                <Trophy className="w-3.5 h-3.5 text-amber-500" />Weekly Conquest
-              </CardTitle>
-              {conquestMeta ? (
-                <div className="space-y-0.5">
-                  <p className="text-[11px] text-muted-foreground">{conquestMeta.subtitle}</p>
-                  {conquestMeta.range ? <p className="text-[11px] text-muted-foreground/70">{conquestMeta.range}</p> : null}
-                  {conquestCountdown ? (
-                    <div className="inline-flex items-center rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-400 dark:text-amber-300">
-                      {conquestCountdown}
-                    </div>
-                  ) : null}
+          <div className="space-y-4">
+            <section aria-label={showConquestCalendar ? "Event calendar" : "Selected conquest event"} className="rounded-xl border border-border bg-card p-3 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-primary">
+                    {showConquestCalendar ? "Conquest schedule" : conquestMeta?.isCurrent ? "This week" : conquestOffset < 0 ? "Past event" : "Upcoming event"}
+                  </p>
+                  <h2 ref={eventTitleRef} tabIndex={-1} className="mt-0.5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                    {showConquestCalendar ? "Event calendar" : conquestMeta?.title ?? "Weekly event"}
+                  </h2>
+                  <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                    {showConquestCalendar ? "See dates and rewards, then choose a week to open its targets and map." : conquestMeta?.range}
+                  </p>
+                  {!showConquestCalendar && conquestMeta?.subtitle && <p className="mt-1 text-sm text-muted-foreground">{conquestMeta.subtitle}</p>}
+                  {!showConquestCalendar && conquestCountdown && (
+                    <p className="mt-2 text-sm font-medium tabular-nums text-amber-700 dark:text-amber-300">{conquestCountdown}</p>
+                  )}
                 </div>
-              ) : null}
-            </CardHeader>
-            <CardContent className="p-3 pt-0">
-              <div className="space-y-2">
-                {conquestMeta?.title ? (
-                  <div className="rounded-md border border-border bg-muted/20 px-2.5 py-1.5">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-[10px] text-muted-foreground">{conquestMeta.isCurrent ? "Current Event" : conquestOffset < 0 ? "Past Event" : "Upcoming Event"}</p>
-                        <p className="text-xs font-semibold">{conquestMeta.title}</p>
-                      </div>
-                      {conquestTimeline?.entries?.length ? (
-                        <div className="flex flex-wrap items-center gap-1">
-                          <Button size="icon" variant="outline" className="h-7 w-7" disabled={!canGoPrevious} onClick={() => setConquestOffset((value) => value - 1)}>
-                            <ChevronLeft className="w-3.5 h-3.5" />
-                          </Button>
-                          <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px]" disabled={conquestOffset === 0} onClick={() => setConquestOffset(0)}>
-                            Back to This Week
-                          </Button>
-                          <Button size="icon" variant="outline" className="h-7 w-7" disabled={!canGoNext} onClick={() => setConquestOffset((value) => value + 1)}>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                          </Button>
-                        </div>
-                      ) : null}
-                    </div>
+                <form className="text-sm" onSubmit={(event) => {
+                  event.preventDefault();
+                  const id = Number(manualConquestId);
+                  if (!Number.isInteger(id) || id < 1 || id > 99) {
+                    setManualConquestError("Enter a number between 1 and 99.");
+                    return;
+                  }
+                  if (selectConquestById(id)) openEventDetails();
+                }}>
+                  <label htmlFor="conquest-event-number" className="font-medium">Find an event by number</label>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <Input id="conquest-event-number" type="number" min={1} max={99} inputMode="numeric"
+                      value={manualConquestId}
+                      onChange={(event) => {
+                        setManualConquestError(null);
+                        setManualConquestId(event.target.value.replace(/[^0-9]/g, ""));
+                      }}
+                      className="h-11 w-24 text-base" aria-describedby={manualConquestError ? "conquest-number-error" : undefined} />
+                    <Button type="submit" variant="outline" className="h-11">Go</Button>
                   </div>
-                ) : null}
+                  {manualConquestError && <p id="conquest-number-error" role="status" className="mt-2 text-sm text-destructive">{manualConquestError}</p>}
+                </form>
+              </div>
 
-                {conquestEventEntries.length > 0 ? (
-                  <div className="-mx-3 overflow-x-auto px-3">
-                    <div className="inline-flex gap-1.5 py-1.5 min-w-[max-content]">
-                      {conquestEventEntries.map((entry) => {
-                        const offset = entry.id - currentTimelineId;
-                        const isSelected = entry.id === selectedConquestId;
-                        const stateClasses = isSelected ? "bg-primary text-primary-foreground border-primary" : offset < 0 ? "bg-muted text-muted-foreground border-border" : "bg-muted/80 text-muted-foreground border-border";
+              {showConquestCalendar ? (
+                <>
+                  <div aria-label="Weeks to show" role="group" className="mt-4 flex flex-wrap gap-2">
+                    <Button type="button" className="min-h-11" variant={showPastEvents ? "outline" : "secondary"}
+                      aria-pressed={!showPastEvents} onClick={() => setShowPastEvents(false)}>This week &amp; upcoming</Button>
+                    <Button type="button" className="min-h-11" variant={showPastEvents ? "secondary" : "outline"}
+                      aria-pressed={showPastEvents} onClick={() => setShowPastEvents(true)}>Past events</Button>
+                  </div>
+                  {visibleCalendarEntries.length ? (
+                    <ul className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                      {visibleCalendarEntries.map((entry) => {
+                        const isCurrent = entry.id === currentTimelineId;
+                        const reward = entry.reward;
+                        const equipmentIcon = reward?.equipment ? getEquipmentIcon(equipIcons, reward.equipment) : undefined;
                         return (
-                          <button key={entry.id} type="button" onClick={() => setConquestOffset(offset)} className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-left text-[10px] transition-colors ${stateClasses}`}>
-                            <div className="font-semibold leading-tight">{entry.name}</div>
-                            <div className="text-[9px] text-muted-foreground/70">{offset === 0 ? "Current" : offset < 0 ? `${-offset} past` : `${offset} upcoming`}</div>
-                          </button>
+                          <li key={entry.id} className="min-w-0">
+                            <button type="button"
+                              onClick={() => { if (selectConquestById(entry.id + 1)) openEventDetails(); }}
+                              className={cn("flex h-full w-full flex-col rounded-xl border p-3 text-left transition-colors hover:border-primary hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4",
+                                isCurrent ? "border-primary/70 bg-primary/5" : "border-border bg-muted/25")}>
+                              <div className="flex w-full flex-wrap items-center justify-between gap-1">
+                                <span className="text-base font-semibold leading-6 text-foreground">{entry.name}</span>
+                                {isCurrent && <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">This week</span>}
+                              </div>
+                              <p className="mt-1 text-sm leading-5 text-muted-foreground">{formatCalendarRange(entry.startedAt, entry.endsAt)}</p>
+                              <ul className="my-3 w-full space-y-1.5 text-sm font-medium leading-5 text-foreground sm:text-base">
+                                {reward?.equipment && <li className="flex min-h-7 items-center gap-2">
+                                  {equipmentIcon ? <img src={equipmentIcon} alt="" loading="lazy" className="size-7 shrink-0 object-contain [image-rendering:pixelated]" />
+                                    : <Trophy aria-hidden="true" className="size-6 shrink-0 text-muted-foreground" />}
+                                  <span>{reward.equipment}</span>
+                                </li>}
+                                {reward?.jobName && reward.jobRank && <li className="flex min-h-7 items-center gap-2">
+                                  <CharacterPreviewCanvas jobName={reward.jobName} rank={reward.jobRank} variant={1} equipState="right" scale={1} poseFrame={0} label="" className="size-7 shrink-0 object-contain" />
+                                  <span>{reward.jobRank} · {reward.jobName}</span>
+                                </li>}
+                                {reward?.diamonds > 0 && <li className="flex min-h-7 items-center gap-2">
+                                  {diamondsIcon ? <img src={diamondsIcon} alt="" loading="lazy" className="size-7 shrink-0 object-contain [image-rendering:pixelated]" />
+                                    : <Diamond aria-hidden="true" className="size-6 shrink-0 text-muted-foreground" />}
+                                  <span>{reward.diamonds.toLocaleString()} diamonds</span>
+                                </li>}
+                                {!reward?.equipment && !reward?.jobName && !(reward?.diamonds > 0) && <li className="text-muted-foreground">Rewards not recorded</li>}
+                              </ul>
+                              <span className="mt-auto inline-flex items-center gap-1 text-sm font-semibold text-primary">View event <ChevronRight aria-hidden="true" className="size-4" /></span>
+                            </button>
+                          </li>
                         );
                       })}
-                    </div>
-                  </div>
-                ) : null}
+                    </ul>
+                  ) : <p className="mt-4 text-sm text-muted-foreground">No events recorded for this range.</p>}
+                </>
+              ) : (
+                <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Browse event weeks">
+                  <Button type="button" variant="outline" className="min-h-11 gap-1.5" disabled={!canGoPrevious}
+                    onClick={() => setConquestOffset((value) => value - 1)}><ChevronLeft aria-hidden="true" className="size-4" /> Previous week</Button>
+                  {conquestOffset !== 0 && <Button type="button" variant="secondary" className="min-h-11" onClick={() => setConquestOffset(0)}>Back to this week</Button>}
+                  <Button type="button" variant="outline" className="min-h-11 gap-1.5" disabled={!canGoNext}
+                    onClick={() => setConquestOffset((value) => value + 1)}>Next week <ChevronRight aria-hidden="true" className="size-4" /></Button>
+                </div>
+              )}
+            </section>
 
-                <div className="rounded-md border border-border bg-muted/10 px-2.5 py-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-xs font-semibold text-muted-foreground">Event Reward</p>
-                    {isOngoingEvent ? <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">Ongoing event</span> : null}
-                  </div>
-                  <div className="mt-2.5 grid grid-cols-3 gap-2">
-                    <div className="rounded-md border border-border/60 bg-background/45 px-2 py-2 text-center">
-                      <p className="text-[10px] font-semibold text-muted-foreground">{weeklyConquest?.reward?.equipment ? weeklyConquest.reward.equipment : "Equipment - not set"}</p>
-                      <div className="mt-1.5 flex h-12 items-center justify-center">
+            {!showConquestCalendar && <div className="space-y-4">
+                <section aria-label="Event rewards" className="rounded-xl border border-border bg-card p-3 sm:p-5">
+                  <h3 className="text-lg font-semibold">Event rewards</h3>
+                  <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
+                    <div className="rounded-md border border-border/60 bg-background/45 flex items-center justify-between gap-3 px-3 py-3 sm:flex-col sm:text-center">
+                      <p className="text-base font-semibold text-foreground">{weeklyConquest?.reward?.equipment ? weeklyConquest.reward.equipment : "Equipment - not set"}</p>
+                      <div className="flex h-11 shrink-0 items-center justify-center">
                         {equipmentRewardIcon ? (
                           <img src={equipmentRewardIcon} alt="" className="h-11 w-11 object-contain" style={{ imageRendering: "pixelated" }} />
                         ) : (
@@ -741,9 +811,9 @@ export default function WeeklyConquestPage() {
                         )}
                       </div>
                     </div>
-                    <div className="rounded-md border border-border/60 bg-background/45 px-2 py-2 text-center">
-                      <p className="text-[10px] font-semibold text-muted-foreground">{hasJobReward ? `${weeklyConquest!.reward.jobRank} - ${weeklyConquest!.reward.jobName}` : "Job reward - not set"}</p>
-                      <div className="mt-1.5 flex h-12 items-center justify-center">
+                    <div className="rounded-md border border-border/60 bg-background/45 flex items-center justify-between gap-3 px-3 py-3 sm:flex-col sm:text-center">
+                      <p className="text-base font-semibold text-foreground">{hasJobReward ? `${weeklyConquest!.reward.jobRank} - ${weeklyConquest!.reward.jobName}` : "Job reward - not set"}</p>
+                      <div className="flex h-11 shrink-0 items-center justify-center">
                         {hasJobReward ? (
                           <CharacterPreviewCanvas
                             jobName={weeklyConquest!.reward.jobName}
@@ -760,9 +830,9 @@ export default function WeeklyConquestPage() {
                         )}
                       </div>
                     </div>
-                    <div className="rounded-md border border-border/60 bg-background/45 px-2 py-2 text-center">
-                      <p className="text-[10px] font-semibold text-muted-foreground">{weeklyConquest?.reward && weeklyConquest.reward.diamonds > 0 ? `${weeklyConquest.reward.diamonds.toLocaleString()} Diamonds` : "Diamonds - not set"}</p>
-                      <div className="mt-1.5 flex h-12 items-center justify-center">
+                    <div className="rounded-md border border-border/60 bg-background/45 flex items-center justify-between gap-3 px-3 py-3 sm:flex-col sm:text-center">
+                      <p className="text-base font-semibold text-foreground">{weeklyConquest?.reward && weeklyConquest.reward.diamonds > 0 ? `${weeklyConquest.reward.diamonds.toLocaleString()} Diamonds` : "Diamonds - not set"}</p>
+                      <div className="flex h-11 shrink-0 items-center justify-center">
                         {diamondsIcon ? (
                           <img src={diamondsIcon} alt="" className="h-10 w-10 object-contain" style={{ imageRendering: "pixelated" }} />
                         ) : (
@@ -771,133 +841,16 @@ export default function WeeklyConquestPage() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </section>
 
-                <div className="grid gap-2 lg:grid-cols-[1fr_auto]">
-                  <div className="rounded-md border border-border bg-muted/10 p-2">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-xs font-semibold text-muted-foreground">Event Calendar</p>
-                        <p className="text-[11px] text-muted-foreground">Past events, this week, and the next 12 weeks with rewards.</p>
-                      </div>
-                      <Button size="sm" variant="ghost" className="h-7 px-2 text-[11px]" onClick={() => setShowConquestCalendar((value) => !value)}>
-                        {showConquestCalendar ? <ChevronDown className="w-3.5 h-3.5 mr-1" /> : <ChevronRight className="w-3.5 h-3.5 mr-1" />}
-                        {showConquestCalendar ? "Collapse" : "Expand"}
-                      </Button>
-                    </div>
-                    {showConquestCalendar ? (
-                      <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                        {conquestCalendarEntries.map((entry) => {
-                          const isCurrent = entry.id === currentTimelineId;
-                          const isPast = entry.id < currentTimelineId;
-                          const entryLabel = isCurrent ? "Current" : isPast ? "Past" : "Upcoming";
-                          const equipmentIcon = entry.reward?.equipment
-                            ? getEquipmentIcon(equipIcons, entry.reward.equipment)
-                            : undefined;
-                          const hasCalendarJobReward = Boolean(entry.reward?.jobName && entry.reward?.jobRank);
-                          return (
-                            <div key={entry.id} className={`rounded-xl border p-2 ${isCurrent ? "border-primary bg-primary/10" : "border-border bg-muted/50"}`}>
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="min-w-0">
-                                  <p className="text-[11px] font-semibold leading-snug truncate">{entry.name}</p>
-                                  <p className="text-[9px] text-muted-foreground">{new Date(entry.startedAt).toLocaleDateString()} - {new Date(entry.endsAt).toLocaleDateString()}</p>
-                                </div>
-                                <span className={`rounded-full px-2 py-0.5 text-[9px] font-medium ${isCurrent ? "bg-primary text-primary-foreground" : isPast ? "bg-muted text-muted-foreground" : "bg-muted/70 text-muted-foreground"}`}>
-                                  {entryLabel}
-                                </span>
-                              </div>
-                              <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-                                {entry.reward?.equipment ? (
-                                  <span className="inline-flex min-w-0 max-w-full items-center gap-1" title={entry.reward.equipment}>
-                                    {equipmentIcon ? (
-                                      <img src={equipmentIcon} alt="" className="h-4 w-4 shrink-0 object-contain" style={{ imageRendering: "pixelated" }} />
-                                    ) : <Trophy className="h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />}
-                                    <span className="max-w-[150px] truncate text-[9px] text-muted-foreground">{entry.reward.equipment}</span>
-                                  </span>
-                                ) : null}
-                                {hasCalendarJobReward ? (
-                                  <span className="inline-flex min-w-0 max-w-full items-center gap-1" title={`${entry.reward.jobRank} - ${entry.reward.jobName}`}>
-                                    <CharacterPreviewCanvas
-                                      jobName={entry.reward.jobName}
-                                      rank={entry.reward.jobRank}
-                                      variant={1}
-                                      equipState="right"
-                                      scale={1}
-                                      poseFrame={0}
-                                      label={`${entry.reward.jobRank} ${entry.reward.jobName} conquest reward`}
-                                      className="h-4 w-4 shrink-0"
-                                    />
-                                    <span className="max-w-[120px] truncate text-[9px] text-muted-foreground">{entry.reward.jobRank} - {entry.reward.jobName}</span>
-                                  </span>
-                                ) : null}
-                                {entry.reward?.diamonds > 0 ? (
-                                  <span className="inline-flex items-center gap-1 text-[9px] text-muted-foreground" title={`${entry.reward.diamonds.toLocaleString()} Diamonds`}>
-                                    {diamondsIcon ? (
-                                      <img src={diamondsIcon} alt="" className="h-4 w-4 shrink-0 object-contain" style={{ imageRendering: "pixelated" }} />
-                                    ) : <Diamond className="h-3.5 w-3.5 shrink-0" />}
-                                    <span>{entry.reward.diamonds.toLocaleString()} Diamonds</span>
-                                  </span>
-                                ) : null}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : null}
-                  </div>
-                  <div className="rounded-md border border-border bg-muted/10 p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Go to Conquest Event</p>
-                    <div className="mt-2 flex items-center gap-2">
-                      <span className="text-sm font-semibold">#</span>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={99}
-                        value={manualConquestId}
-                        onChange={(event) => {
-                          const next = event.target.value.replace(/[^0-9]/g, "");
-                          setManualConquestError(null);
-                          setManualConquestId(next);
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter") {
-                            const nextId = Number(manualConquestId);
-                            if (Number.isInteger(nextId) && nextId >= 1 && nextId <= 99) {
-                              selectConquestById(nextId);
-                            } else {
-                              setManualConquestError("Enter a number between 1 and 99.");
-                            }
-                          }
-                        }}
-                        placeholder="1-99"
-                        className="h-9 w-[96px] text-sm"
-                      />
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-9 px-3 text-[11px]"
-                        onClick={() => {
-                          const nextId = Number(manualConquestId);
-                          if (Number.isInteger(nextId) && nextId >= 1 && nextId <= 99) {
-                            selectConquestById(nextId);
-                          } else {
-                            setManualConquestError("Enter a number between 1 and 99.");
-                          }
-                        }}
-                      >
-                        Go
-                      </Button>
-                    </div>
-                    {manualConquestError ? <p className="mt-2 text-[10px] text-destructive">{manualConquestError}</p> : null}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 lg:grid-cols-3 items-start gap-2">
+                <section aria-label="Conquest targets" className="space-y-2">
+                <h3 className="text-lg font-semibold">Conquest targets</h3>
+                <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {Array.from({ length: Math.max(5, weeklyMonsterEntries.length) + 1 }).map((_, i) => {
                     if (i === Math.max(5, weeklyMonsterEntries.length)) {
                       return (
-                        <div key="add-deployments" ref={deploymentBoxRef} className="col-span-2 lg:col-span-1 rounded-md border border-dashed border-border bg-muted/10 px-2 py-1.5">
-                          <p className="mb-1 text-[11px] font-semibold text-muted-foreground">Add Deployments</p>
+                        <div key="add-deployments" ref={deploymentBoxRef} className="sm:col-span-2 lg:col-span-1 rounded-md border border-border bg-card p-3">
+                          <p className="mb-1 text-base font-semibold text-foreground">Add Deployments</p>
                           <div className="relative">
                             <Input
                               value={deploymentQuery}
@@ -914,7 +867,7 @@ export default function WeeklyConquestPage() {
                                 if (e.key === "Escape") setDeploymentOpen(false);
                               }}
                               placeholder="Type area or level..."
-                              className="h-7 text-[11px]"
+                              className="h-11 text-base"
                             />
                             {deploymentOpen ? (
                               <div className="absolute z-20 top-full left-0 right-0 mt-1 rounded-md border border-border bg-popover shadow-lg max-h-48 overflow-y-auto">
@@ -929,7 +882,7 @@ export default function WeeklyConquestPage() {
                                           e.preventDefault();
                                           addDeploymentFromSearch(spawn);
                                         }}
-                                        className={`w-full text-left px-2.5 py-1.5 text-[11px] border-b border-border last:border-b-0 hover:bg-muted/50 transition-colors ${covered ? "text-emerald-400" : "text-foreground"}`}
+                                        className={`w-full text-left px-2.5 py-1.5 text-sm border-b border-border last:border-b-0 hover:bg-muted/50 transition-colors ${covered ? "text-emerald-400" : "text-foreground"}`}
                                       >
                                         <span className="inline-flex items-center gap-1.5">
                                           {covered ? <Check className="w-3 h-3" /> : <MapPin className="w-3 h-3 text-muted-foreground" />}
@@ -944,8 +897,8 @@ export default function WeeklyConquestPage() {
                               </div>
                             ) : null}
                           </div>
-                          <p className="text-[9px] text-muted-foreground mt-1.5">Only deployments from this week&apos;s conquest are available.</p>
-                          <p className="text-[10px] text-muted-foreground/70 mt-1">Covered: {coveredConquestAreas.length}</p>
+                          <p className="text-sm text-muted-foreground mt-1.5">Only deployments from this week&apos;s conquest are available.</p>
+                          <p className="text-sm text-muted-foreground/70 mt-1">Covered: {coveredConquestAreas.length}</p>
                         </div>
                       );
                     }
@@ -972,7 +925,7 @@ export default function WeeklyConquestPage() {
                     }
                     const spawnSummaries = Array.from(spawnGroups.entries());
                     return mName ? (
-                      <div key={i} className="min-w-0 rounded-md border border-border bg-muted/20 px-2 py-2 text-[11px]">
+                      <div key={i} className="min-w-0 rounded-md border border-border bg-card p-3 text-sm">
                         <div className="flex items-center gap-2">
                           <div className="flex h-11 w-11 shrink-0 items-center justify-center">
                             {entry.sprite?.src ? (
@@ -982,11 +935,11 @@ export default function WeeklyConquestPage() {
                           <div className="min-w-0 flex-1">
                             <Link
                               href={`/monsters?monster=${encodeURIComponent(mName)}`}
-                              className="line-clamp-2 text-[11px] font-semibold leading-tight text-foreground hover:text-primary underline-offset-2 hover:underline"
+                              className="line-clamp-2 text-base font-semibold leading-snug text-foreground hover:text-primary underline-offset-2 hover:underline"
                             >
                               {mName}
                             </Link>
-                            <p className="text-[9px] text-muted-foreground">Kills: {entry.count != null ? entry.count.toLocaleString() : "-"}</p>
+                            <p className="text-sm text-muted-foreground">Kills: {entry.count != null ? entry.count.toLocaleString() : "-"}</p>
                           </div>
                         </div>
                         {spawnSummaries.length > 0 ? (
@@ -1004,7 +957,7 @@ export default function WeeklyConquestPage() {
                                         ? current.filter((value) => value !== expandedKey)
                                         : [...current, expandedKey]
                                     ))}
-                                    className="inline-flex max-w-full items-center gap-1 rounded bg-muted px-1.5 py-1 text-[10px] leading-tight text-muted-foreground transition-colors hover:text-foreground"
+                                    className="inline-flex max-w-full items-center gap-1 rounded bg-muted px-2 py-1.5 text-sm leading-tight text-muted-foreground transition-colors hover:text-foreground"
                                     title={`${group.area}, minimum level ${group.minLevel}. Tap to ${isExpanded ? "hide" : "show"} recorded spawn levels.`}
                                   >
                                     <span className="truncate font-medium">{group.area} Lv{group.minLevel}+</span>
@@ -1017,7 +970,7 @@ export default function WeeklyConquestPage() {
                                           key={`${spawn.area}-${spawn.level}-${spawnIndex}`}
                                           type="button"
                                           onClick={() => toggleConquestArea(spawn)}
-                                          className={`inline-flex min-w-0 items-center gap-1 rounded px-1 py-1 text-[10px] leading-tight transition-colors ${isConquestAreaCovered(spawn) ? "bg-emerald-500/15 text-emerald-300" : "bg-background/60 text-muted-foreground"}`}
+                                          className={`inline-flex min-w-0 items-center gap-1 rounded px-1 py-1 text-sm leading-tight transition-colors ${isConquestAreaCovered(spawn) ? "bg-emerald-500/15 text-emerald-300" : "bg-background/60 text-muted-foreground"}`}
                                           title={`${spawn.area} Lv${spawn.level}: ${isConquestAreaCovered(spawn) ? "marked as covered" : "tap to mark as covered"}`}
                                         >
                                           {isConquestAreaCovered(spawn) ? <Check className="h-3 w-3 shrink-0" /> : <MapPin className="h-3 w-3 shrink-0" />}
@@ -1032,12 +985,12 @@ export default function WeeklyConquestPage() {
                           </div>
                         ) : (
                           <div className="mt-1.5 rounded bg-background/30 px-1.5 py-1">
-                            <p className="text-[9px] text-muted-foreground/70">No recorded spawn levels.</p>
+                            <p className="text-sm text-muted-foreground/70">No recorded spawn levels.</p>
                           </div>
                         )}
                       </div>
                     ) : (
-                      <div key={i} className="flex h-11 items-center gap-2 rounded-md border border-dashed border-border bg-muted/10 px-2 py-1.5">
+                      <div key={i} className="flex h-11 items-center gap-2 rounded-md border border-border bg-card p-3">
                         <div className="w-7 h-7 rounded-md border border-dashed border-border/50 flex items-center justify-center shrink-0">
                           <Trophy className="w-3.5 h-3.5 text-muted-foreground/20" />
                         </div>
@@ -1046,10 +999,11 @@ export default function WeeklyConquestPage() {
                     );
                   })}
                 </div>
+                </section>
 
                 <Card className="overflow-hidden">
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm">Weekly Conquest World Map (V2)</CardTitle>
+                    <h3 className="text-lg font-semibold">Weekly Conquest World Map</h3>
                   </CardHeader>
                   <CardContent className="p-2">
                     <div className="mb-2 rounded-lg border border-border bg-muted/10 p-2">
@@ -1124,9 +1078,8 @@ export default function WeeklyConquestPage() {
                     />
                   </CardContent>
                 </Card>
-              </div>
-            </CardContent>
-          </Card>
+            </div>}
+          </div>
         )}
       </div>
     </div>
