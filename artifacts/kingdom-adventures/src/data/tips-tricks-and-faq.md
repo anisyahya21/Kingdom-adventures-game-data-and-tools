@@ -136,7 +136,7 @@ First we need to understand terrain map chip, you need to know those 8
 
 The weekly conquest map on the website shows the spawns when map chip is in its default terrain 1-7, but monster spawns behave differently when it is wasteland.
 
-How do I know what monsters will spawn once I dig up a tile? Check the 2 maps below. The first one shows you the original terrain, the second one shows you what the game uses once that tile becomes wasteland. If both maps show the same terrain you can keep digging up that same spot for the same monsters.
+How do I know what monsters can spawn once I dig up a tile? The first map shows the original terrain. The second shows which terrain the game uses if the original land becomes wasteland. On wasteland, the game checks the area’s terrain and level. The second map does not show water you reclaim or turn into wasteland.
 
 [[spawn-maps]]
 

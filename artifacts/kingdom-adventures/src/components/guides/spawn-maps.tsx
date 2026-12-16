@@ -3,7 +3,7 @@ import { useRef, useState, type PointerEvent } from "react";
 type Point = { x: number; y: number };
 const center = { x: 0.5, y: 0.5 };
 const magnification = 8;
-const maps = [["normal", "Original terrain"], ["waste", "Wasteland spawns"]] as const;
+const maps = [["normal", "Original terrain"], ["waste", "If original land becomes wasteland"]] as const;
 
 // Both renders share a 7880 x 4020 frame. Use fractions so they stay aligned
 // across screen sizes, including the stacked layout on phones.
@@ -92,6 +92,7 @@ export function SpawnMaps() {
           </figure>
         ))}
       </div>
+      <p className="mt-3 text-sm text-muted-foreground">Reclaimed water and player-built bridges aren’t shown.</p>
     </div>
   );
 }
