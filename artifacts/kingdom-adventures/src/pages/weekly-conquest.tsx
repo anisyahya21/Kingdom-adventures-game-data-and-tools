@@ -761,19 +761,19 @@ export default function WeeklyConquestPage() {
                                 {isCurrent && <span className="rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">This week</span>}
                               </div>
                               <p className="mt-1 text-sm leading-5 text-muted-foreground">{formatCalendarRange(entry.startedAt, entry.endsAt)}</p>
-                              <ul className="my-3 w-full space-y-1.5 text-sm font-medium leading-5 text-foreground sm:text-base">
-                                {reward?.equipment && <li className="flex min-h-7 items-center gap-2">
-                                  {equipmentIcon ? <img src={equipmentIcon} alt="" loading="lazy" className="size-7 shrink-0 object-contain [image-rendering:pixelated]" />
-                                    : <Trophy aria-hidden="true" className="size-6 shrink-0 text-muted-foreground" />}
+                              <ul className="my-3 w-full space-y-1 text-sm font-medium leading-5 text-foreground sm:text-base">
+                                {reward?.equipment && <li className="flex min-h-11 items-center gap-2">
+                                  {equipmentIcon ? <img src={equipmentIcon} alt="" loading="lazy" className="size-11 shrink-0 object-contain [image-rendering:pixelated]" />
+                                    : <Trophy aria-hidden="true" className="size-8 shrink-0 text-muted-foreground" />}
                                   <span>{reward.equipment}</span>
                                 </li>}
-                                {reward?.jobName && reward.jobRank && <li className="flex min-h-7 items-center gap-2">
-                                  <CharacterPreviewCanvas jobName={reward.jobName} rank={reward.jobRank} variant={1} equipState="right" scale={1} poseFrame={0} label="" className="size-7 shrink-0 object-contain" />
+                                {reward?.jobName && reward.jobRank && <li className="flex min-h-11 items-center gap-2">
+                                  <CharacterPreviewCanvas jobName={reward.jobName} rank={reward.jobRank} variant={1} equipState="right" scale={2} poseFrame={0} label="" className="size-11 shrink-0 object-contain [image-rendering:pixelated]" />
                                   <span>{reward.jobRank} · {reward.jobName}</span>
                                 </li>}
-                                {reward?.diamonds > 0 && <li className="flex min-h-7 items-center gap-2">
-                                  {diamondsIcon ? <img src={diamondsIcon} alt="" loading="lazy" className="size-7 shrink-0 object-contain [image-rendering:pixelated]" />
-                                    : <Diamond aria-hidden="true" className="size-6 shrink-0 text-muted-foreground" />}
+                                {reward?.diamonds > 0 && <li className="flex min-h-11 items-center gap-2">
+                                  {diamondsIcon ? <img src={diamondsIcon} alt="" loading="lazy" className="size-11 shrink-0 object-contain [image-rendering:pixelated]" />
+                                    : <Diamond aria-hidden="true" className="size-8 shrink-0 text-muted-foreground" />}
                                   <span>{reward.diamonds.toLocaleString()} diamonds</span>
                                 </li>}
                                 {!reward?.equipment && !reward?.jobName && !(reward?.diamonds > 0) && <li className="text-muted-foreground">Rewards not recorded</li>}
@@ -801,19 +801,19 @@ export default function WeeklyConquestPage() {
                 <section aria-label="Event rewards" className="rounded-xl border border-border bg-card p-3 sm:p-5">
                   <h3 className="text-lg font-semibold">Event rewards</h3>
                   <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
-                    <div className="rounded-md border border-border/60 bg-background/45 flex items-center justify-between gap-3 px-3 py-3 sm:flex-col sm:text-center">
+                    <div className="rounded-md border border-border/60 bg-background/45 flex items-center gap-3 px-3 py-2.5">
                       <p className="text-base font-semibold text-foreground">{weeklyConquest?.reward?.equipment ? weeklyConquest.reward.equipment : "Equipment - not set"}</p>
-                      <div className="flex h-11 shrink-0 items-center justify-center">
+                      <div className="order-first flex size-16 shrink-0 items-center justify-center">
                         {equipmentRewardIcon ? (
-                          <img src={equipmentRewardIcon} alt="" className="h-11 w-11 object-contain" style={{ imageRendering: "pixelated" }} />
+                          <img src={equipmentRewardIcon} alt="" className="size-16 object-contain" style={{ imageRendering: "pixelated" }} />
                         ) : (
-                          <Trophy className="h-7 w-7 text-muted-foreground/50" />
+                          <Trophy className="size-9 text-muted-foreground/50" />
                         )}
                       </div>
                     </div>
-                    <div className="rounded-md border border-border/60 bg-background/45 flex items-center justify-between gap-3 px-3 py-3 sm:flex-col sm:text-center">
+                    <div className="rounded-md border border-border/60 bg-background/45 flex items-center gap-3 px-3 py-2.5">
                       <p className="text-base font-semibold text-foreground">{hasJobReward ? `${weeklyConquest!.reward.jobRank} - ${weeklyConquest!.reward.jobName}` : "Job reward - not set"}</p>
-                      <div className="flex h-11 shrink-0 items-center justify-center">
+                      <div className="order-first flex size-16 shrink-0 items-center justify-center">
                         {hasJobReward ? (
                           <CharacterPreviewCanvas
                             jobName={weeklyConquest!.reward.jobName}
@@ -823,20 +823,20 @@ export default function WeeklyConquestPage() {
                             scale={2}
                             poseFrame={0}
                             label="Weekly conquest male job reward"
-                            className="h-11 w-auto"
+                            className="size-16 object-contain"
                           />
                         ) : (
-                          <Trophy className="h-7 w-7 text-muted-foreground/50" />
+                          <Trophy className="size-9 text-muted-foreground/50" />
                         )}
                       </div>
                     </div>
-                    <div className="rounded-md border border-border/60 bg-background/45 flex items-center justify-between gap-3 px-3 py-3 sm:flex-col sm:text-center">
+                    <div className="rounded-md border border-border/60 bg-background/45 flex items-center gap-3 px-3 py-2.5">
                       <p className="text-base font-semibold text-foreground">{weeklyConquest?.reward && weeklyConquest.reward.diamonds > 0 ? `${weeklyConquest.reward.diamonds.toLocaleString()} Diamonds` : "Diamonds - not set"}</p>
-                      <div className="flex h-11 shrink-0 items-center justify-center">
+                      <div className="order-first flex size-16 shrink-0 items-center justify-center">
                         {diamondsIcon ? (
-                          <img src={diamondsIcon} alt="" className="h-10 w-10 object-contain" style={{ imageRendering: "pixelated" }} />
+                          <img src={diamondsIcon} alt="" className="size-14 object-contain" style={{ imageRendering: "pixelated" }} />
                         ) : (
-                          <Diamond className="h-7 w-7 text-muted-foreground/50" />
+                          <Diamond className="size-9 text-muted-foreground/50" />
                         )}
                       </div>
                     </div>
@@ -927,7 +927,7 @@ export default function WeeklyConquestPage() {
                     return mName ? (
                       <div key={i} className="min-w-0 rounded-md border border-border bg-card p-3 text-sm">
                         <div className="flex items-center gap-2">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center">
+                          <div className="flex size-14 shrink-0 items-center justify-center">
                             {entry.sprite?.src ? (
                               <img src={entry.sprite.src} alt={mName} className="h-full w-full object-contain" loading="lazy" style={{ imageRendering: "pixelated" }} />
                             ) : <Trophy className="w-4 h-4 text-muted-foreground/40" />}
@@ -1030,7 +1030,7 @@ export default function WeeklyConquestPage() {
                               )}
                               style={selected ? { backgroundColor: monsterStyle.color, backgroundImage: getSelectorPatternBackground(monsterStyle), color: textColor } : undefined}
                             >
-                              <span className="flex h-11 w-11 items-center justify-center">
+                              <span className="flex size-14 items-center justify-center">
                                 {entry.monster?.icon ? (
                                   <img src={entry.monster.icon} alt="" className="h-full w-full object-contain" loading="lazy" style={{ imageRendering: "pixelated" }} />
                                 ) : (
