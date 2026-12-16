@@ -905,7 +905,6 @@ export default function WeeklyConquestPage() {
 
                     const entry = weeklyMonsterEntries[i];
                     const mName = entry?.name;
-                    const minedSummary = mName ? MINED_MONSTER_SUMMARY_MAP[mName] : undefined;
                     const displaySpawns = entry?.spawns ?? [];
                     const spawnGroups = new Map<string, { area: string; minLevel: number; spawns: MonsterSpawn[] }>();
                     for (const spawn of displaySpawns) {
@@ -916,13 +915,8 @@ export default function WeeklyConquestPage() {
                       group.spawns.push(spawn);
                       spawnGroups.set(key, group);
                     }
-                    if (minedSummary) {
-                      const key = minedSummary.terrainName.trim().toLowerCase();
-                      const group = spawnGroups.get(key) ?? { area: minedSummary.terrainName, minLevel: minedSummary.areaLevelMin, spawns: [] };
-                      group.area = minedSummary.terrainName;
-                      group.minLevel = minedSummary.areaLevelMin;
-                      spawnGroups.set(key, group);
-                    }
+                    // The CSV threshold can fall between real map levels.
+                    // Keep the summary tied to the same exact levels shown on expansion.
                     const spawnSummaries = Array.from(spawnGroups.entries());
                     return mName ? (
                       <div key={i} className="min-w-0 rounded-md border border-border bg-card p-3 text-sm">
