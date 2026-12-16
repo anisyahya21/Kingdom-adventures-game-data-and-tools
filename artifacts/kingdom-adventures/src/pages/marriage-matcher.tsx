@@ -1,4 +1,4 @@
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useState, useCallback, useMemo, useEffect, useRef, type CSSProperties } from "react";
 import { useLocalFeature } from "@/hooks/sync/use-local-feature";
 import { useQuery } from "@tanstack/react-query";
@@ -2324,6 +2324,38 @@ function ReferenceJobName({ name, abbreviated = false }: { name: string; abbrevi
   );
 }
 
+function ParentAxisFilter({ axis, jobs, selected, onChange }: {
+  axis: "First" | "Second";
+  jobs: string[];
+  selected: string[];
+  onChange: (jobs: string[]) => void;
+}) {
+  const count = selected.length;
+  const summary = count === 0 ? `Any ${axis.toLowerCase()} parent` : count === 1 ? selected[0] : `${count} selected`;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" size="sm" variant="outline" aria-label={`${axis} parent jobs: ${summary}`}>
+          <Filter className="size-4" aria-hidden="true" />
+          {count > 0 ? `${axis}: ${summary}` : summary}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="max-h-[min(24rem,60vh)] w-48 overflow-y-auto">
+        <DropdownMenuItem disabled={count === 0} onSelect={() => onChange([])}>Show all jobs</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {jobs.map((name) => (
+          <DropdownMenuCheckboxItem key={name} checked={selected.includes(name)}
+            onSelect={(event) => event.preventDefault()}
+            onCheckedChange={(checked) => onChange(jobs.filter((job) =>
+              job === name ? checked === true : selected.includes(job)))}>
+            <ReferenceJobName name={name} />
+          </DropdownMenuCheckboxItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function MarriageReference({ interactive }: { interactive: boolean }) {
   const [shortNames, setShortNames] = useState(false);
   const [, navigate] = useLocation();
@@ -2338,8 +2370,8 @@ function MarriageReference({ interactive }: { interactive: boolean }) {
     return type ? [[name, type] as const] : [];
   }));
   const jobGenerations = Object.fromEntries(jobNames.map((name) => [name, jobs[name].generation]));
-  const [parent, setParent] = useState("");
-  const [partner, setPartner] = useState("");
+  const [firstParents, setFirstParents] = useState<string[]>([]);
+  const [secondParents, setSecondParents] = useState<string[]>([]);
   const [child, setChild] = useState("");
   const lookup = useMemo(() => {
     const data = { pairs: BUNDLED_PAIRS };
@@ -2357,15 +2389,15 @@ function MarriageReference({ interactive }: { interactive: boolean }) {
     };
   }, []);
 
-  const hasPairFilters = Boolean(parent || partner || child || affinities.length);
+  const hasPairFilters = Boolean(firstParents.length || secondParents.length || child || affinities.length);
   const hasFilters = hasPairFilters || parentJobs.length > 0;
   const eligibleParents = parentJobs.length
     ? lookup.parents.filter((name) => parentJobs.includes(name))
     : lookup.parents;
   const matchesCell = (row: string, column: string) => {
     if (parentJobs.length && (!parentJobs.includes(row) || !parentJobs.includes(column))) return false;
-    if (parent && normJob(row) !== normJob(parent)) return false;
-    if (partner && normJob(column) !== normJob(partner)) return false;
+    if (firstParents.length && !firstParents.includes(row)) return false;
+    if (secondParents.length && !secondParents.includes(column)) return false;
     const pair = lookup.byPair.get(pairKey(row, column));
     return Boolean(pair
       && (!affinities.length || affinities.includes(pair.affinity))
@@ -2373,12 +2405,15 @@ function MarriageReference({ interactive }: { interactive: boolean }) {
   };
   const matching = lookup.pairs.filter((pair) =>
     matchesCell(pair.jobA, pair.jobB) || matchesCell(pair.jobB, pair.jobA));
-  const rows = hasPairFilters
-    ? eligibleParents.filter((row) => eligibleParents.some((column) => matchesCell(row, column)))
-    : eligibleParents;
-  const columns = hasPairFilters
-    ? eligibleParents.filter((column) => rows.some((row) => matchesCell(row, column)))
-    : eligibleParents;
+  const rowCandidates = firstParents.length ? eligibleParents.filter((name) => firstParents.includes(name)) : eligibleParents;
+  const columnCandidates = secondParents.length ? eligibleParents.filter((name) => secondParents.includes(name)) : eligibleParents;
+  const filterByOutcome = Boolean(child || affinities.length);
+  const rows = filterByOutcome
+    ? rowCandidates.filter((row) => columnCandidates.some((column) => matchesCell(row, column)))
+    : rowCandidates;
+  const columns = filterByOutcome
+    ? columnCandidates.filter((column) => rows.some((row) => matchesCell(row, column)))
+    : columnCandidates;
   const selected = matching.find((pair) => pair.id === selectedPair);
   const viewPicker = (
     <select className={referenceSelectClass + " ml-auto"} aria-label="Compatibility view"
@@ -2403,14 +2438,8 @@ function MarriageReference({ interactive }: { interactive: boolean }) {
       ) : (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <select className={referenceSelectClass} aria-label="First parent job" value={parent} onChange={(event) => setParent(event.target.value)}>
-              <option value="">Any first parent</option>
-              {lookup.parents.map((name) => <option key={name}>{name}</option>)}
-            </select>
-            <select className={referenceSelectClass} aria-label="Second parent job" value={partner} onChange={(event) => setPartner(event.target.value)}>
-              <option value="">Any second parent</option>
-              {lookup.parents.map((name) => <option key={name}>{name}</option>)}
-            </select>
+            <ParentAxisFilter axis="First" jobs={lookup.parents} selected={firstParents} onChange={(names) => { setSelectedPair(""); setFirstParents(names); }} />
+            <ParentAxisFilter axis="Second" jobs={lookup.parents} selected={secondParents} onChange={(names) => { setSelectedPair(""); setSecondParents(names); }} />
             <select className={referenceSelectClass} aria-label="Child job" value={child} onChange={(event) => setChild(event.target.value)}>
               <option value="">Any child job</option>
               {lookup.children.map((name) => <option key={name}>{name}</option>)}
@@ -2418,7 +2447,7 @@ function MarriageReference({ interactive }: { interactive: boolean }) {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button type="button" variant="outline" size="sm">
-                  <Filter className="size-4" /> {parentJobs.length ? "Filter by parents (" + parentJobs.length + ")" : "Filter by parents"}
+                  <Filter className="size-4" /> {parentJobs.length ? "Both axes (" + parentJobs.length + ")" : "Filter both axes"}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="max-h-[min(24rem,60vh)] overflow-y-auto">
@@ -2455,10 +2484,10 @@ function MarriageReference({ interactive }: { interactive: boolean }) {
               </DropdownMenuContent>
             </DropdownMenu>
             {hasFilters && <button type="button" className="px-2 text-sm text-primary hover:underline"
-              onClick={() => { setParent(""); setPartner(""); setChild(""); setParentJobs([]); setAffinities([]); setSelectedPair(""); }}>Clear filters</button>}
+              onClick={() => { setFirstParents([]); setSecondParents([]); setChild(""); setParentJobs([]); setAffinities([]); setSelectedPair(""); }}>Clear filters</button>}
             {viewPicker}
           </div>
-          {rows.length > 0 && (
+          {rows.length > 0 && columns.length > 0 && (
             <div className="min-w-0">
               <div className="mb-3 flex flex-wrap items-center gap-3">
                 <p className="text-sm text-muted-foreground">Select a compatibility grade for pair details. Select a job name to preview the job.</p>
@@ -2472,7 +2501,7 @@ function MarriageReference({ interactive }: { interactive: boolean }) {
                 {jobNames.filter(name => matrixJobShortcut(name) !== name).sort((a, b) => a.localeCompare(b)).map(name => <span key={name}><ReferenceJobName name={name} abbreviated /> <span className="text-muted-foreground">= {name}</span></span>)}
               </div>}
               {selected && <p className="mb-2 text-sm" role="status"><strong>{selected.jobA} + {selected.jobB}:</strong>{" "}{selected.options.length ? selected.options.join(", ") : "No recorded child jobs."}</p>}
-              <div className={parentJobs.length ? "w-fit max-w-full" : undefined}>
+              <div className={parentJobs.length || firstParents.length || secondParents.length ? "w-fit max-w-full" : undefined}>
                 <ReferenceTable label="Marriage compatibility matrix" compact tableClassName={shortNames ? "[&_td]:!px-[3px] [&_th]:!px-[3px] [&_td]:!text-[11px] [&_th]:!text-[11px]" : ""}>
                   <thead><tr><th scope="col">{shortNames ? "Job" : "Parent job"}</th>{columns.map((name) => <th key={name} scope="col"><EntityLink type="job" name={name}><ReferenceJobName name={name} abbreviated={shortNames} /></EntityLink></th>)}</tr></thead>
                   <tbody>
@@ -2501,7 +2530,7 @@ function MarriageReference({ interactive }: { interactive: boolean }) {
               </div>
             </div>
           )}
-          {!rows.length && <p role="status" className="py-4 text-sm text-muted-foreground">No parent pairs match these filters.</p>}
+          {(!rows.length || !columns.length) && <p role="status" className="py-4 text-sm text-muted-foreground">No parent pairs match these filters.</p>}
         </>
       )}
     </ReferencePage>

@@ -8,6 +8,16 @@ type ReleaseNote = {
 };
 
 export const latestReleaseNote: ReleaseNote = {
+  date: "2026-12-16",
+  title: "Marriage & Weekly Conquest",
+  changes: [
+    { label: "Marriage Compatibility", href: "/marriage/compatibility", description: "Filter the marriage table by multiple jobs on either parent’s side." },
+    { label: "Job profiles", href: "/jobs", description: "Job profiles now show the combined awakenings and diamond cost for a Lv 999 child (excluding parent purchases)." },
+    { label: "Weekly Conquest", href: "/weekly-conquest", description: "The Weekly Conquest calendar is easier to find, with larger reward icons and exact minimum spawn levels." },
+  ],
+};
+
+const eggHatchingReleaseNote: ReleaseNote = {
   date: "2026-12-09",
   title: "Clearer egg hatching",
   changes: [
@@ -34,6 +44,7 @@ const jobProfilesReleaseNote: ReleaseNote = {
 
 export const releaseNotes: ReadonlyArray<ReleaseNote> = [
   latestReleaseNote,
+  eggHatchingReleaseNote,
   jobProfilesReleaseNote,
   {
     date: "2026-12-03",

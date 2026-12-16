@@ -10,6 +10,7 @@ import { getJobGroupSkillAccess } from "@/game-data/job-skills";
 import { splitBuildingRankNote } from "@/game-data/job-buildings";
 import { WEAPON_ACCESS_CLASS, type WeaponValue } from "@/game-data/job-equipment";
 import type { JobProfile, JobProfilePair } from "@/game-data/job-profile";
+import { getOwnedPairLevel999Estimate } from "@/game-data/marriage-diamond-cost";
 import { KA_AFFINITY_ROW_CLASS } from "@/design-system/category-styles";
 import { getSkillIcon } from "@/lib/skill-icons";
 
@@ -22,6 +23,7 @@ type Props = {
 };
 const panel = "min-w-0 rounded-xl border border-border bg-card px-3 py-2";
 const heading = "mb-2 text-sm font-semibold text-muted-foreground";
+const formatDiamonds = new Intl.NumberFormat("en");
 const format = (value: number | undefined | null) => value == null ? "—" : Math.round(value * 100) / 100;
 
 function Access({ name, value }: { name: string; value: WeaponValue | undefined }) {
@@ -34,6 +36,7 @@ function Access({ name, value }: { name: string; value: WeaponValue | undefined 
 
 export function JobDetailOverview({ profile, rank, levelInput, stats, onRank, onLevelInput, onLevelCommit, onStatInput, onStatCommit, character, pairs, filters, totalPairs }: Props) {
   const skillAccess = getJobGroupSkillAccess(profile.name) ?? profile.skillAccess;
+  const estimates = new Map(pairs.map((pair) => [pair.id, getOwnedPairLevel999Estimate(profile.marriage.source, profile.name, rank, pair.partner)]));
   const parts = Math.min(3, Math.max(1, Math.ceil(pairs.length / 10)));
   const chunkSize = Math.ceil(pairs.length / parts);
   const groups = Array.from({ length: parts }, (_, index) => pairs.slice(index * chunkSize, (index + 1) * chunkSize));
@@ -89,14 +92,30 @@ export function JobDetailOverview({ profile, rank, levelInput, stats, onRank, on
       <JobRangeDiagrams compact jobName={profile.name} rank={rank} ranks={profile.rankNames} onRankChange={onRank} />
     </div>
     <section aria-label="Marriage compatibility" className={panel}>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Marriage compatibility <span className="ml-1 font-normal text-muted-foreground">{profile.generation === 1 ? `${pairs.length} / ${totalPairs} partners` : ""}</span></h3>{profile.generation === 1 && filters}</div>
-      {profile.generation === 2 ? <p className="text-sm text-muted-foreground">Marriage Exclusive jobs cannot be parents.</p> : pairs.length ? <div className={`grid gap-2 ${parts === 3 ? "lg:grid-cols-3" : parts === 2 ? "lg:grid-cols-2" : ""}`}>
-        {groups.map((group, index) => <table key={index} aria-label={`Marriage partners ${index + 1}`} className="w-full table-fixed border-collapse text-left text-sm [&_td]:px-2 [&_td]:!py-0.5 [&_th]:px-2 [&_th]:!py-0.5 [&_td]:!leading-5 [&_th]:!leading-5">
-          <thead className="text-sm text-muted-foreground"><tr><th scope="col" className="w-[32%] font-medium">Partner</th><th scope="col" className="w-[17%] font-medium">Match</th><th scope="col" className="font-medium">Child job(s)</th></tr></thead>
-          <tbody>{group.map(pair => <tr key={pair.id} className={pair.affinity ? KA_AFFINITY_ROW_CLASS[pair.affinity as keyof typeof KA_AFFINITY_ROW_CLASS] : undefined}>
-            <td><EntityLink type="job" name={pair.partner}>{pair.partner}</EntityLink></td><td>{pair.affinity ? <AffinityBadge affinity={pair.affinity} className="px-1 py-0 text-sm" /> : "—"}</td>
-            <td><div className="flex flex-wrap gap-x-2">{pair.children.length ? pair.children.map(child => <EntityLink key={child} type="job" name={child}>{child}</EntityLink>) : "—"}</div></td>
-          </tr>)}</tbody>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Marriage compatibility <span className="ml-1 font-normal text-muted-foreground">{profile.generation === 1 ? `${pairs.length} / ${totalPairs} partners` : ""}</span></h3>{profile.generation === 1 && <div className="[&_button]:min-h-11 [&_button]:min-w-11 [&_button]:rounded-md [&_button]:text-sm [&_span]:text-sm">{filters}</div>}</div>
+      {profile.generation === 1 && pairs.length > 0 && <p className="mb-2 text-xs text-muted-foreground">
+        Lv 999: Awk. is both parents’ combined awakenings. Estimates use {profile.name} ({rank}) and the partner’s highest rank for the pair’s usual child job.
+        <strong>Diamonds are for awakenings only.</strong> Both parents are assumed owned; no Diamond Guides applied. <Link href="/marriage-diamond-cost" className="text-primary underline-offset-2 hover:underline">Customize the cost</Link>.
+      </p>}
+      {profile.generation === 2 ? <p className="text-sm text-muted-foreground">Marriage Exclusive jobs cannot be parents.</p> : pairs.length ? <div className={`grid gap-2 ${parts === 3 ? "lg:grid-cols-2 2xl:grid-cols-3" : parts === 2 ? "lg:grid-cols-2" : ""}`}>
+        {groups.map((group, index) => <table key={index} aria-label={`Marriage partners ${index + 1}`} className="w-full table-fixed border-collapse text-left text-xs sm:text-sm [&_td]:px-1 [&_td]:!py-0.5 [&_th]:px-1 [&_th]:!py-0.5 [&_td]:!leading-5 [&_th]:!leading-5">
+          <thead className="text-muted-foreground"><tr>
+            <th scope="col" className="w-[25%] font-medium">Partner</th>
+            <th scope="col" className="w-[14%] font-medium">Match</th>
+            <th scope="col" className="font-medium">Child job(s)</th>
+            <th scope="col" className="w-[13%] text-right font-medium" title="Combined parent awakenings to reach Lv 999">Awk.<span className="sr-only"> combined for Lv 999</span></th>
+            <th scope="col" className="w-[20%] text-right font-medium">Diamonds</th>
+          </tr></thead>
+          <tbody>{group.map(pair => {
+            const estimate = estimates.get(pair.id);
+            return <tr key={pair.id} className={pair.affinity ? KA_AFFINITY_ROW_CLASS[pair.affinity as keyof typeof KA_AFFINITY_ROW_CLASS] : undefined}>
+              <td className="break-words"><EntityLink type="job" name={pair.partner}>{pair.partner}</EntityLink>{estimate && <span className="ml-1 text-[10px] text-muted-foreground" title={`Partner rank ${estimate.partnerRank}`}>{estimate.partnerRank}</span>}</td>
+              <td>{pair.affinity ? <AffinityBadge affinity={pair.affinity} className="px-1 py-0 text-xs sm:text-sm" /> : "—"}</td>
+              <td className="break-words"><div className="flex flex-wrap gap-x-2">{pair.children.length ? pair.children.map(child => <EntityLink key={child} type="job" name={child}>{child}</EntityLink>) : "—"}</div></td>
+              <td className="text-right tabular-nums" title={estimate ? `Combined parent awakenings for Lv 999 ${estimate.childJob}` : "Lv 999 estimate unavailable"}>{estimate?.awakenings ?? "—"}</td>
+              <td className="whitespace-nowrap text-right tabular-nums" title={estimate?.unavailableReason}>{estimate?.diamonds != null ? formatDiamonds.format(estimate.diamonds) : "—"}</td>
+            </tr>;
+          })}</tbody>
         </table>)}
       </div> : <p className="text-sm text-muted-foreground">No pairs match the current filter.</p>}
     </section>

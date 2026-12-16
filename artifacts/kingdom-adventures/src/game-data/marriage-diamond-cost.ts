@@ -1,5 +1,7 @@
 import { JOB_CENTER_OFFERS, JOB_CENTER_RESTOCK_SIZE, getJobCenterOffer, jobCenterDiamondPrice } from "./job-center";
-import { AFFINITY_NUM_TO_LETTER, getAwakeningRequirement } from "./marriage-simulation";
+import { AFFINITY_NUM_TO_LETTER, calcSim, getAwakeningRequirement, type SimRank } from "./marriage-simulation";
+import { getDisplayJobRanks } from "./job-normalization";
+import type { SharedJobProfileData } from "./job-profile";
 
 export const MARRIAGE_COST_RANKS = ["A", "S"] as const;
 export type CostRank = typeof MARRIAGE_COST_RANKS[number];
@@ -9,6 +11,8 @@ export type CostParent = {
   rank: CostRank;
   includePurchase: boolean;
 };
+
+type MarriageCostInput = Omit<CostParent, "rank"> & { rank: SimRank };
 
 const D_RANK_OFFER = JOB_CENTER_OFFERS[0];
 const A_RANK_OFFER = JOB_CENTER_OFFERS[3];
@@ -53,7 +57,7 @@ function getAwakeningPurchasePlan(targetAwakenings: number, sameJob: boolean, ca
 }
 
 export function getMarriageDiamondCost(
-  parents: [CostParent, CostParent],
+  parents: [MarriageCostInput, MarriageCostInput],
   targetAwakenings: number,
   diamondGuideCount: number,
 ) {
@@ -81,6 +85,35 @@ export function getMarriageDiamondCost(
     parentCosts,
     copper,
     diamondTotal: parentCosts.reduce((total, parent) => total + parent.purchaseDiamonds + parent.awakeningDiamonds, 0),
+  };
+}
+
+export function getOwnedPairLevel999Estimate(
+  shared: SharedJobProfileData,
+  job: string,
+  rank: string,
+  partner: string,
+) {
+  const { jobs = {}, pairs = [] } = shared;
+  const ranked: SimRank[] = ["S", "A", "B", "C", "D", "F"];
+  const ownRank = ranked.find((value) => value === rank && Object.hasOwn(getDisplayJobRanks(job, jobs[job]?.ranks ?? {}), value));
+  const partnerRanks = getDisplayJobRanks(partner, jobs[partner]?.ranks ?? {});
+  const partnerRank = ranked.find((value) => Object.hasOwn(partnerRanks, value));
+  if (!ownRank || !partnerRank) return null;
+
+  const simulation = calcSim(job, partner, ownRank, partnerRank, 0, 0, pairs, jobs);
+  if ("error" in simulation || simulation.parentAwakeningsForMaxLevel === null) return null;
+  const awakenings = simulation.parentAwakeningsForMaxLevel;
+  const cost = getMarriageDiamondCost([
+    { job, rank: ownRank, includePurchase: false },
+    { job: partner, rank: partnerRank, includePurchase: false },
+  ], awakenings, 0);
+  return {
+    awakenings,
+    childJob: simulation.childJob,
+    partnerRank,
+    diamonds: "error" in cost ? null : cost.diamondTotal,
+    unavailableReason: "error" in cost ? cost.error : undefined,
   };
 }
 
