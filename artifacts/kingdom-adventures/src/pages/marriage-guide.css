@@ -27,10 +27,7 @@
     border-inline-start:4px solid var(--guide-goal-color);
     border-radius:9px;
   }
-  .guide-key-rule strong { display:block; margin-bottom:2px; }
-  .guide-decision-list { max-width:870px; display:grid; gap:9px; padding:0; margin:12px 0; list-style:none; }
-  .guide-decision-list li { padding:9px 13px; border:1px solid var(--line); border-radius:9px; background:var(--row-tint); }
-  .guide-decision-list li > strong:first-child { display:block; margin-bottom:2px; }
+  .guide-key-rule > strong:first-child { display:block; margin-bottom:2px; }
   .marriage-checkpoints h3, .inheritance-figure h3 { font-weight:700; }
 
   :is(section, aside, figure, h3)[id] { scroll-margin-top: 5rem; }
@@ -142,7 +139,7 @@
   .save { color:var(--green); font-weight:800; }
   .cost-card .comparison { margin-top:8px; }
   .checks { margin-top:15px; padding:13px 15px; border:1px solid var(--rule); border-left:3px solid #ad8069; border-radius:8px; background:var(--row-tint); color:var(--guide-muted); font-size:14px; }
-  .checks strong:not([class]) { color:var(--ink); }
+  .checks strong { color:var(--ink); }
   .guide-icon { width:23px; height:23px; image-rendering:pixelated; vertical-align:-6px; }
   .tools { margin-block:22px 26px; display:flex; flex-wrap:wrap; gap:8px 16px; font-weight:700; font-size:14px; }
   @media (max-width:760px) {
