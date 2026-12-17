@@ -143,7 +143,7 @@ const tips: Record<number, string> = {
   74: "A Researcher with a Research Lab at home can work there, leaving this outdoor station free for someone else.",
   108: "The resident Researcher can use this station at home, leaving a limited outdoor lab free.",
   44: "Build a Ranch to unlock the Monster Feed tutorial. Look for Farm in research.",
-  47: "A larger energy reserve takes longer to fill. Compare the time per unit as you level up.",
+  47: "The mine holds 50 Energy at every level. Upgrading it produces Energy faster.",
   191: "Three surveys offer two Chaos Stones each. The area level 5100 reward adds another.",
   42: "Grow Grass here. Replenish the field with Farm Produce after its uses run out.",
   43: "Replenish the plantation with Nuts when it runs out of uses.",
@@ -188,6 +188,65 @@ const time = (n: number) =>
   ]
     .filter((x) => !x.startsWith("0"))
     .join(" ") || "0s";
+const ENERGY_MINE_ID = 47;
+const ENERGY_MINE_CAPACITY = 50;
+const energyMineTiming = [
+  { name: "Time for 1 Energy", units: 1 },
+  { name: "Time to full", units: ENERGY_MINE_CAPACITY },
+] as const;
+
+function formatEnergyTime(milliseconds: number) {
+  const seconds = Math.round(milliseconds / 1000);
+  return seconds < 60
+    ? `${seconds}s`
+    : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+}
+
+function energyIntervalsByLevel(rows: Row[]) {
+  // The source interval is a ratio of two independently rounded stats.
+  // Ignore tiny reversals from that rounding: upgrades don't slow the mine.
+  let fastest = Infinity;
+  return new Map(rows.flatMap(({ level, millisecondsPerEnergy }) => {
+    if (millisecondsPerEnergy === undefined) return [];
+    fastest = Math.min(fastest, millisecondsPerEnergy);
+    return [[level, fastest] as const];
+  }));
+}
+
+const energyIntervals = energyIntervalsByLevel(levels[ENERGY_MINE_ID] ?? []);
+
+function upgradeEffects(a: Entry) {
+  const effects = a.effects.flatMap<{
+    name: string;
+    read: (row: Row) => number | undefined;
+    format: (value: number) => string;
+  }>(({ name }, i) => {
+    if (
+      a.id === ENERGY_MINE_ID &&
+      (name === "Deposit / capacity" || name === "Full production time (s)")
+    ) return [];
+    return [{
+      name: a.id === 7 && name === "Work cost" ? "Food per visit" : name,
+      read: (row: Row) => row.values[i],
+      format: (value: number) => String(value),
+    }];
+  });
+
+  if (a.id === ENERGY_MINE_ID) {
+    for (const { name, units } of energyMineTiming) {
+      effects.push({
+        name,
+        read: (row) => {
+          const interval = energyIntervals.get(row.level);
+          return interval === undefined ? undefined : interval * units;
+        },
+        format: formatEnergyTime,
+      });
+    }
+  }
+  return effects;
+}
+
 const path = (id: number) => "/facilities?detail=" + id;
 function FacilityDescription({ id, text }: { id: number; text: string }) {
   if (id !== 101) return <p>{text}</p>;
@@ -792,6 +851,7 @@ function Detail({
   const value = (field: string, i = lv) =>
     rows?.[i - 1]?.values[a.effects.findIndex((z) => z.name === field)] ??
     a.static.find((z) => z.name === field)?.base;
+  const effects = upgradeEffects(a);
   const cap = value("Deposit / capacity"),
     uses = value("Uses per reset"),
     refill = a.static.find((z) => z.name.startsWith("Refill"))?.base ?? 0;
@@ -1054,10 +1114,7 @@ function Detail({
               </small>
             </>
           )}
-          {r.millisecondsPerEnergy && (
-            <p>One energy every {r.millisecondsPerEnergy / 1000} seconds.</p>
-          )}
-          {a.effects.length > 0 && (
+          {effects.length > 0 && (
             <table>
               <thead>
                 <tr>
@@ -1068,20 +1125,20 @@ function Detail({
                 </tr>
               </thead>
               <tbody>
-                {a.effects.map((z, i) => {
-                  const change = rows
-                    .slice(lv)
-                    .find((t) => t.values[i] !== r.values[i]);
+                {effects.map(({ name, read, format }, i) => {
+                  const current = read(r);
+                  const following = next ? read(next) : undefined;
+                  const displayed = (value: number | undefined) =>
+                    value === undefined ? "—" : format(value);
+                  const change = rows.slice(lv).find(
+                    (row) => displayed(read(row)) !== displayed(current),
+                  );
                   return (
                     <tr key={i}>
+                      <td>{name}</td>
+                      <td>{displayed(current)}</td>
                       <td>
-                        {id === 7 && z.name === "Work cost"
-                          ? "Food per visit"
-                          : z.name}
-                      </td>
-                      <td>{r.values[i]}</td>
-                      <td>
-                        <b>{next?.values[i] ?? "—"}</b>
+                        <b>{displayed(following)}</b>
                       </td>
                       <td>{change ? "Lv. " + change.level : "—"}</td>
                     </tr>
@@ -1280,12 +1337,13 @@ function cardFacts(a: Entry, lv: number): [string, string][] {
       ["Area Lv. 5100", "+1 stone"],
       ["Known supply", "7 stones"],
     ];
-  if (row?.millisecondsPerEnergy)
-    return [
-      ["Energy capacity", String(get("Deposit / capacity"))],
-      ["Per unit", row.millisecondsPerEnergy / 1000 + "s"],
-      ["Full refill", time(get("Full production time (s)"))],
-    ];
+  if (a.id === ENERGY_MINE_ID) {
+    const interval = energyIntervals.get(lv);
+    return energyMineTiming.map<[string, string]>(({ name, units }) => [
+      name,
+      interval === undefined ? "—" : formatEnergyTime(interval * units),
+    ]);
+  }
   if (a.recipes.length) {
     const next = a.recipes.find((t) => t.level > lv);
     return [
