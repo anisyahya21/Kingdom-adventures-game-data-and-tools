@@ -143,7 +143,6 @@ const tips: Record<number, string> = {
   74: "A Researcher with a Research Lab at home can work there, leaving this outdoor station free for someone else.",
   108: "The resident Researcher can use this station at home, leaving a limited outdoor lab free.",
   44: "Build a Ranch to unlock the Monster Feed tutorial. Look for Farm in research.",
-  47: "The mine holds 50 Energy at every level. Upgrading it produces Energy faster.",
   191: "Three surveys offer two Chaos Stones each. The area level 5100 reward adds another.",
   42: "Grow Grass here. Replenish the field with Farm Produce after its uses run out.",
   43: "Replenish the plantation with Nuts when it runs out of uses.",
@@ -878,7 +877,7 @@ function Detail({
             {a.status === "Leveling disabled" ? " · No upgrades" : ""}
           </div>
           <h2>{name(a)}</h2>
-          <FacilityDescription id={id} text={intro} />
+          {id !== ENERGY_MINE_ID && <FacilityDescription id={id} text={intro} />}
           {siteLinks[id] && (
             <Link href={siteLinks[id]}>Open dedicated page →</Link>
           )}
