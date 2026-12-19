@@ -27,7 +27,7 @@ export function CombatSkillBadge({ skill, allowed }: { skill: CombatSkill; allow
   const Symbol = allowed ? Check : LockKeyhole;
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-sm font-medium ${allowed ? skill.tone : "border-border bg-muted/50 text-muted-foreground"}`}>
-      {allowed && <SkillArt skill={skill} />}
+      <SkillArt skill={skill} />
       <span>{skill.label}</span>
       <Symbol className="size-3.5 shrink-0" aria-hidden="true" />
       <span className="sr-only">{allowed ? "available" : "locked"}</span>

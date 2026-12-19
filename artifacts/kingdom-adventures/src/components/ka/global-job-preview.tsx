@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, Check, Minus, X } from "lucide-react";
+import { ArrowUpRight, Check, Minus, LockKeyhole } from "lucide-react";
 import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -15,7 +15,7 @@ import { splitBuildingRankNote } from "@/game-data/job-buildings";
 const PREVIEW_DIALOG_CLASS = "w-[calc(100vw-1rem)] max-w-[560px] max-h-[calc(100dvh-2rem)] gap-0 overflow-hidden rounded-2xl border border-border bg-card p-0 text-card-foreground";
 
 function EquipmentAccess({ name, access }: { name: string; access: WeaponValue | undefined }) {
-  const Symbol = access === "can" ? Check : access === "weak" ? Minus : X;
+  const Symbol = access === "can" ? Check : access === "weak" ? Minus : LockKeyhole;
   const label = access === "can" ? "Can equip" : access === "weak" ? "Weak" : access === "cannot" ? "Cannot equip" : "Unknown";
   return <span title={`${name}: ${label}`} className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs ${access ? WEAPON_ACCESS_CLASS[access] : "border-border text-muted-foreground"}`}>
     <span>{name}</span>{access ? <Symbol className="size-3" aria-hidden="true" /> : <span>?</span>}<span className="sr-only">{label}</span>
@@ -76,7 +76,7 @@ function JobQuickPreviewDialog({ jobName, open, onOpenChange }: {
             {Object.entries(profile.equipmentAccess.weapons).map(([name, access]) => <EquipmentAccess key={name} name={name} access={access} />)}
             <EquipmentAccess name="Shield" access={profile.equipmentAccess.shield} />
           </div>
-          <p className="mt-1.5 flex flex-wrap gap-3 text-[10px] text-muted-foreground"><span>✓ Can equip</span><span>− Weak</span><span>× Cannot equip</span></p>
+          <p className="mt-1.5 flex flex-wrap gap-3 text-[10px] text-muted-foreground"><span className="inline-flex items-center gap-1"><Check className="size-3" aria-hidden="true" /> Can equip</span><span className="inline-flex items-center gap-1"><Minus className="size-3" aria-hidden="true" /> Weak</span><span className="inline-flex items-center gap-1"><LockKeyhole className="size-3" aria-hidden="true" /> Cannot equip</span></p>
         </section>
         <section aria-label="Skill access" className="mt-4">
           <h3 className="mb-2 text-xs font-semibold text-muted-foreground">Combat skills</h3>

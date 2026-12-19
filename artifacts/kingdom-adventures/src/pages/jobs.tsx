@@ -4,7 +4,7 @@ import { Link, useParams, useLocation, useSearch } from "wouter";
 import { ReferenceToolCard, ReferenceTable, referenceSelectClass } from "@/components/ka/reference-table";
 import { StickyTableRegion } from "@/components/ka/sticky-table-region";
 import {
-  Loader2, X, Swords, Hammer,
+  Loader2, X, Swords, Hammer, LockKeyhole, Minus,
   Check, Star, Briefcase, ImageIcon, Heart, ArrowUpDown, Plus,
   ArrowUp, ArrowDown, ArrowLeft,
 } from "lucide-react";
@@ -33,7 +33,6 @@ import {
   getJobGroupSkillAccess,
   getResolvedSkillAccess,
   SKILL_ACCESS_LABELS,
-  type SkillAccessKey,
   type SkillAccessMap,
   type SkillValue,
 } from "@/game-data/job-skills";
@@ -904,40 +903,21 @@ function average(values: number[]) {
 }
 
 function CompactSkillAccess({ access }: { access: SkillAccessMap }) {
-  const items: Array<{ key: SkillAccessKey; label: string }> = [
-    { key: "attack", label: "Attack" },
-    { key: "attackMagic", label: "Attack magic" },
-    { key: "recovery", label: "Recovery magic" },
-  ];
-
   return (
-    <div className="flex items-center gap-1">
-      {items.map(({ key, label }) => {
-        const value = access[key];
-        const enabled = value === "can";
-        return (
-          <span
-            key={key}
-            title={`${SKILL_ACCESS_LABELS[key]}: ${enabled ? "Can use" : "Cannot use"}`}
-            className={`inline-flex h-5 min-w-[28px] items-center justify-center rounded px-1 text-[9px] font-semibold ${
-              enabled
-                ? "bg-primary/15 text-primary"
-                : "bg-muted/60 text-muted-foreground/45"
-            }`}
-          >
-            {label}
-          </span>
-        );
-      })}
+    <div className="flex flex-wrap items-center gap-1 [&>span]:gap-1 [&>span]:px-1.5 [&>span]:py-0.5 [&>span]:text-xs [&_img]:size-4">
+      {combatSkills.map(skill => access[skill.key] === undefined
+        ? <span key={skill.key} className="text-muted-foreground">{skill.label}: Unknown</span>
+        : <CombatSkillBadge key={skill.key} skill={skill} allowed={access[skill.key] === "can"} />)}
     </div>
   );
 }
 
 function WeaponAccessBadge({ value }: { value: WeaponValue | undefined }) {
   const resolved = value ?? "cannot";
+  const Symbol = resolved === "can" ? Check : resolved === "weak" ? Minus : LockKeyhole;
   return (
-    <span className={`inline-flex h-6 min-w-[48px] items-center justify-center rounded-full border px-2 text-[11px] font-semibold ${WEAPON_ACCESS_CLASS[resolved]}`}>
-      {WEAPON_ACCESS_LABEL[resolved]}
+    <span className={`inline-flex h-6 min-w-[48px] items-center justify-center gap-1 rounded-full border px-2 text-[11px] font-semibold ${WEAPON_ACCESS_CLASS[resolved]}`}>
+      {WEAPON_ACCESS_LABEL[resolved]}<Symbol className="size-3" aria-hidden="true" />
     </span>
   );
 }
@@ -2658,12 +2638,8 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
     filters={<div className="flex items-center gap-1"><span className="mr-1 text-[10px] text-muted-foreground">Match</span>{ALL_AFFINITIES.map(aff => <button key={aff} aria-label={`Toggle compatibility ${aff}`} aria-pressed={affinityFilter.has(aff)} onClick={() => toggleAffinityFilter(aff)} className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${affinityFilter.has(aff) ? KA_AFFINITY_BADGE_CLASS[aff] : "border-border text-muted-foreground opacity-40"}`}>{aff}</button>)}</div>}
   />;
 
-  const weaponStyle: Record<WeaponValue,string> = {
-    can:    "bg-green-100 dark:bg-green-950/40 border-green-400 text-green-700 dark:text-green-400",
-    weak:   "bg-amber-100 dark:bg-amber-950/40 border-amber-400 text-amber-700 dark:text-amber-400",
-    cannot: "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400",
-  };
-  const weaponLabel: Record<WeaponValue,string> = { can:"Can", weak:"Weak", cannot:"Can't" };
+  const weaponStyle = WEAPON_ACCESS_CLASS;
+  const weaponLabel = WEAPON_ACCESS_LABEL;
 
   return (
     <div>
@@ -2846,7 +2822,7 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
                             onClick={() => setDraft((d) => ({ ...d, shield: v === "can" ? "can" : "cannot", weaponEquip: { ...d.weaponEquip, Shield: v } }))}
                             className={`px-3 py-1.5 text-xs rounded-full border font-medium transition-colors ${active ? weaponStyle[v] : "border-dashed border-border/60 text-muted-foreground/50 hover:border-primary/40"}`}
                           >
-                            {v === "can" ? "Can Equip" : v === "weak" ? "Weak" : "Can't Equip"}
+                            {v === "can" ? <><Check className="mr-1 inline size-3" aria-hidden="true" />Can Equip</> : v === "weak" ? <><Minus className="mr-1 inline size-3" aria-hidden="true" />Weak</> : <><LockKeyhole className="mr-1 inline size-3" aria-hidden="true" />Can't Equip</>}
                           </button>
                         );
                       })}
@@ -2856,7 +2832,7 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
                 const sv = shieldVal ?? "cannot";
                 return (
                   <span className={`px-3 py-1.5 text-xs rounded-full border font-medium ${weaponStyle[sv as WeaponValue]}`}>
-                    {sv === "can" ? <><Check className="w-3 h-3 inline mr-1" />Can Equip</> : sv === "weak" ? "Weak" : "Can't Equip"}
+                    {sv === "can" ? <><Check className="w-3 h-3 inline mr-1" />Can Equip</> : sv === "weak" ? <><Minus className="w-3 h-3 inline mr-1" />Weak</> : <><LockKeyhole className="w-3 h-3 inline mr-1" />Can't Equip</>}
                   </span>
                 );
               })()}
@@ -2885,11 +2861,11 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
                               onClick={() => cycleWeapon(cls)}
                               className={`px-2 py-1 rounded-full border text-[11px] font-medium transition-colors whitespace-nowrap ${weaponStyle[v]}`}
                             >
-                              {weaponLabel[v]}
+                              {weaponLabel[v]}{v === "can" ? <Check className="ml-1 inline size-3" aria-hidden="true" /> : v === "weak" ? <Minus className="ml-1 inline size-3" aria-hidden="true" /> : <LockKeyhole className="ml-1 inline size-3" aria-hidden="true" />}
                             </button>
                           ) : (
                             <span className={`px-2 py-1 rounded-full border text-[11px] font-medium whitespace-nowrap ${weaponStyle[v]}`}>
-                              {weaponLabel[v]}
+                              {weaponLabel[v]}{v === "can" ? <Check className="ml-1 inline size-3" aria-hidden="true" /> : v === "weak" ? <Minus className="ml-1 inline size-3" aria-hidden="true" /> : <LockKeyhole className="ml-1 inline size-3" aria-hidden="true" />}
                             </span>
                           )}
                         </div>
@@ -2931,13 +2907,13 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
                               ? "bg-green-100 dark:bg-green-950/40 border-green-400 text-green-700 dark:text-green-400"
                               : "border-dashed border-border/60 text-muted-foreground/50"}`}
                           >
-                            {v === "can" ? <><Check className="w-3 h-3 inline mr-1" />Can Use</> : "Can't Use"}
+                            {v === "can" ? <><Check className="w-3 h-3 inline mr-1" />Can Use</> : <><LockKeyhole className="w-3 h-3 inline mr-1" />Can't Use</>}
                           </button>
                         ) : (
                           <span className={`px-3 py-1.5 rounded-full border text-xs font-medium ${v === "can"
                             ? "bg-green-100 dark:bg-green-950/40 border-green-400 text-green-700 dark:text-green-400"
-                            : "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400"}`}>
-                            {v === "can" ? <><Check className="w-3 h-3 inline mr-1" />Can Use</> : "Can't Use"}
+                            : "border-border bg-muted/50 text-muted-foreground"}`}>
+                            {v === "can" ? <><Check className="w-3 h-3 inline mr-1" />Can Use</> : <><LockKeyhole className="w-3 h-3 inline mr-1" />Can't Use</>}
                           </span>
                         )}
                       </div>
@@ -3308,7 +3284,7 @@ function JobsReference({ jobs, weaponCategories, statIcons }: { jobs: Record<str
                   const label = skillAccess === "can" ? "Can use" : "Cannot use";
                   return <td key={key} className="text-center">
                     {skillAccess === "can" && <Check aria-hidden="true" className="inline size-5 text-emerald-700 dark:text-emerald-400" strokeWidth={2.5} />}
-                    {skillAccess === "cannot" && <X aria-hidden="true" className="inline size-5 text-red-700 dark:text-red-400" strokeWidth={2.5} />}
+                    {skillAccess === "cannot" && <LockKeyhole aria-hidden="true" className="inline size-5 text-muted-foreground" strokeWidth={2} />}
                     {skillAccess ? <span className="sr-only">{label}</span> : <span className="text-xs text-muted-foreground">Unknown</span>}
                   </td>;
                 }) : view === "equipment" ? equipment.map((key) => (

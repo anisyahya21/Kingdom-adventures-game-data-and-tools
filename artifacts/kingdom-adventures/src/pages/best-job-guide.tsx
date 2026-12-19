@@ -1,5 +1,5 @@
 import { Children, createContext, isValidElement, useContext, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, Check, LockKeyhole, Zap } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, Check, LockKeyhole, Minus, Zap } from "lucide-react";
 import { Link } from "wouter";
 import { PageHeader } from "@/components/ka/page-header";
 import { ToolIdentityArtwork } from "@/components/ka/tool-identity";
@@ -66,7 +66,7 @@ function EquipmentAccessStates() {
       <dl className="grid gap-2 sm:grid-cols-3">
         {equipmentStates.map(state => (
           <div key={state.key} className="space-y-2 rounded-lg border border-border bg-card p-3">
-            <dt><span className={`inline-flex rounded-md border px-2 py-0.5 text-sm font-semibold ${WEAPON_ACCESS_CLASS[state.key]}`}>{state.label}</span></dt>
+            <dt><span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-sm font-semibold ${WEAPON_ACCESS_CLASS[state.key]}`}>{state.label}{state.key === "can" ? <Check className="size-3" aria-hidden="true" /> : state.key === "weak" ? <Minus className="size-3" aria-hidden="true" /> : <LockKeyhole className="size-3" aria-hidden="true" />}</span></dt>
             <dd className="space-y-2 text-sm">
               <p>{state.effect}</p>
               {"fill" in state ? (

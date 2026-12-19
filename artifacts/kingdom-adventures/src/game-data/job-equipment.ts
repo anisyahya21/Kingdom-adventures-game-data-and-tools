@@ -64,7 +64,7 @@ export const WEAPON_ACCESS_SORT: Record<WeaponValue, number> = { can: 2, weak: 1
 export const WEAPON_ACCESS_CLASS: Record<WeaponValue, string> = {
   can: "bg-green-100 dark:bg-green-950/40 border-green-400 text-green-700 dark:text-green-400",
   weak: "bg-amber-100 dark:bg-amber-950/40 border-amber-400 text-amber-700 dark:text-amber-400",
-  cannot: "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400",
+  cannot: "border-border bg-muted/50 text-muted-foreground",
 };
 
 export function getResolvedWeaponAccess(

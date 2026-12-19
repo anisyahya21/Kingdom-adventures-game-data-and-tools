@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "wouter";
-import { ArrowLeft, Check, Minus, X } from "lucide-react";
+import { ArrowLeft, Check, Minus, LockKeyhole } from "lucide-react";
 import { EntityLink } from "@/components/ka/entity-link";
 import { AffinityBadge } from "@/components/ka/badges";
 import { CombatSkillBadge, combatSkills } from "@/components/guides/combat-skill-access";
@@ -27,7 +27,7 @@ const formatDiamonds = new Intl.NumberFormat("en");
 const format = (value: number | undefined | null) => value == null ? "—" : Math.round(value * 100) / 100;
 
 function Access({ name, value }: { name: string; value: WeaponValue | undefined }) {
-  const Symbol = value === "can" ? Check : value === "weak" ? Minus : X;
+  const Symbol = value === "can" ? Check : value === "weak" ? Minus : LockKeyhole;
   const label = value === "can" ? "Can equip" : value === "weak" ? "Weak" : value === "cannot" ? "Cannot equip" : "Unknown";
   return <span title={`${name}: ${label}`} className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs ${value ? WEAPON_ACCESS_CLASS[value] : "border-border text-muted-foreground"}`}>
     {name}{value ? <Symbol className="size-3" aria-hidden="true" /> : "?"}<span className="sr-only">{label}</span>
@@ -78,7 +78,7 @@ export function JobDetailOverview({ profile, rank, levelInput, stats, onRank, on
       <section aria-label="Equipment and skills" className={panel}>
         <h3 className={heading}>Equipment & skills</h3>
         <div className="flex flex-wrap gap-1">{Object.entries(profile.equipmentAccess.weapons).map(([name, value]) => <Access key={name} name={name} value={value} />)}<Access name="Shield" value={profile.equipmentAccess.shield} /></div>
-        <p className="mt-1 text-sm text-muted-foreground">✓ Can equip · − Weak · × Cannot equip</p>
+        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground"><span className="inline-flex items-center gap-1"><Check className="size-3" aria-hidden="true" /> Can equip</span><span className="inline-flex items-center gap-1"><Minus className="size-3" aria-hidden="true" /> Weak</span><span className="inline-flex items-center gap-1"><LockKeyhole className="size-3" aria-hidden="true" /> Cannot equip</span></p>
         <div className="mt-2 flex flex-wrap gap-1 [&>span]:px-1.5 [&>span]:py-0.5 [&>span]:text-xs [&_img]:size-5">{combatSkills.map(skill => <CombatSkillBadge key={skill.key} skill={skill} allowed={skillAccess[skill.key] === "can"} />)}</div>
         {profile.learnedSkillGroups.length > 0 && <div className="mt-2 space-y-1 border-t border-border pt-2">{profile.learnedSkillGroups.map(group => <div key={group.label} className="flex items-start gap-2 text-sm">
           <span className="w-16 shrink-0 pt-0.5 font-semibold text-primary">{group.label}</span><div className="flex flex-wrap gap-x-3 gap-y-1">{group.skills.map(skill => <EntityLink key={skill} type="skill" name={skill} className="inline-flex items-center gap-1">{getSkillIcon(skill) && <img src={getSkillIcon(skill)} alt="" className="size-4 object-contain [image-rendering:pixelated]" />}{skill}</EntityLink>)}</div>
