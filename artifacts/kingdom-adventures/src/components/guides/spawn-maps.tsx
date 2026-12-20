@@ -1,8 +1,64 @@
 import { useRef, useState, type PointerEvent } from "react";
+import { NATIVE_MAP } from "@/lib/monster-truth";
 
 type Point = { x: number; y: number };
 const center = { x: 0.5, y: 0.5 };
 const magnification = 8;
+// Match the camera and tile dimensions used to render both FAQ images.
+const imageWidth = 7880;
+const imageHeight = 4020;
+const mapSize = 160;
+const areaSize = mapSize / NATIVE_MAP.length;
+
+function levelMapPoint(x: number, y: number): Point {
+  return { x: 3940 + (x - y) * 24, y: 102 + (x + y) * 12 };
+}
+
+const levelGridPath = Array.from({ length: NATIVE_MAP.length + 1 }, (_, index) => {
+  const edge = index * areaSize - 0.5;
+  const start = -0.5;
+  const end = mapSize - 0.5;
+  const a = levelMapPoint(edge, start);
+  const b = levelMapPoint(edge, end);
+  const c = levelMapPoint(start, edge);
+  const d = levelMapPoint(end, edge);
+  return `M${a.x} ${a.y}L${b.x} ${b.y}M${c.x} ${c.y}L${d.x} ${d.y}`;
+}).join(" ");
+
+const levelLabels = NATIVE_MAP.flatMap((row, y) => row.map(({ level }, x) => ({
+  key: `${x},${y}`,
+  level,
+  point: levelMapPoint((x + 0.5) * areaSize - 0.5, (y + 0.5) * areaSize - 0.5),
+})));
+
+function MapLevels({ zoom }: { zoom: Point | null }) {
+  const scale = zoom ? magnification : 1;
+  const focus = zoom ?? center;
+  const viewWidth = imageWidth / scale;
+  const viewHeight = imageHeight / scale;
+  const left = focus.x * imageWidth - viewWidth / 2;
+  const top = focus.y * imageHeight - viewHeight / 2;
+
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0" data-level-overlay>
+      <svg className="absolute inset-0 size-full" viewBox={`${left} ${top} ${viewWidth} ${viewHeight}`} preserveAspectRatio="none">
+        <path d={levelGridPath} fill="none" stroke="#881337" strokeOpacity="0.96" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+        <path d={levelGridPath} fill="none" stroke="#fb7185" strokeOpacity="0.95" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {levelLabels.map(({ key, level, point }) => {
+        const x = (point.x - left) / viewWidth;
+        const y = (point.y - top) / viewHeight;
+        if (x < 0 || x > 1 || y < 0 || y > 1) return null;
+        return (
+          <span key={key} className={`absolute -translate-x-1/2 -translate-y-1/2 border border-rose-400 bg-rose-950/85 font-semibold leading-none text-rose-50 ${zoom ? "rounded-sm px-1.5 py-1 text-xs" : "rounded-[2px] px-0.5 py-px text-[clamp(7px,0.9cqw,10px)]"}`}
+            style={{ left: x * 100 + "%", top: y * 100 + "%" }}>
+            {level}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 const maps = [["normal", "Original terrain"], ["waste", "If original land becomes wasteland"]] as const;
 
 // Both renders share a 7880 x 4020 frame. Use fractions so they stay aligned
@@ -20,6 +76,7 @@ function position(event: PointerEvent<HTMLButtonElement>): Point {
 
 export function SpawnMaps() {
   const [zoom, setZoom] = useState<Point | null>(null);
+  const [showLevels, setShowLevels] = useState(false);
   const [marker, setMarker] = useState<Point | null>(null);
   const drag = useRef<{ id: number; x: number; y: number; start: Point; moved: boolean } | null>(null);
   const scale = zoom ? magnification : 1;
@@ -42,6 +99,14 @@ export function SpawnMaps() {
 
   return (
     <div className="@container rounded-xl border bg-background/60 p-3" id="spawn-compare">
+      <div className="mb-2 flex justify-end">
+        <button type="button" aria-pressed={showLevels} onClick={() => setShowLevels(value => !value)}
+          className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors ${showLevels
+            ? "border-primary/70 bg-primary/20 text-primary" : "border-border bg-muted/20 text-muted-foreground hover:bg-muted"}`}>
+          <span aria-hidden="true" className="rounded border border-current px-1 text-[10px]">123</span>
+          Show levels
+        </button>
+      </div>
       <div className="grid gap-3 @[680px]:grid-cols-2">
         {maps.map(([key, title]) => (
           <figure key={key} className="min-w-0">
@@ -86,6 +151,7 @@ export function SpawnMaps() {
                 <img alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full" src={`/guides/faq/${key}-small.webp`} />
                 {zoom && <img alt="" decoding="async" className="absolute inset-0 size-full" src={`/guides/faq/${key}.webp`} />}
               </span>
+              {showLevels && <MapLevels zoom={zoom} />}
               {marker && <span aria-hidden className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ring-1 ring-black"
                 style={{ left: marker.x * 100 + "%", top: marker.y * 100 + "%" }} />}
             </button>
