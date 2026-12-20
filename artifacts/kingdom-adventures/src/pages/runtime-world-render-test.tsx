@@ -328,6 +328,7 @@ type RenderPipeline = {
   viewportLighting: HTMLImageElement;
   waterAssets: Map<string, { image: HTMLImageElement; opt: OptSprite }>;
   parsedMap: NativeMapBinary;
+  conquestTerrainMode: "restored" | "wasteland";
   f1TerrainCommands: TileDrawCommand[];
   mapChipCommands: TileDrawCommand[];
   terrainCommands: TileDrawCommand[];
@@ -934,6 +935,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
   const [logicalFootprintScale, setLogicalFootprintScale] = useState(1);
   const [defaultTerrainMode, setDefaultTerrainMode] = useState(false);
   const [pipeline, setPipeline] = useState<RenderPipeline | null>(null);
+  const getRenderPipeline = useMemo(() => createResourceCache<RenderPipeline>(2), []);
   const [error, setError] = useState<string | null>(null);
   const allowMapInteraction = !publicMode || interactiveInPublicMode || !!onCellClick || !!onCellHover;
   const visibleOnePieceFacilitySet = useMemo(
@@ -1003,11 +1005,11 @@ function UnverifiedRuntimeWorldRenderTestPage({
   },[editorCellPicking]);
 
   const natureCategoryVisibility = useMemo<NatureCategoryVisibility>(() => ({
-    "terrain-nature": showTerrainNature,
-    "resource-treasure": showResourceNature,
-    "human-npc": showHumanNature,
+    "terrain-nature": showTerrainNature || pipeline?.conquestTerrainMode === "wasteland",
+    "resource-treasure": showResourceNature || pipeline?.conquestTerrainMode === "wasteland",
+    "human-npc": showHumanNature || pipeline?.conquestTerrainMode === "wasteland",
     "special-unknown": showSpecialNature,
-  }), [showHumanNature, showResourceNature, showSpecialNature, showTerrainNature]);
+  }), [showHumanNature, showResourceNature, showSpecialNature, showTerrainNature, pipeline?.conquestTerrainMode]);
 
   useEffect(() => {
     if (publicMode) {
@@ -1341,7 +1343,10 @@ function UnverifiedRuntimeWorldRenderTestPage({
 
     async function loadPipeline() {
       try {
-        const loaded = await buildEngineRenderPipeline(f1RowSelectionMode);
+        const loaded = await getRenderPipeline(
+          f1RowSelectionMode + "|" + conquestTerrainMode,
+          () => buildEngineRenderPipeline(f1RowSelectionMode, conquestTerrainMode),
+        );
         if (disposed) {
           return;
         }
@@ -1360,7 +1365,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
     return () => {
       disposed = true;
     };
-  }, [f1RowSelectionMode]);
+  }, [f1RowSelectionMode, conquestTerrainMode, getRenderPipeline]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -1725,23 +1730,6 @@ function UnverifiedRuntimeWorldRenderTestPage({
           context.restore();
         }
         continue;
-      }
-    }
-
-    if (conquestTerrainMode === "wasteland" && shouldDrawTextures) {
-      const wasteland = pipeline.portAssetCache.get("wasteland")?.image;
-      if (wasteland) {
-        const tileW = Math.ceil(logicalTileWidth * zoom) + 2;
-        const tileH = Math.ceil(logicalTileHeight * zoom) + 2;
-        for (const {x, y, water} of waterTerrainCells.values()) {
-          if (water) continue;
-          const row = FULL_TERRAIN_MAP[getNativeIndex(y, pipeline.parsedMap.height, FULL_TERRAIN_MAP.length)];
-          const original = row?.[getNativeIndex(x, pipeline.parsedMap.width, row.length)];
-          if (!mapTerrainCodeToType(original)) continue;
-          const center = worldToIso(x, y, zoom, camera.offsetX, camera.offsetY);
-          if (center.x + tileW < 0 || center.x - tileW > width || center.y + tileH < 0 || center.y - tileH > height) continue;
-          context.drawImage(wasteland, center.x - tileW / 2, center.y - tileH / 2, tileW, tileH);
-        }
       }
     }
 
@@ -2831,6 +2819,9 @@ function UnverifiedRuntimeWorldRenderTestPage({
       )}
 
       {error && <div className="mt-3 rounded border border-red-500/40 bg-red-950/40 p-3 text-xs text-red-100">{error}</div>}
+      {dimUncoveredConquestAreas && pipeline && pipeline.conquestTerrainMode !== conquestTerrainMode && (
+        <p role="status" className="mt-2 text-sm text-muted-foreground">Loading terrain view…</p>
+      )}
 
       <div ref={containerRef} className={`relative overflow-hidden border border-border ${fillHeight?'min-h-0 flex-1 rounded-none border-0':`mt-3 rounded ${editorCellPicking?'h-[calc(100dvh-285px)] min-h-[360px]':'h-[74vh]'}`}`} style={{ backgroundColor: "#1d4f6c" }}>
         <NativeOceanBackground image={pipeline?.oceanBackground} />
@@ -3192,7 +3183,34 @@ function UnverifiedRuntimeWorldRenderTestPage({
   );
 }
 
-async function buildEngineRenderPipeline(f1RowSelectionMode: F1RowSelectionMode): Promise<RenderPipeline> {
+function applyRegionalSpawnTerrain(map: NativeMapBinary) {
+  // Same native tile substitution used to create the FAQ wasteland comparison.
+  const pools = new Map<TerrainType, NativeMapCell[]>();
+  for (const cell of map.cells) {
+    if (cell.fields.f1 < 1 || cell.fields.f1 > 7) continue;
+    const terrain = mapTerrainCodeToType(cell.fields.f1);
+    if (!terrain) continue;
+    const pool = pools.get(terrain) ?? [];
+    pool.push({ ...cell, fields: { ...cell.fields }, chipValues: [...cell.chipValues] });
+    pools.set(terrain, pool);
+  }
+  const nativeRows = NATIVE_MAP.length;
+  const nativeCols = NATIVE_MAP[0].length;
+  for (const [index, cell] of map.cells.entries()) {
+    if (!mapTerrainCodeToType(cell.fields.f1)) continue;
+    const region = NATIVE_MAP[getNativeIndex(cell.y, map.height, nativeRows)][getNativeIndex(cell.x, map.width, nativeCols)];
+    const pool = pools.get(region.terrain);
+    if (!pool?.length || mapTerrainCodeToType(cell.fields.f1) === region.terrain && cell.fields.f1 <= 7) continue;
+    const sample = pool[(Math.imul(index + 1, 2654435761) >>> 0) % pool.length];
+    cell.fields = { ...sample.fields };
+    cell.chipValues = [...sample.chipValues];
+  }
+}
+
+async function buildEngineRenderPipeline(
+  f1RowSelectionMode: F1RowSelectionMode,
+  conquestTerrainMode: "restored" | "wasteland",
+): Promise<RenderPipeline> {
   const [mapBinary, mapChipText, terrainText, imgInfText, sebInfText, buildingImgInfText, natureImgInfText, natureSebInfText, atlasText] = await Promise.all([
     fetchArrayBuffer(MAP_PATH),
     fetchText(MAP_CHIP_PATH),
@@ -3206,6 +3224,7 @@ async function buildEngineRenderPipeline(f1RowSelectionMode: F1RowSelectionMode)
   ]);
 
   const parsedMap = parseNativeMapBinary(mapBinary);
+  if (conquestTerrainMode === "wasteland") applyRegionalSpawnTerrain(parsedMap);
   const mapChipRows = parseMapChipRows(mapChipText);
   const terrainRows = parseTerrainRows(terrainText);
   const mapChipById = new Map<number, MapChipRow>(mapChipRows.map((row) => [row.id, row]));
@@ -3803,6 +3822,7 @@ async function buildEngineRenderPipeline(f1RowSelectionMode: F1RowSelectionMode)
   }));
   return {
     parsedMap,
+    conquestTerrainMode,
     waterAssets,
     oceanBackground: await loadImage(resolveAssetUrl("world-assets/game_2/back.png")),
     viewportLighting: await loadImage(resolveAssetUrl("world-assets/game_2/effect_00.png")),
