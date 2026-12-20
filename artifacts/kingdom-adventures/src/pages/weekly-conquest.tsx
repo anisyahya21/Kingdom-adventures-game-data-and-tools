@@ -588,6 +588,7 @@ export default function WeeklyConquestPage() {
   const [disabledMapMonsters, setDisabledMapMonsters] = useState<string[]>([]);
   const [expandedSpawnGroups, setExpandedSpawnGroups] = useState<string[]>([]);
   const [showLevelsOverlay, setShowLevelsOverlay] = useState(false);
+  const [mapTerrainMode, setMapTerrainMode] = useState<"restored" | "wasteland">("restored");
   const [communitySightings] = useState<Record<string, CommunitySighting[]>>(() => readCommunitySightings());
   const [coveredConquestAreas, setCoveredConquestAreas] = useState<string[]>(() => {
     try {
@@ -708,7 +709,15 @@ export default function WeeklyConquestPage() {
       if (disabledMapMonsters.includes(entry.name)) {
         continue;
       }
-      for (const spawn of entry.spawns) {
+      // Wasteland uses the region's native terrain and level rather than the tile's original terrain.
+      const mined = MINED_MONSTER_SUMMARY_MAP[entry.name];
+      const spawns = mapTerrainMode === "wasteland"
+        ? (mined ? NATIVE_MAP.flat().filter(region =>
+          region.terrain === mined.terrainName.toLowerCase() &&
+          region.level >= mined.areaLevelMin && region.level <= mined.areaLevelMax
+        ).map(region => ({ area: mined.terrainName, level: region.level })) : [])
+        : entry.spawns;
+      for (const spawn of spawns) {
         if (!spawn.area || spawn.area.toLowerCase() === "dispatch") {
           continue;
         }
@@ -719,7 +728,7 @@ export default function WeeklyConquestPage() {
       }
     }
     return coverage;
-  }, [disabledMapMonsters, weeklyMonsterEntries]);
+  }, [disabledMapMonsters, weeklyMonsterEntries, mapTerrainMode]);
 
   const conquestCountdown = useMemo(() => {
     if (!browsedConquest || !isOngoingEvent) return "";
@@ -1127,7 +1136,19 @@ export default function WeeklyConquestPage() {
 
                 <Card className="overflow-hidden">
                   <CardHeader className="pb-2">
-                    <h3 className="text-lg font-semibold">Weekly Conquest World Map</h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-lg font-semibold">Weekly Conquest World Map</h3>
+                      <div role="group" aria-label="Map terrain" className="inline-flex rounded-md border border-border p-0.5">
+                        {([["restored", "Restored land"], ["wasteland", "Wasteland"]] as const).map(([mode, label]) => (
+                          <button key={mode} type="button" aria-pressed={mapTerrainMode === mode}
+                            onClick={() => setMapTerrainMode(mode)}
+                            className={cn("rounded px-3 py-1.5 text-sm font-medium transition-colors", mapTerrainMode === mode
+                              ? "bg-primary/20 text-primary" : "text-muted-foreground hover:bg-muted")}>
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </CardHeader>
                   <CardContent className="p-2">
                     <div className="mb-2 rounded-lg border border-border bg-muted/10 p-2">
@@ -1189,6 +1210,8 @@ export default function WeeklyConquestPage() {
                     <RuntimeWorldRenderTestPage
                       publicMode
                       initialZoom={0.28}
+                      fitInitialCamera
+                      conquestTerrainMode={mapTerrainMode}
                       showLevelOverlay={showLevelsOverlay}
                       hideNatureToggleButtons
                       dimUncoveredConquestAreas

@@ -269,6 +269,7 @@ type RuntimeWorldRenderTestPageProps = {
   fillHeight?: boolean;
   publicMode?: boolean;
   initialZoom?: number;
+  fitInitialCamera?: boolean;
   controlledZoom?: number;
   zoomRequest?: {factor:number;token:number}|null;
   showCellGrid?: boolean;
@@ -284,6 +285,7 @@ type RuntimeWorldRenderTestPageProps = {
   showLevelOverlay?: boolean;
   hideNatureToggleButtons?: boolean;
   dimUncoveredConquestAreas?: boolean;
+  conquestTerrainMode?: "restored" | "wasteland";
   conquestCoverageAreas?: Array<{
     area: string;
     level: number;
@@ -839,6 +841,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
   fillHeight = false,
   publicMode = false,
   initialZoom = 0.65,
+  fitInitialCamera = false,
   controlledZoom,
   zoomRequest,
   showCellGrid = false,
@@ -854,6 +857,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
   showLevelOverlay = false,
   hideNatureToggleButtons = false,
   dimUncoveredConquestAreas = false,
+  conquestTerrainMode = "restored",
   conquestCoverageAreas = [],
     spawnOverlayAreas = [],
   initialNatureVisibility,
@@ -872,7 +876,8 @@ function UnverifiedRuntimeWorldRenderTestPage({
     anchorWorldX: number;
     anchorWorldY: number;
   } | null>(null);
-  const [camera, setCamera] = useState<CameraState>({ offsetX: 0, offsetY: 0, zoom: editorCellPicking ? initialZoom : 1 });
+  const [camera, setCamera] = useState<CameraState>({ offsetX: 0, offsetY: 0, zoom: editorCellPicking || fitInitialCamera ? initialZoom : 1 });
+  const fitZoomRef = useRef(0.08);
   const [resizeVersion,setResizeVersion]=useState(0);
   useEffect(()=>{
     if(!editorCellPicking||!containerRef.current)return;
@@ -1141,14 +1146,17 @@ function UnverifiedRuntimeWorldRenderTestPage({
       for (let x = 0; x < mapWidth; x += 1) {
         const terrainX = getNativeIndex(x, mapWidth, terrainCols);
         const nativeX = getNativeIndex(x, mapWidth, nativeCols);
-        const terrainType = mapTerrainCodeToType(FULL_TERRAIN_MAP[terrainY]?.[terrainX]);
-        if (!terrainType) {
+        const originalTerrain = mapTerrainCodeToType(FULL_TERRAIN_MAP[terrainY]?.[terrainX]);
+        if (!originalTerrain) {
           continue;
         }
-        const level = NATIVE_MAP[nativeY]?.[nativeX]?.level;
+        const region = NATIVE_MAP[nativeY]?.[nativeX];
+        const level = region?.level;
         if (!Number.isFinite(level)) {
           continue;
         }
+        const terrainType = conquestTerrainMode === "wasteland" ? region?.terrain : originalTerrain;
+        if (!terrainType) continue;
         const area = TERRAIN_TYPE_TO_AREA[terrainType].toLowerCase();
         if (conquestCoverageSet.has(`${area}|${level}`)) {
           keys.add(`${x},${y}`);
@@ -1156,7 +1164,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
       }
     }
     return keys;
-  }, [conquestCoverageSet, pipeline]);
+  }, [conquestCoverageSet, conquestTerrainMode, pipeline]);
 
   const levelOverlayData = useMemo(() => {
     const empty = {
@@ -1374,9 +1382,17 @@ function UnverifiedRuntimeWorldRenderTestPage({
 
     if (!initialCameraReadyRef.current) {
       initialCameraReadyRef.current=true;
-      if(!focusCell)setCamera(computeInitialCamera(pipeline.parsedMap.width,pipeline.parsedMap.height,width,height,camera.zoom));
+      if (!focusCell) {
+        if (fitInitialCamera) {
+          const fitted = computeFitCamera(pipeline.parsedMap.width, pipeline.parsedMap.height, width, height, initialZoom);
+          fitZoomRef.current = Math.min(0.08, fitted.zoom);
+          setCamera(fitted);
+        } else {
+          setCamera(computeInitialCamera(pipeline.parsedMap.width, pipeline.parsedMap.height, width, height, camera.zoom));
+        }
+      }
     }
-  }, [camera.offsetX, camera.offsetY, camera.zoom, initialZoom, pipeline]);
+  }, [camera.offsetX, camera.offsetY, camera.zoom, initialZoom, fitInitialCamera, pipeline]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -1712,6 +1728,23 @@ function UnverifiedRuntimeWorldRenderTestPage({
       }
     }
 
+    if (conquestTerrainMode === "wasteland" && shouldDrawTextures) {
+      const wasteland = pipeline.portAssetCache.get("wasteland")?.image;
+      if (wasteland) {
+        const tileW = Math.ceil(logicalTileWidth * zoom) + 2;
+        const tileH = Math.ceil(logicalTileHeight * zoom) + 2;
+        for (const {x, y, water} of waterTerrainCells.values()) {
+          if (water) continue;
+          const row = FULL_TERRAIN_MAP[getNativeIndex(y, pipeline.parsedMap.height, FULL_TERRAIN_MAP.length)];
+          const original = row?.[getNativeIndex(x, pipeline.parsedMap.width, row.length)];
+          if (!mapTerrainCodeToType(original)) continue;
+          const center = worldToIso(x, y, zoom, camera.offsetX, camera.offsetY);
+          if (center.x + tileW < 0 || center.x - tileW > width || center.y + tileH < 0 || center.y - tileH > height) continue;
+          context.drawImage(wasteland, center.x - tileW / 2, center.y - tileH / 2, tileW, tileH);
+        }
+      }
+    }
+
     if (reclaimedTintKeys.size > 0) {
       const halfW = (logicalTileWidth * zoom) / 2 + 0.9;
       const halfH = (logicalTileHeight * zoom) / 2 + 0.9;
@@ -1942,6 +1975,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
     showCellGrid,
     cellHighlightOverlays,
     conquestCoveredCellKeys,
+    conquestTerrainMode,
     dimUncoveredConquestAreas,
     spawnOverlayCells,
     showLevelOverlay,
@@ -2440,7 +2474,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
 
         if (currentDistance > 0) {
           const pinch = pinchStateRef.current;
-          const nextZoom = Math.max(0.08, Math.min(3.5, pinch.startZoom * (currentDistance / pinch.startDistance)));
+          const nextZoom = Math.max(fitZoomRef.current, Math.min(3.5, pinch.startZoom * (currentDistance / pinch.startDistance)));
           const anchorIso = worldToIso(pinch.anchorWorldX, pinch.anchorWorldY, nextZoom, 0, 0);
 
           setCamera((previous) => ({
@@ -2546,7 +2580,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
     const zoomFactor = event.deltaY < 0 ? 1.12 : 0.9;
     setCamera((previous) => ({
       ...previous,
-      zoom: Math.max(0.08, Math.min(3.5, previous.zoom * zoomFactor)),
+      zoom: Math.max(fitZoomRef.current, Math.min(3.5, previous.zoom * zoomFactor)),
     }));
   }
 
@@ -2556,7 +2590,11 @@ function UnverifiedRuntimeWorldRenderTestPage({
     }
     const width = containerRef.current.clientWidth;
     const height = containerRef.current.clientHeight;
-    setCamera(computeResetCamera(pipeline.parsedMap.width, pipeline.parsedMap.height, width, height, initialZoom));
+    const next = fitInitialCamera
+      ? computeFitCamera(pipeline.parsedMap.width, pipeline.parsedMap.height, width, height, initialZoom)
+      : computeResetCamera(pipeline.parsedMap.width, pipeline.parsedMap.height, width, height, initialZoom);
+    fitZoomRef.current = Math.min(0.08, next.zoom);
+    setCamera(next);
   }
 
   return (
@@ -4872,6 +4910,16 @@ function computeResetCamera(mapWidth: number, mapHeight: number, canvasWidth: nu
     offsetY: canvasHeight * 0.62 - centerIsoY,
     zoom,
   };
+}
+
+function computeFitCamera(mapWidth: number, mapHeight: number, canvasWidth: number, canvasHeight: number, maxZoom: number): CameraState {
+  const horizontalExtent = (mapWidth + mapHeight) * TILE_WIDTH / 2;
+  const verticalExtent = (mapWidth + mapHeight) * TILE_HEIGHT / 2;
+  const zoom = Math.min(maxZoom, canvasWidth * 0.92 / horizontalExtent, canvasHeight * 0.92 / verticalExtent);
+  const centerX = (mapWidth - 1) / 2;
+  const centerY = (mapHeight - 1) / 2;
+  const center = worldToIso(centerX, centerY, zoom, 0, 0);
+  return { zoom, offsetX: canvasWidth / 2 - center.x, offsetY: canvasHeight / 2 - center.y };
 }
 
 function computeInitialCamera(mapWidth: number, mapHeight: number, canvasWidth: number, canvasHeight: number, defaultZoom: number): CameraState {
