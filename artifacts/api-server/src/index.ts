@@ -2,7 +2,7 @@ import app from "./app";
 import { startJazaGuideRefresh } from "./lib/jaza-guide-cache";
 import { logger } from "./lib/logger";
 import { ensureProfileSchema } from "./lib/profile-schema";
-import { ensureAdminAnalyticsSchema, refreshDailyAnalytics } from "./lib/admin-analytics";
+import { ensureAdminRoleSchema, ensureAdminAnalyticsSchema, refreshDailyAnalytics } from "./lib/admin-analytics";
 import { verifyDiscordOAuthReadiness } from "./lib/discord-oauth-readiness";
 
 const rawPort = process.env["PORT"];
@@ -21,9 +21,14 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 await ensureProfileSchema();
-await ensureAdminAnalyticsSchema();
-// Backfill existing history without blocking sign-in if analytics is unavailable.
-void refreshDailyAnalytics(true).catch((error) => logger.error({ error }, "Analytics backfill failed"));
+await ensureAdminRoleSchema();
+// Analytics is deliberately not on the critical API startup path. A configured
+// dedicated database is initialized and backfilled by the deployment migration.
+if (!process.env.ANALYTICS_DATABASE_URL?.trim()) {
+  void ensureAdminAnalyticsSchema()
+    .then(() => refreshDailyAnalytics(true))
+    .catch((error) => logger.error({ error }, "Analytics initialization failed"));
+}
 
 app.listen({ port, host }, (err) => {
   if (err) {

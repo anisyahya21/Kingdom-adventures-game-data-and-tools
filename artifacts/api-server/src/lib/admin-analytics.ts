@@ -1,17 +1,23 @@
-import { pool } from "@workspace/db";
+import { analyticsPool as pool, pool as corePool } from "@workspace/db";
 import migration from "../../../../lib/db/migrations/20261027_account_admin_analytics.sql";
+import isolatedMigration from "../../../../lib/db/migrations/20261221_isolated_analytics.sql";
 import { HUMAN_TRAFFIC_SQL } from "./human-traffic";
 
 export const ANALYTICS_TIMEZONE = "Europe/Berlin";
 
+export async function ensureAdminRoleSchema() {
+  await corePool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin boolean NOT NULL DEFAULT false");
+}
+
 export async function ensureAdminAnalyticsSchema() {
+  await ensureAdminRoleSchema();
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await client.query("SET LOCAL lock_timeout = '5s'");
     await client.query("SET LOCAL statement_timeout = '30s'");
     await client.query("SELECT pg_advisory_xact_lock(20261027, 1)");
-    await client.query(migration);
+    await client.query(process.env.ANALYTICS_DATABASE_URL?.trim() ? isolatedMigration : migration);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -22,7 +28,8 @@ export async function ensureAdminAnalyticsSchema() {
 }
 
 let refreshedAt = 0;
-let needsFullRefresh = true;
+// Dedicated storage is backfilled and verified before enabling its URL.
+let needsFullRefresh = !process.env.ANALYTICS_DATABASE_URL?.trim();
 let refreshing: Promise<void> | undefined;
 export function refreshDailyAnalytics(force = false): Promise<void> {
   if (refreshing) return refreshing;

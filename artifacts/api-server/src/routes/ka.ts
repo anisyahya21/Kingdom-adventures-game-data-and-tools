@@ -1045,7 +1045,7 @@ router.post("/ka/analytics/events", async (req, res) => {
   const country = String(body.country ?? "").trim() || undefined;
   const userAgent = req.get("user-agent") || undefined;
 
-  await dbModule.db
+  await dbModule.analyticsDb
     .insert(dbModule.analyticsEventsTable)
     .values({
       eventId,
@@ -1108,7 +1108,7 @@ router.get("/ka/admin/overview", async (req, res) => {
     ));
 
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const uniqueVisitors30dResult = await dbModule.db
+  const uniqueVisitors30dResult = await dbModule.analyticsDb
     .select({ count: sql<number>`count(distinct ${dbModule.analyticsEventsTable.anonId})::int` })
     .from(dbModule.analyticsEventsTable)
     .where(and(gte(dbModule.analyticsEventsTable.timestamp, since), eq(dbModule.analyticsEventsTable.eventType, "page_view"), sql.raw(HUMAN_TRAFFIC_SQL)));
@@ -1137,7 +1137,7 @@ router.get("/ka/admin/top-pages", async (req, res) => {
 
   const days = Math.max(1, Math.min(365, Math.round(Number(req.query.days) || 30)));
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-  const rows = await dbModule.db
+  const rows = await dbModule.analyticsDb
     .select({
       route: dbModule.analyticsEventsTable.route,
       views: sql<number>`count(*)::int`,
@@ -1168,7 +1168,7 @@ router.get("/ka/admin/top-tools", async (req, res) => {
 
   const days = Math.max(1, Math.min(365, Math.round(Number(req.query.days) || 30)));
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-  const rows = await dbModule.db
+  const rows = await dbModule.analyticsDb
     .select({
       toolSlug: dbModule.analyticsEventsTable.toolSlug,
       views: sql<number>`count(*)::int`,
