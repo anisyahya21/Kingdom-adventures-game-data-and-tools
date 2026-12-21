@@ -46,10 +46,11 @@ try {
           "/marriage/guide": "How to Marry",
           "/marriage/compatibility": "First parent job",
           "/marriage/match-finder": "Quick Add",
-          "/marriage/simulator": "Select mother's job",
+          "/marriage/simulator": "Mother rank",
           "/facilities": "Increase Know-How Journal count",
         };
         if(routeMarkers[pathname]) assert.ok(html.includes(routeMarkers[pathname]), `Missing tool content for ${pathname}`);
+        if(pathname==="/marriage/simulator") assert.ok(html.includes("Father rank"), "Missing father controls");
         if(pathname==='/jobs') assert.ok(html.includes('Archer'), 'Actual job records must be present before JavaScript');
         if(pathname==='/monsters') assert.ok(html.includes('Skullene'), 'Actual monster records must be present before JavaScript');
         if(['/monster-pet-stats','/monster-xp'].includes(pathname)) {
@@ -104,7 +105,7 @@ try {
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright");
+  const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE || "playwright-core");
   browser = await chromium.launch({ channel: "chrome", headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   await context.route('**/*', route => {
@@ -179,11 +180,14 @@ try {
 
   await progress('Checking facilities filtered link');
   await page.goto(base+'/facilities?search=Tool%20Workshop');
-  await page.getByPlaceholder('Search buildings...').waitFor();
-  assert.equal(await page.getByPlaceholder('Search buildings...').inputValue(), 'Tool Workshop');
-  await page.getByRole('link', { name:/Facilities Town facilities/ }).waitFor();
-  checks.push('houses facilities tab and search query survive');
-  await page.screenshot({ path:path.join(reports,'houses-mobile.png'), fullPage:false });
+  const facilitySearch = page.getByRole('textbox', { name: 'Search facilities' });
+  await facilitySearch.waitFor();
+  assert.equal(await facilitySearch.inputValue(), 'Tool Workshop');
+  await page.getByText('Tool Workshop', { exact: true }).first().waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Houses & Plots' }).first().getAttribute('href'), '/houses');
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), SITE_URL+'/facilities');
+  checks.push('facilities search query, filtered result and canonical survive');
+  await page.screenshot({ path:path.join(reports,'facilities-mobile.png'), fullPage:false });
 
   await progress('Checking encoded job path');
   await page.goto(base+'/jobs/Beast%20Tamer');
