@@ -19,7 +19,7 @@ import { ALL_AREA_LEVELS } from "@/lib/monster-xp";
 import { TREASURE_BY_ID, treasureDisplayName } from "@/lib/treasure-lookup";
 import { caveForTerrain, type CaveAppearance } from "@/lib/cave-lookup";
 import { getItemIcon } from "@/lib/equipment-icons";
-import { localSharedData } from "@/lib/local-shared-data";
+import statIconMap from "@/game-data/stat-icon-map.json";
 
 export const TYPE_MONSTER = 0;
 export const TYPE_ANIMAL = 1;
@@ -85,7 +85,7 @@ const STAT_ICON_KEYS: Partial<Record<ExpStat, string>> = {
   Heart: "Heart",
 };
 
-const STAT_ICONS = (localSharedData as { statIcons?: Record<string, string> }).statIcons ?? {};
+const STAT_ICONS: Record<string, string> = statIconMap;
 
 export type MonsterCardReward = {
   name: string;

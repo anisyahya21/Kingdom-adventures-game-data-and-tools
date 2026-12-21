@@ -1,0 +1,3582 @@
+[
+  {
+    "label": "Jobs",
+    "subtitle": "Game Database",
+    "href": "/jobs"
+  },
+  {
+    "label": "Skills",
+    "subtitle": "Game Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Houses & Plots",
+    "subtitle": "Game Database",
+    "href": "/houses"
+  },
+  {
+    "label": "Facilities",
+    "subtitle": "Game Database",
+    "href": "/facilities"
+  },
+  {
+    "label": "Marriage Compatibility",
+    "subtitle": "Game Database",
+    "href": "/marriage/compatibility"
+  },
+  {
+    "label": "Shops",
+    "subtitle": "Game Database",
+    "href": "/shops"
+  },
+  {
+    "label": "Items",
+    "subtitle": "Game Database",
+    "href": "/item-sources"
+  },
+  {
+    "label": "Equipments",
+    "subtitle": "Game Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "Training Facilities",
+    "subtitle": "Game Database",
+    "href": "/training-facilities"
+  },
+  {
+    "label": "Research",
+    "subtitle": "Game Database",
+    "href": "/research"
+  },
+  {
+    "label": "Monster Database",
+    "subtitle": "Game Database",
+    "href": "/monsters"
+  },
+  {
+    "label": "Pets",
+    "subtitle": "Game Database",
+    "href": "/monster-pet-stats"
+  },
+  {
+    "label": "Maps",
+    "subtitle": "Game Database",
+    "href": "/world-map-v2"
+  },
+  {
+    "label": "Map Rewards",
+    "subtitle": "Game Database",
+    "href": "/map-rewards"
+  },
+  {
+    "label": "Match Finder",
+    "subtitle": "Tools",
+    "href": "/marriage/match-finder"
+  },
+  {
+    "label": "Marriage Simulator",
+    "subtitle": "Tools",
+    "href": "/marriage/simulator"
+  },
+  {
+    "label": "Combat Hub",
+    "subtitle": "Tools",
+    "href": "/combat"
+  },
+  {
+    "label": "Equipment Exchange",
+    "subtitle": "Tools",
+    "href": "/equipment-exchange"
+  },
+  {
+    "label": "Equipment lv Optimizer",
+    "subtitle": "Tools",
+    "href": "/equipment-leveling-optimizer"
+  },
+  {
+    "label": "Survey Calculator",
+    "subtitle": "Tools",
+    "href": "/survey"
+  },
+  {
+    "label": "Egg Planner",
+    "subtitle": "Tools",
+    "href": "/eggs"
+  },
+  {
+    "label": "Chaos Stone Setup",
+    "subtitle": "Tools",
+    "href": "/chaos-setup-lab"
+  },
+  {
+    "label": "World Builder",
+    "subtitle": "Tools",
+    "href": "/world-builder"
+  },
+  {
+    "label": "Overview",
+    "subtitle": "Events",
+    "href": "/timed-events"
+  },
+  {
+    "label": "Briefing Room",
+    "subtitle": "Events",
+    "href": "/briefing-room"
+  },
+  {
+    "label": "Gacha Events",
+    "subtitle": "Events",
+    "href": "/gacha-events"
+  },
+  {
+    "label": "Weekly Conquest",
+    "subtitle": "Events",
+    "href": "/weekly-conquest"
+  },
+  {
+    "label": "Wairo Dungeon",
+    "subtitle": "Events",
+    "href": "/wario-dungeon"
+  },
+  {
+    "label": "Daily Rank Rewards",
+    "subtitle": "Events",
+    "href": "/daily-rank-rewards"
+  },
+  {
+    "label": "Kairo Room",
+    "subtitle": "Events",
+    "href": "/kairo-room"
+  },
+  {
+    "label": "Job Center",
+    "subtitle": "Events",
+    "href": "/job-center"
+  },
+  {
+    "label": "Marriage Guide",
+    "subtitle": "Guides",
+    "href": "/marriage/guide"
+  },
+  {
+    "label": "Jobs & Awakening",
+    "subtitle": "Guides",
+    "href": "/jobs-marriage"
+  },
+  {
+    "label": "Playthrough",
+    "subtitle": "Guides",
+    "href": "/playthrough-guide"
+  },
+  {
+    "label": "Guides & Tips",
+    "subtitle": "Guides",
+    "href": "/guides"
+  },
+  {
+    "label": "Player Profile",
+    "subtitle": "Community",
+    "href": "/player-profile"
+  },
+  {
+    "label": "Tips, Tricks and FAQ",
+    "subtitle": "Guide by Anis — surveys, energy, digging, Wasteland and Chaos Stones",
+    "href": "/guides/tips-tricks-and-faq"
+  },
+  {
+    "label": "Resident Stats",
+    "subtitle": "Guide — Heart, fog, Move, wagons and town work",
+    "href": "/guides/stat-effects"
+  },
+  {
+    "label": "Add Friends",
+    "subtitle": "Community tools",
+    "href": "/add-friends"
+  },
+  {
+    "label": "Monarch",
+    "subtitle": "Job Database - children: Royal",
+    "href": "/jobs/Monarch"
+  },
+  {
+    "label": "Merchant",
+    "subtitle": "Job Database - Survey Corps HQ - Inn, Survey Corps HQ (Rank B+) - children: Archer, Artist, Beast Tamer, Berserker, Carpenter, Cook, Doctor, Entertainer, Guerilla, Gunner, Magic Knight, Paladin, Pirate, Rancher, Researcher, Royal, Samurai, Viking, Wizard",
+    "href": "/jobs/Merchant"
+  },
+  {
+    "label": "Farmer",
+    "subtitle": "Job Database - Survey Corps HQ - Orchard (Rank C+), Survey Corps HQ (Rank B+) - children: Artisan, Artist, Beast Tamer, Berserker, Blacksmith, Carpenter, Champion, Doctor, Entertainer, Guard, Guerilla, Knight, Mage, Magic Knight, Merchant, Monk, Ninja, Rancher, Royal, Samurai",
+    "href": "/jobs/Farmer"
+  },
+  {
+    "label": "Carpenter",
+    "subtitle": "Job Database - Survey Corps HQ - Survey Corps HQ (Rank B+) - children: Artist, Beast Tamer, Berserker, Blacksmith, Cook, Entertainer, Farmer, Guard, Guerilla, Magic Knight, Monk, Mover, Ninja, Paladin, Pirate, Rancher, Royal, Trader, Viking, Wizard",
+    "href": "/jobs/Carpenter"
+  },
+  {
+    "label": "Mover",
+    "subtitle": "Job Database - Survey Corps HQ - Survey Corps HQ (Rank B+) - children: Archer, Artisan, Artist, Beast Tamer, Berserker, Carpenter, Cook, Doctor, Entertainer, Guard, Guerilla, Gunner, Magic Knight, Merchant, Rancher, Researcher, Royal, Samurai, Wizard",
+    "href": "/jobs/Mover"
+  },
+  {
+    "label": "Trader",
+    "subtitle": "Job Database - Item Shop, Accessory Shop - children: Artisan, Artist, Beast Tamer, Berserker, Blacksmith, Champion, Doctor, Entertainer, Farmer, Guard, Guerilla, Knight, Mage, Magic Knight, Monk, Mover, Ninja, Royal, Viking",
+    "href": "/jobs/Trader"
+  },
+  {
+    "label": "Researcher",
+    "subtitle": "Job Database - Analysis Lab, Research Lab - children: Archer, Artist, Beast Tamer, Berserker, Blacksmith, Carpenter, Cook, Doctor, Entertainer, Guerilla, Gunner, Magic Knight, Paladin, Pirate, Rancher, Royal, Trader, Viking, Wizard",
+    "href": "/jobs/Researcher"
+  },
+  {
+    "label": "Cook",
+    "subtitle": "Job Database - Restaurant - children: Artisan, Artist, Beast Tamer, Berserker, Blacksmith, Carpenter, Champion, Entertainer, Guard, Guerilla, Knight, Mage, Magic Knight, Merchant, Mover, Ninja, Royal, Samurai",
+    "href": "/jobs/Cook"
+  },
+  {
+    "label": "Artisan",
+    "subtitle": "Job Database - Furniture Shop - children: Artist, Beast Tamer, Berserker, Cook, Doctor, Entertainer, Guard, Guerilla, Gunner, Magic Knight, Mover, Ninja, Paladin, Pirate, Researcher, Royal, Trader, Viking, Wizard",
+    "href": "/jobs/Artisan"
+  },
+  {
+    "label": "Blacksmith",
+    "subtitle": "Job Database - Weapon Shop, Armor Shop - children: Artisan, Artist, Beast Tamer, Berserker, Blacksmith, Carpenter, Champion, Doctor, Entertainer, Guerilla, Knight, Mage, Magic Knight, Merchant, Monk, Ninja, Researcher, Royal, Samurai",
+    "href": "/jobs/Blacksmith"
+  },
+  {
+    "label": "Doctor",
+    "subtitle": "Job Database - Hospital - children: Archer, Artist, Beast Tamer, Berserker, Blacksmith, Champion, Cook, Entertainer, Guerilla, Gunner, Magic Knight, Mover, Paladin, Pirate, Researcher, Royal, Trader, Viking, Wizard",
+    "href": "/jobs/Doctor"
+  },
+  {
+    "label": "Monk",
+    "subtitle": "Job Database - Church, Recovery Room - children: Archer, Artisan, Artist, Beast Tamer, Berserker, Blacksmith, Carpenter, Champion, Entertainer, Farmer, Guerilla, Gunner, Knight, Mage, Magic Knight, Merchant, Ninja, Royal, Samurai",
+    "href": "/jobs/Monk"
+  },
+  {
+    "label": "Rancher",
+    "subtitle": "Job Database - Survey Corps HQ - Monster House, Survey Corps HQ (Rank B+) - children: Archer, Artist, Beast Tamer, Blacksmith, Carpenter, Cook, Entertainer, Guerilla, Gunner, Knight, Magic Knight, Ninja, Paladin, Pirate, Researcher, Royal, Viking, Wizard",
+    "href": "/jobs/Rancher"
+  },
+  {
+    "label": "Guard",
+    "subtitle": "Job Database - children: Artist, Beast Tamer, Berserker, Blacksmith, Champion, Entertainer, Farmer, Guerilla, Gunner, Knight, Magic Knight, Merchant, Monk, Mover, Ninja, Rancher, Researcher, Royal, Viking, Wizard",
+    "href": "/jobs/Guard"
+  },
+  {
+    "label": "Knight",
+    "subtitle": "Job Database - children: Archer, Artist, Berserker, Carpenter, Champion, Doctor, Entertainer, Guerilla, Gunner, Mage, Magic Knight, Ninja, Rancher, Researcher, Royal, Trader, Wizard",
+    "href": "/jobs/Knight"
+  },
+  {
+    "label": "Mage",
+    "subtitle": "Job Database - Skill Shop - children: Artist, Beast Tamer, Berserker, Blacksmith, Cook, Doctor, Entertainer, Farmer, Guerilla, Gunner, Knight, Magic Knight, Monk, Mover, Pirate, Researcher, Royal, Trader, Viking",
+    "href": "/jobs/Mage"
+  },
+  {
+    "label": "Paladin",
+    "subtitle": "Job Database - children: Artisan, Artist, Beast Tamer, Berserker, Carpenter, Champion, Cook, Entertainer, Guerilla, Knight, Mage, Magic Knight, Mover, Pirate, Royal, Samurai, Wizard",
+    "href": "/jobs/Paladin"
+  },
+  {
+    "label": "Gunner",
+    "subtitle": "Job Database - children: Archer, Artist, Beast Tamer, Berserker, Champion, Doctor, Entertainer, Guerilla, Mage, Magic Knight, Mover, Ninja, Paladin, Rancher, Researcher, Royal, Wizard",
+    "href": "/jobs/Gunner"
+  },
+  {
+    "label": "Archer",
+    "subtitle": "Job Database - children: Artist, Beast Tamer, Berserker, Cook, Farmer, Guerilla, Knight, Mage, Magic Knight, Monk, Mover, Paladin, Rancher, Royal, Samurai, Trader, Viking",
+    "href": "/jobs/Archer"
+  },
+  {
+    "label": "Ninja",
+    "subtitle": "Job Database - children: Archer, Artisan, Artist, Beast Tamer, Berserker, Blacksmith, Champion, Cook, Guerilla, Knight, Mage, Magic Knight, Researcher, Royal, Viking, Wizard",
+    "href": "/jobs/Ninja"
+  },
+  {
+    "label": "Samurai",
+    "subtitle": "Job Database - children: Archer, Artisan, Artist, Beast Tamer, Berserker, Champion, Doctor, Entertainer, Guerilla, Mage, Magic Knight, Merchant, Monk, Pirate, Rancher, Royal, Trader",
+    "href": "/jobs/Samurai"
+  },
+  {
+    "label": "Viking",
+    "subtitle": "Job Database - children: Berserker, Cook, Entertainer, Guerilla, Gunner, Knight, Mage, Magic Knight, Ninja, Paladin, Pirate, Rancher, Researcher, Royal, Samurai",
+    "href": "/jobs/Viking"
+  },
+  {
+    "label": "Pirate",
+    "subtitle": "Job Database - children: Archer, Artisan, Artist, Beast Tamer, Berserker, Carpenter, Entertainer, Farmer, Guard, Guerilla, Knight, Magic Knight, Monk, Mover, Paladin, Royal, Samurai, Viking",
+    "href": "/jobs/Pirate"
+  },
+  {
+    "label": "Champion",
+    "subtitle": "Job Database - children: Artisan, Artist, Beast Tamer, Berserker, Doctor, Entertainer, Guerilla, Knight, Mage, Merchant, Paladin, Pirate, Rancher, Royal, Trader, Wizard",
+    "href": "/jobs/Champion"
+  },
+  {
+    "label": "Wizard",
+    "subtitle": "Job Database - children: Beast Tamer, Berserker, Blacksmith, Carpenter, Entertainer, Farmer, Guerilla, Knight, Mage, Magic Knight, Merchant, Monk, Rancher, Researcher, Royal, Samurai, Trader, Viking",
+    "href": "/jobs/Wizard"
+  },
+  {
+    "label": "Scholar",
+    "subtitle": "Job Database - children: Archer, Artisan, Artist, Beast Tamer, Berserker, Carpenter, Cook, Entertainer, Guerilla, Knight, Magic Knight, Mover, Pirate, Researcher, Royal, Samurai, Viking, Wizard",
+    "href": "/jobs/Scholar"
+  },
+  {
+    "label": "Santa Claus",
+    "subtitle": "Job Database - Santa's House - children: Artisan, Artist, Berserker, Carpenter, Doctor, Entertainer, Guard, Guerilla, Gunner, Mage, Magic Knight, Merchant, Monk, Mover, Ninja, Paladin, Royal, Trader",
+    "href": "/jobs/Santa%20Claus"
+  },
+  {
+    "label": "Guerilla",
+    "subtitle": "Job Database",
+    "href": "/jobs/Guerilla"
+  },
+  {
+    "label": "Magic Knight",
+    "subtitle": "Job Database",
+    "href": "/jobs/Magic%20Knight"
+  },
+  {
+    "label": "Berserker",
+    "subtitle": "Job Database",
+    "href": "/jobs/Berserker"
+  },
+  {
+    "label": "Artist",
+    "subtitle": "Job Database - Studio",
+    "href": "/jobs/Artist"
+  },
+  {
+    "label": "Entertainer",
+    "subtitle": "Job Database - Insectarium, Aquarium, Museum",
+    "href": "/jobs/Entertainer"
+  },
+  {
+    "label": "Beast Tamer",
+    "subtitle": "Job Database - Zoo",
+    "href": "/jobs/Beast%20Tamer"
+  },
+  {
+    "label": "Royal",
+    "subtitle": "Job Database",
+    "href": "/jobs/Royal"
+  },
+  {
+    "label": "Diamondoom",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Diamondoom"
+  },
+  {
+    "label": "Creeperbloom",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Creeperbloom"
+  },
+  {
+    "label": "Metabok",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Metabok"
+  },
+  {
+    "label": "Dark Tinkle",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Dark%20Tinkle"
+  },
+  {
+    "label": "Mudchomp",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Mudchomp"
+  },
+  {
+    "label": "Renegade Chick",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Renegade%20Chick"
+  },
+  {
+    "label": "Gloom Shroom",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Gloom%20Shroom"
+  },
+  {
+    "label": "Pillbug",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Pillbug"
+  },
+  {
+    "label": "Alpacavalier",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Alpacavalier"
+  },
+  {
+    "label": "Earth Dragon",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Earth%20Dragon"
+  },
+  {
+    "label": "Ironclad Pincher",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Ironclad%20Pincher"
+  },
+  {
+    "label": "Mossy Shroom",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Mossy%20Shroom"
+  },
+  {
+    "label": "Gobman",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Gobman"
+  },
+  {
+    "label": "Raging Boar",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Raging%20Boar"
+  },
+  {
+    "label": "Go-Go Golem",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Go-Go%20Golem"
+  },
+  {
+    "label": "Mammoth Caterpillar",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Mammoth%20Caterpillar"
+  },
+  {
+    "label": "Wild Grass",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Wild%20Grass"
+  },
+  {
+    "label": "Mandragora",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Mandragora"
+  },
+  {
+    "label": "Terror Tree",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Terror%20Tree"
+  },
+  {
+    "label": "Broccolin",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Broccolin"
+  },
+  {
+    "label": "Fake Apple",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Fake%20Apple"
+  },
+  {
+    "label": "Fugitive Egg",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Fugitive%20Egg"
+  },
+  {
+    "label": "Wild Shrub",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Wild%20Shrub"
+  },
+  {
+    "label": "Screaming Caterpillar",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Screaming%20Caterpillar"
+  },
+  {
+    "label": "Assault Bee",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Assault%20Bee"
+  },
+  {
+    "label": "Renegade Bird",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Renegade%20Bird"
+  },
+  {
+    "label": "Human-Faced Tree",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Human-Faced%20Tree"
+  },
+  {
+    "label": "Dizzy Butterfly",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Dizzy%20Butterfly"
+  },
+  {
+    "label": "Rockclad Ladybug",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Rockclad%20Ladybug"
+  },
+  {
+    "label": "Triplet Rocks",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Triplet%20Rocks"
+  },
+  {
+    "label": "Horned Rock",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Horned%20Rock"
+  },
+  {
+    "label": "Shaggy Bug",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Shaggy%20Bug"
+  },
+  {
+    "label": "Machbat",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Machbat"
+  },
+  {
+    "label": "Granitron",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Granitron"
+  },
+  {
+    "label": "Flint Rockson",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Flint%20Rockson"
+  },
+  {
+    "label": "Ore Crab",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Ore%20Crab"
+  },
+  {
+    "label": "Craggy Conepoke",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Craggy%20Conepoke"
+  },
+  {
+    "label": "One-Eyed Rock",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=One-Eyed%20Rock"
+  },
+  {
+    "label": "Metamorphic Stone",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Metamorphic%20Stone"
+  },
+  {
+    "label": "Rock Golem",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Rock%20Golem"
+  },
+  {
+    "label": "Fashion Golem",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Fashion%20Golem"
+  },
+  {
+    "label": "Slurper Z",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Slurper%20Z"
+  },
+  {
+    "label": "Lococonut",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Lococonut"
+  },
+  {
+    "label": "Brock Rockson",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Brock%20Rockson"
+  },
+  {
+    "label": "Drago",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Drago"
+  },
+  {
+    "label": "Undead Pirate",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Undead%20Pirate"
+  },
+  {
+    "label": "Sandworm",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Sandworm"
+  },
+  {
+    "label": "Stinger",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Stinger"
+  },
+  {
+    "label": "Trapling",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Trapling"
+  },
+  {
+    "label": "Cactitus",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Cactitus"
+  },
+  {
+    "label": "Lurkeel",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Lurkeel"
+  },
+  {
+    "label": "Dragolion",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Dragolion"
+  },
+  {
+    "label": "Desertail",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Desertail"
+  },
+  {
+    "label": "Dried-Out Fish",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Dried-Out%20Fish"
+  },
+  {
+    "label": "Tutanhop",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Tutanhop"
+  },
+  {
+    "label": "Sandbag",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Sandbag"
+  },
+  {
+    "label": "Snappish Turtle",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Snappish%20Turtle"
+  },
+  {
+    "label": "Mirage Eel",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Mirage%20Eel"
+  },
+  {
+    "label": "Thornster",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Thornster"
+  },
+  {
+    "label": "Queen Cactitus",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Queen%20Cactitus"
+  },
+  {
+    "label": "Cobrajah",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Cobrajah"
+  },
+  {
+    "label": "Hoppity",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Hoppity"
+  },
+  {
+    "label": "Snowbug",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Snowbug"
+  },
+  {
+    "label": "Fiery Snow",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Fiery%20Snow"
+  },
+  {
+    "label": "Icebug",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Icebug"
+  },
+  {
+    "label": "Icebox",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Icebox"
+  },
+  {
+    "label": "Polar Pupper",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Polar%20Pupper"
+  },
+  {
+    "label": "Falcone",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Falcone"
+  },
+  {
+    "label": "Glacie",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Glacie"
+  },
+  {
+    "label": "Igluu",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Igluu"
+  },
+  {
+    "label": "Howling Wraith",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Howling%20Wraith"
+  },
+  {
+    "label": "Freezard",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Freezard"
+  },
+  {
+    "label": "Snake Ice",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Snake%20Ice"
+  },
+  {
+    "label": "Snow Dragon",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Snow%20Dragon"
+  },
+  {
+    "label": "Swamp Toad",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Swamp%20Toad"
+  },
+  {
+    "label": "Crabella",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Crabella"
+  },
+  {
+    "label": "Marshmaid",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Marshmaid"
+  },
+  {
+    "label": "Sneakyfish",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Sneakyfish"
+  },
+  {
+    "label": "Skullene",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Skullene"
+  },
+  {
+    "label": "Brute-Belly Jackson",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Brute-Belly%20Jackson"
+  },
+  {
+    "label": "Kid Slime",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Kid%20Slime"
+  },
+  {
+    "label": "Dropplet",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Dropplet"
+  },
+  {
+    "label": "Tinyturt",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Tinyturt"
+  },
+  {
+    "label": "Giant Alraune",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Giant%20Alraune"
+  },
+  {
+    "label": "Steel-Stomach Jackie",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Steel-Stomach%20Jackie"
+  },
+  {
+    "label": "Skullbug",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Skullbug"
+  },
+  {
+    "label": "Murderbirb",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Murderbirb"
+  },
+  {
+    "label": "Gelatintin",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Gelatintin"
+  },
+  {
+    "label": "Big-Bellied Frog",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Big-Bellied%20Frog"
+  },
+  {
+    "label": "Ember",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Ember"
+  },
+  {
+    "label": "Volcanus",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Volcanus"
+  },
+  {
+    "label": "Mimico",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Mimico"
+  },
+  {
+    "label": "Gasper",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Gasper"
+  },
+  {
+    "label": "Undead Cap'n",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Undead%20Cap'n"
+  },
+  {
+    "label": "Lavallie",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Lavallie"
+  },
+  {
+    "label": "Lava Bat",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Lava%20Bat"
+  },
+  {
+    "label": "Axey Lottle",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Axey%20Lottle"
+  },
+  {
+    "label": "Magmafish",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Magmafish"
+  },
+  {
+    "label": "Hotalot Devil",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Hotalot%20Devil"
+  },
+  {
+    "label": "Dark Smoke",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Dark%20Smoke"
+  },
+  {
+    "label": "Flaming Hand",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Flaming%20Hand"
+  },
+  {
+    "label": "Firaj",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Firaj"
+  },
+  {
+    "label": "Erupterror",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Erupterror"
+  },
+  {
+    "label": "Flame Dragon",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Flame%20Dragon"
+  },
+  {
+    "label": "Ghost",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Ghost"
+  },
+  {
+    "label": "Brawlbunn",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Brawlbunn"
+  },
+  {
+    "label": "King Ackbar",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=King%20Ackbar"
+  },
+  {
+    "label": "Octoman",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Octoman"
+  },
+  {
+    "label": "Pandah",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Pandah"
+  },
+  {
+    "label": "Midnight Snack Mervin",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Midnight%20Snack%20Mervin"
+  },
+  {
+    "label": "Stacey Ditz",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Stacey%20Ditz"
+  },
+  {
+    "label": "Poochington",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Poochington"
+  },
+  {
+    "label": "Flatsy Maxie",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Flatsy%20Maxie"
+  },
+  {
+    "label": "Mochipork",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Mochipork"
+  },
+  {
+    "label": "Chimpan Z",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Chimpan%20Z"
+  },
+  {
+    "label": "Grizzly Bearington",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Grizzly%20Bearington"
+  },
+  {
+    "label": "Wairobot",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Wairobot"
+  },
+  {
+    "label": "Ducky Bills",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Ducky%20Bills"
+  },
+  {
+    "label": "Sally Prin",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Sally%20Prin"
+  },
+  {
+    "label": "Kairobot",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Kairobot"
+  },
+  {
+    "label": "Vince Balboa",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Vince%20Balboa"
+  },
+  {
+    "label": "Tuxy",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Tuxy"
+  },
+  {
+    "label": "Manager Clapperclaw",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Manager%20Clapperclaw"
+  },
+  {
+    "label": "Mister X",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Mister%20X"
+  },
+  {
+    "label": "Chicken",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Chicken"
+  },
+  {
+    "label": "Pig",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Pig"
+  },
+  {
+    "label": "Cow",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Cow"
+  },
+  {
+    "label": "Shockfish",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Shockfish"
+  },
+  {
+    "label": "Telltail Fish",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Telltail%20Fish"
+  },
+  {
+    "label": "Metalbok",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Metalbok"
+  },
+  {
+    "label": "Treasure Sack",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Treasure%20Sack"
+  },
+  {
+    "label": "Kairobot Knight",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Kairobot%20Knight"
+  },
+  {
+    "label": "Kairobot Mage",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Kairobot%20Mage"
+  },
+  {
+    "label": "Aloha Kairobot",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Aloha%20Kairobot"
+  },
+  {
+    "label": "Kairo Kommander",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Kairo%20Kommander"
+  },
+  {
+    "label": "Wairobot Mage",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Wairobot%20Mage"
+  },
+  {
+    "label": "Wairobot Warrior",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Wairobot%20Warrior"
+  },
+  {
+    "label": "Demonic Wairobot",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Demonic%20Wairobot"
+  },
+  {
+    "label": "Wairo Tank",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Wairo%20Tank"
+  },
+  {
+    "label": "Wairo Demon King",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Wairo%20Demon%20King"
+  },
+  {
+    "label": "Lord of the Frier",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Lord%20of%20the%20Frier"
+  },
+  {
+    "label": "Gifty",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Gifty"
+  },
+  {
+    "label": "Seal",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Seal"
+  },
+  {
+    "label": "Raccoon",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Raccoon"
+  },
+  {
+    "label": "Armadillo",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Armadillo"
+  },
+  {
+    "label": "Weasel",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Weasel"
+  },
+  {
+    "label": "Boar",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Boar"
+  },
+  {
+    "label": "Capybara",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Capybara"
+  },
+  {
+    "label": "Turtle",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Turtle"
+  },
+  {
+    "label": "Fox",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Fox"
+  },
+  {
+    "label": "Bear",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Bear"
+  },
+  {
+    "label": "Rhino",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Rhino"
+  },
+  {
+    "label": "Zebra",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Zebra"
+  },
+  {
+    "label": "Elephant",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Elephant"
+  },
+  {
+    "label": "Tanuki",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Tanuki"
+  },
+  {
+    "label": "Crane",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Crane"
+  },
+  {
+    "label": "Tapir",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Tapir"
+  },
+  {
+    "label": "Hamster",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Hamster"
+  },
+  {
+    "label": "Hedgehog",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Hedgehog"
+  },
+  {
+    "label": "Beaver",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Beaver"
+  },
+  {
+    "label": "Owl",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Owl"
+  },
+  {
+    "label": "Flying Squirrel",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Flying%20Squirrel"
+  },
+  {
+    "label": "Guinea Pig",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Guinea%20Pig"
+  },
+  {
+    "label": "Goat",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Goat"
+  },
+  {
+    "label": "Crocodile",
+    "subtitle": "Monster Database",
+    "href": "/monsters?monster=Crocodile"
+  },
+  {
+    "label": "Normal Attack",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Bow Attack",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Gun Attack",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Critical Hit",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Arrow Rain",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Half Reflect",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Full Reflect",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "2-Hit Attack",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "3-Hit Attack",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "4-Hit Attack",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "5-Hit Attack",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Counter",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Parry",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Perfect Dodge",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Dodge UP",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Critical UP",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Myriad Arrows",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Heal Maddy",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Heal M",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Heal L",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Revive 50%",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Revive 100%",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Agriculturist",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Construction Chief",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Thief",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Culinarian",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Transport Corps",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Research",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Ranch Know-How",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Treasure Analysis",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Craftsmanship",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Instant Construction",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Instant Workshop",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Insta-Move",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Instant Weeding",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Instant Treasure Analysis",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Move Speed UP",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "All-Out Sprint",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Miner",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "De-Fogger",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Auto Recovery HP",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Auto Recovery MP",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Auto Recovery Vigor",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Facility Rec. UP HP",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Facility Rec. UP Vigor",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Facility Rec. UP MP",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Stubborn",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Sword Resistance",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Staff Resistance",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Axe Resistance",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Spear Resistance",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Hammer Resistance",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Club Resistance",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Gun Resistance",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Bow Resistance",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Book Resistance",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Shield Resistance",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Stealth",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Instinct",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Strategic Retreat",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Battle Maniac",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "House-sitter",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Round Trip",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Rambler",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Naturalist",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Traveler",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Aid Specialist",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Domestic Production",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Countryside Fanatic",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Well-Prepared",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Leading the Charge",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Daring Charge",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Backup",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Critical UP+",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "6-Hit Attack",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "7-Hit Attack",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Capture",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Fire Magic Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Fire Magic Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Fire Magic Ⅲ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Fire Magic Ⅳ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Fire Magic Ⅴ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Ice Magic Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Ice Magic Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Ice Magic Ⅲ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Ice Magic Ⅳ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Ice Magic Ⅴ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Lightning Magic Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Lightning Magic Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Lightning Magic Ⅲ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Lightning Magic Ⅳ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Lightning Magic Ⅴ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Direct Attack Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Direct Attack Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Area Attack Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Area Attack Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Area Attack Ⅲ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Research Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Research Ⅲ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Research Ⅳ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Research Ⅴ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Craftsmanship Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Craftsmanship Ⅲ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Craftsmanship Ⅳ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Craftsmanship Ⅴ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Deployment Range Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Deployment Range Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Experience UP Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Experience UP Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Experience UP Ⅲ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Deployment Discount Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Deployment Discount Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Skilled Craftsman Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Skilled Craftsman Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Armor Breaker Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Armor Breaker Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Armor Breaker Ⅲ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Armor Breaker Ⅳ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Sandman Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Sandman Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Sandman Ⅲ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Guerilla Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Guerilla Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Guerilla Ⅲ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Art Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Art Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Art Ⅲ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Art Ⅳ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Art Ⅴ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Chat Ⅰ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Chat Ⅱ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "Chat Ⅲ",
+    "subtitle": "Skills Database",
+    "href": "/skills"
+  },
+  {
+    "label": "F/ Wooden Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Metal Ore Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Sturdy Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Magic Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Diamond Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Iron Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Wooden Wand",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Spiked Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Shining Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Light Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Green Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Grief Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Lightning Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Thunder Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Frosty Rod",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Red Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Royal Scepter",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Ancient Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Legendary Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Mystic Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Wooden Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Sturdy Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Oak Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Elder Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Hero Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Gnarly Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Ladle",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Iron Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Red Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Mace",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Cudgel",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Morning Star",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Steel Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Golden Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Prayer Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "G/ Holy Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Light Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Angelic Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Divine Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Bludgeon",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Tough Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ The Spike",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Artistic Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Emerald Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Wooden Stick",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Pokey Stick",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Spiked Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Folk Art Club",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Tree Branch",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Wooden Spear",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Iron Spear",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Master's Spear",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Trident",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Legendary Spear",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Fisherman's Pike",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Iron Pike",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Red Spear",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Steel Spear",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Fire Spear",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Bronze Spear",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Paladin's Spear",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Commander's Spear",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Golden Spear",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Black Spear",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Tiny Mallet",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Mallet",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Iron Hammer",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Big Bad Hammer",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Fire Hammer",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Basic Hammer",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Long Hammer",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Silver Hammer",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Master's Hammer",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Golden Hammer",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Steel Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Master's Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Commander's Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Artisanal Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Fruit Knife",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Kitchen Knife",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Silver Knife",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Master's Knife",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Golden Knife",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Tiny Knife",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Scalpel",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Silver Scalpel",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Lightning Scalpel",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Ice Scalpel",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Pirate Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Cutlass",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Tornado Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Teardop Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Fire Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Infantry Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Sabre",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Silver Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Destruction Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Ancient Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Ice Knife",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Ice Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Ice Greatsword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Frosty Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Blizzard Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Kunai",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Ninja Star",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Giant Ninja Star",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Flame Ninja Star",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Giga Ninja Star",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Simple Katana",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Samurai Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Shogun's Katana",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Master's Katana",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Legendary Katana",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Bronze Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Copper Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Tempered Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Lightweight Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Honor Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Longish Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Bastard Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Saint's Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Sword of Rage",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Legendary Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Black Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Darkness Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Sword of the Void",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Royal Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Conqueror's Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Normal Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Courage Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Hero Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Immortal Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Yggdrasil Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Novel",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Research Guide",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Magnifying Glass",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Ancient Tome",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Paintbrush",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Pistol",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Rifle",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Musket",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Mighty Rifle",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Golden Gun",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Bow",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Infantry Bow",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Hunting Bow",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Swift Bow",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Champion's Bow",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Adze",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Lumberjack's Axe",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Steel Axe",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Battle Axe",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Legendary Axe",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Kairo Sword",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Kairo Hammer",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Kairo Lance",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Kairo Bow",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Kairo Gun",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Wooden Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Leather Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Infantry Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Buckler",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Iron Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Noble Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Hero Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Crystal Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Shell Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Wairo Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Scholar's Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Holy Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Folk Art Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Sturdy Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Nightmare Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Green Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Mirror Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Golden Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Shining Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Demonic Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Conqueror's Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Kairo Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Loincloth",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Linen Garment",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Common Garment",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Yellow Garment",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Durable Garment",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Stylish Garment",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Thick Garment",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Chain Mail",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Skirt",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Dress",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Pajamas",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Fur Coat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Coat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Robe",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Fine Robe",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Men's Kimono",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Cape",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Durable Cape",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Purple Cape",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Royal Robe",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Leather Chest Guard",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Iron Chest Guard",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Leather Armor",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Light Mail",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Bronze Armor",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Silver Armor",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Verdant Armor",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Heavy Armor",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Golden Armor",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Black Chainmail",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Bandana",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Alice Band",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Headband",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Turban",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Helmet",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Bandana",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Ninja Headband",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Forehead Guard",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Chef Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Top Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Holy Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Angel's Halo",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Pirate Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Director's Beret",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Winged Bandana",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Winged Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Winged Helm",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Magic Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Mage's Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Wizard's Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Legendary Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Mystic Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Mail Coif",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Shampoo Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Kairo Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Royal Crown",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Tiara",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Lookout Hat",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Guard Helmet",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Bronze Headpiece",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Helmet",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Iron Mask",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Iron Headpiece",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Black Headpiece",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Golden Headpiece",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Dragon Headpiece",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Robot Helmet",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Locket",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Necklace",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Amulet",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Blue Pendant",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Red Pendant",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Golden Pendant",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Magic Pendant",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Golden Bracelet",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Leather Band",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Wristband",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Gold Medal",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Scarf",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Collar",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Golden Collar",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Ring",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Pearl Ring",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Silver Ring",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Light Ring",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Golden Ring",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Gloves",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Leather Gloves",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Silk Gloves",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Silver Earrings",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Golden Earrings",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Royal Earrings",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Leather Shoes",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "F/ Wooden Sandals",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "D/ Loafers",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Silver Boots",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Boots",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Winged Sandals",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Candle",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Charm",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Golden Bell",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Red Ribbon",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "A/ Ribbon",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Wooden Carving",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "C/ Cloth Bag",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Gold Bag",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Sally Prin Figure",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Santa Staff",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "S/ Santa Shield",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Hat (B)",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "E/ Hat (R)",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Legendary Shield (B)",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "B/ Legendary Shield (R)",
+    "subtitle": "Equipment Database",
+    "href": "/equipment-stats"
+  },
+  {
+    "label": "Candle",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Candle"
+  },
+  {
+    "label": "Kitchen Shelves",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Kitchen%20Shelves"
+  },
+  {
+    "label": "Desk",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Desk"
+  },
+  {
+    "label": "Red Carpet",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Red%20Carpet"
+  },
+  {
+    "label": "Decorative Plant",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Decorative%20Plant"
+  },
+  {
+    "label": "Dining Table",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Dining%20Table"
+  },
+  {
+    "label": "Study Desk",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Study%20Desk"
+  },
+  {
+    "label": "Rainwater Barrel",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Rainwater%20Barrel"
+  },
+  {
+    "label": "Chest of Drawers",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Chest%20of%20Drawers"
+  },
+  {
+    "label": "Flower Vase",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Flower%20Vase"
+  },
+  {
+    "label": "Shelf",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Shelf"
+  },
+  {
+    "label": "Bookshelf",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Bookshelf"
+  },
+  {
+    "label": "Training Room",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Training%20Room"
+  },
+  {
+    "label": "Rejuvenating Bath",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Rejuvenating%20Bath"
+  },
+  {
+    "label": "Flowers",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Flowers"
+  },
+  {
+    "label": "Tomato",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Tomato"
+  },
+  {
+    "label": "Dresser",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Dresser"
+  },
+  {
+    "label": "Couch",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Couch"
+  },
+  {
+    "label": "Bathtub",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Bathtub"
+  },
+  {
+    "label": "Stove",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Stove"
+  },
+  {
+    "label": "Pansy",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Pansy"
+  },
+  {
+    "label": "Shooting Range",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Shooting%20Range"
+  },
+  {
+    "label": "Fluffy Carpet",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Fluffy%20Carpet"
+  },
+  {
+    "label": "Cooking Counter",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Cooking%20Counter"
+  },
+  {
+    "label": "Decorative Armor",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Decorative%20Armor"
+  },
+  {
+    "label": "Vanity Mirror",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Vanity%20Mirror"
+  },
+  {
+    "label": "Window",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Window"
+  },
+  {
+    "label": "Magic Training Ground",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Magic%20Training%20Ground"
+  },
+  {
+    "label": "Glittering Stone",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Glittering%20Stone"
+  },
+  {
+    "label": "Black Mat",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Black%20Mat"
+  },
+  {
+    "label": "Fireplace",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Fireplace"
+  },
+  {
+    "label": "Tree Nursery",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Tree%20Nursery"
+  },
+  {
+    "label": "Ancestor Statue",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Ancestor%20Statue"
+  },
+  {
+    "label": "Animal Figurine",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Animal%20Figurine"
+  },
+  {
+    "label": "Tool Workshop",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Tool%20Workshop"
+  },
+  {
+    "label": "Ore Workbench",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Ore%20Workbench"
+  },
+  {
+    "label": "Double Bed",
+    "subtitle": "Furniture Shop",
+    "href": "/shops/furniture-shop?search=Double%20Bed"
+  },
+  {
+    "label": "Items Reference",
+    "subtitle": "Shops and items",
+    "href": "/shops/items-reference"
+  },
+  {
+    "label": "Weapon Shop",
+    "subtitle": "Shops and items",
+    "href": "/shops/weapon-shop"
+  },
+  {
+    "label": "Armor Shop",
+    "subtitle": "Shops and items",
+    "href": "/shops/armor-shop"
+  },
+  {
+    "label": "Accessory Shop",
+    "subtitle": "Shops and items",
+    "href": "/shops/accessory-shop"
+  },
+  {
+    "label": "Item Shop",
+    "subtitle": "Shops and items",
+    "href": "/shops/item-shop"
+  },
+  {
+    "label": "Furniture Shop",
+    "subtitle": "Shops and items",
+    "href": "/shops/furniture-shop"
+  },
+  {
+    "label": "Restaurant",
+    "subtitle": "Shops and items",
+    "href": "/shops/restaurant"
+  },
+  {
+    "label": "Skill Shop",
+    "subtitle": "Shops and items",
+    "href": "/shops/skill-shop"
+  },
+  {
+    "label": "Insectarium",
+    "subtitle": "Shops and items",
+    "href": "/shops/insectarium"
+  },
+  {
+    "label": "Aquarium",
+    "subtitle": "Shops and items",
+    "href": "/shops/aquarium"
+  },
+  {
+    "label": "Museum",
+    "subtitle": "Shops and items",
+    "href": "/shops/museum"
+  },
+  {
+    "label": "Zoo",
+    "subtitle": "Shops and items",
+    "href": "/shops/zoo"
+  },
+  {
+    "label": "Orchard",
+    "subtitle": "Shops and items",
+    "href": "/shops/orchard"
+  }
+]

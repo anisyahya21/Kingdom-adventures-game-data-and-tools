@@ -23,7 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { buildGlobalSearchEntries } from "./global-search";
+import searchEntries from "./global-search-index.json";
 import { NAV_SECTIONS } from "./navigation";
 
 const DESKTOP_TOOLBAR_ICON_SIZE = "md:[&>svg]:size-[30px]";
@@ -179,7 +179,6 @@ export function SiteHeader() {
     };
   }, []);
 
-  const searchEntries = useMemo(() => buildGlobalSearchEntries(), []);
   const filtered = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (terms.length === 0) return [];

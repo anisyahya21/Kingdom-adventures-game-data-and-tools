@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "pnpm run icons:verify && pnpm run browser-runtime:prepare",
+    "predev": "pnpm run icons:verify && pnpm run browser-runtime:prepare && pnpm run seo:prepare",
     "dev": "vite --config vite.config.ts --host 0.0.0.0",
     "prebuild": "pnpm run icons:verify && pnpm run browser-runtime:prepare && pnpm run seo:prepare",
     "browser-runtime:prepare": "node scripts/package-browser-battle-runtime.mjs && python scripts/zip-browser-battle-runtime.py",
