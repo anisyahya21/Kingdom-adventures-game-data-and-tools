@@ -1,3 +1,4 @@
+import { ProgressiveListMore } from "@/components/ui/progressive-list-more";
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import {
@@ -480,7 +481,7 @@ export default function ItemSourcesPage() {
                     ))}
                   </div>
                   {matches.length > catalogLimit && (
-                    <Button variant="outline" onClick={() => setCatalogLimit((limit) => limit + CATALOG_PAGE_SIZE)}>Show more entries</Button>
+                    <ProgressiveListMore visibleCount={catalogLimit} totalCount={matches.length} variant="outline" onMore={() => setCatalogLimit((limit) => limit + CATALOG_PAGE_SIZE)}>Show more entries</ProgressiveListMore>
                   )}
                 </>
               )}

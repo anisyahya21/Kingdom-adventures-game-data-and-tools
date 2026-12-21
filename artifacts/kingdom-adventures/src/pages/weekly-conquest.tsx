@@ -1,3 +1,4 @@
+import { ProgressiveListMore } from "@/components/ui/progressive-list-more";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Diamond, Loader2, MapPin, Trophy } from "lucide-react";
@@ -918,8 +919,8 @@ export default function WeeklyConquestPage() {
                         ))}
                       </ul>
                       {visibleCalendarEntries.length < calendarEntries.length && (
-                        <Button type="button" variant="outline" className="mt-4 min-h-11"
-                          onClick={() => setCalendarLimit((limit) => limit + CALENDAR_PAGE_SIZE)}>Show more events</Button>
+                        <ProgressiveListMore visibleCount={calendarLimit} totalCount={calendarEntries.length} variant="outline" className="mt-4 min-h-11"
+                          onMore={() => setCalendarLimit((limit) => limit + CALENDAR_PAGE_SIZE)}>Show more events</ProgressiveListMore>
                       )}
                     </>
                   ) : <p className="mt-4 text-sm text-muted-foreground">No events recorded for this range.</p>}
