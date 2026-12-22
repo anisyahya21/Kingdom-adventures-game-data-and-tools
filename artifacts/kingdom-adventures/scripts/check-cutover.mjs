@@ -23,7 +23,7 @@ const lists = [
   ["prizes", "/gacha-events", 24],
   ["notifications", "/player-profile?tab=notifications", 12],
 ];
-const scenarios = ["stalled", "map-stalled", "map-corrupt", "api-offline", "offline", "storage", "styles", "integrity", "progressive", "manual", "rewards", "monsters", "cache"];
+const scenarios = ["stalled", "map-stalled", "map-corrupt", "api-offline", "api-stalled", "offline", "storage", "styles", "integrity", "progressive", "manual", "rewards", "monsters", "cache"];
 const need = (name, mode) => (!selected.length || selected.includes(name))
   && !(mode === "media" && ["styles","integrity"].includes(name))
   && !(mode === "full" && ["manual"].includes(name));
@@ -244,16 +244,21 @@ async function check(browser, engine, fixture, name) {
       assert.ok(individual.length >= 180);
       assert.equal(navigations.length,1);
       Object.assign(details, { injected, individual: individual.length, canvas:true, navigations:navigations.length });
-    } else if (name === "api-offline") {
+    } else if (name === "api-offline" || name === "api-stalled") {
       const copies = {
         ka_player_profile_v1: JSON.stringify({ version:1, equipment:{"F/ Wooden Stick":12}, characters:[], valuables:{} }),
         "ka_player_profile_account_data_v1:fixture": JSON.stringify({ version:1, equipment:{"F/ Wooden Stick":27}, characters:[], valuables:{} }),
       };
       await context.addCookies([{ name:"ka_session", value:"fixture", url:base, httpOnly:true }]);
-      await context.route(request => request.origin === base && /^\/(?:ka-api|api)\//.test(request.pathname), route => {
+      fixture.api = (_req,response) => {
         injected++;
-        return route.fulfill({ status:503, json:{ error:"Temporary fixture outage" } });
-      });
+        if (name === "api-stalled") held.push(response);
+        else {
+          response.writeHead(503, { "Content-Type":"application/json" });
+          response.end('{"error":"Temporary fixture outage"}');
+        }
+        return true;
+      };
       await page.goto(base + "/", {waitUntil:"domcontentloaded"});
       await page.waitForFunction(ready);
       await page.evaluate(values => {
@@ -276,7 +281,11 @@ async function check(browser, engine, fixture, name) {
           await item.click();
           assert.equal(await item.getAttribute("title"), "Click to collapse");
         }
-        await page.waitForLoadState("networkidle");
+        if (name === "api-offline") await page.waitForLoadState("networkidle");
+        else {
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+          assert.ok(held.some(r => !r.destroyed && !r.writableEnded), "Expected an unanswered request");
+        }
         assert.deepEqual(await page.evaluate(keys =>
           Object.fromEntries(keys.map(k => [k,localStorage.getItem(k)])),Object.keys(copies)),copies);
       }
@@ -350,6 +359,7 @@ async function check(browser, engine, fixture, name) {
   } finally {
     fixture.fail = () => false;
     fixture.intercept = undefined;
+    fixture.api = undefined;
     for (const res of held) if (!res.destroyed && !res.writableEnded) res.destroy();
     // Close the tab explicitly before removing its Firefox user context.
     try { await page.close(); } finally { await context.close(); }

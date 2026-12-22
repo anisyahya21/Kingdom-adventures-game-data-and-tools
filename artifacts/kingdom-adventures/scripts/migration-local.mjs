@@ -40,7 +40,7 @@ export async function makeFixture({ exhaustive = false, api, mode = "full", veri
   const cache = new Map();
   const logs = [];
   const servers = [];
-  const state = { fail: () => false, manifest, logs, mode };
+  const state = { fail: () => false, manifest, logs, mode, api };
   const dir = await mkdtemp(path.join(dist, "migration-preview-"));
   const close = async () => {
     for (const server of servers) { server.closeAllConnections(); server.close(); }
@@ -65,7 +65,7 @@ export async function makeFixture({ exhaustive = false, api, mode = "full", veri
           res.setHeader("Content-Type", "text/javascript");
           return res.end("");
         } else if (/^\/(?:ka-api|api)\//.test(name)) {
-          if (api && await api(req, res, name)) return;
+          if (state.api && await state.api(req, res, name)) return;
           res.setHeader("Content-Type", "application/json");
           res.setHeader("Cache-Control", "no-store");
           if (name.endsWith("/event-reminders/subscriptions/sync-client-context") && req.method === "POST") {
