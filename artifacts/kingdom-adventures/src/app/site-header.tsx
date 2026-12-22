@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import searchEntries from "./global-search-index.json";
+import { findSearchResults } from "./search-results";
 import { NAV_SECTIONS } from "./navigation";
 
 const DESKTOP_TOOLBAR_ICON_SIZE = "md:[&>svg]:size-[30px]";
@@ -179,14 +180,7 @@ export function SiteHeader() {
     };
   }, []);
 
-  const filtered = useMemo(() => {
-    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    if (terms.length === 0) return [];
-    return searchEntries.filter((entry) => {
-      const searchable = `${entry.label} ${entry.subtitle} ${entry.href.replace(/[-_/]+/g, " ")}`.toLowerCase();
-      return terms.every((term) => searchable.includes(term));
-    }).slice(0, 8);
-  }, [query, searchEntries]);
+  const filtered = useMemo(() => findSearchResults(searchEntries, query), [query]);
 
   useEffect(() => {
     function handleAuthMessage(event: MessageEvent) {

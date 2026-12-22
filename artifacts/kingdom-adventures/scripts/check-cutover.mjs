@@ -356,7 +356,8 @@ async function check(browser, engine, fixture, name) {
       await page.getByRole("button", { name: "Search site", exact: true }).click({timeout:6000});
       await page.locator("#site-search-panel").waitFor({ timeout: 5000 });
       await page.getByRole("textbox", { name: "Search site", exact: true }).fill("Wizard");
-      await page.locator("#site-search-panel").getByRole("button").filter({hasText:"Wizard"}).first().waitFor({timeout:6000});
+      const firstJob = page.locator("#site-search-panel").getByRole("button").filter({hasText:/Job Database/}).first();
+      await firstJob.getByText("Wizard", {exact:true}).waitFor({timeout:6000});
       details.searchUsable = true;
       if (name === "stalled" || name === "styles") {
         assert.ok(held.length > 0);
