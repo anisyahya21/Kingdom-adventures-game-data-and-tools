@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium, firefox } from "playwright-core";
 import { dist } from "./release-assets.mjs";
-import { makeFixture, isolate, launchOptions, ready } from "./migration-local.mjs";
+import { makeFixture, isolate, launchOptions, ready, mapReady } from "./migration-local.mjs";
 
 const engines = { chromium, firefox };
 const selected = process.argv.slice(2);
@@ -210,10 +210,7 @@ async function check(browser, engine, fixture, name) {
     if (name === "map-stalled") {
       await page.goto(base + "/world-map-v2", {waitUntil:"commit"});
       await page.waitForFunction(ready);
-      await page.waitForFunction(() => {
-        const c = document.querySelector('canvas[aria-label="Engine driven map renderer canvas"]');
-        return c?.width && c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(value => value);
-      },null,{timeout:35000});
+      await page.waitForFunction(mapReady,null,{timeout:35000});
       const fallbacks = logs.slice(start).filter(l => l.kind === "candidate" && l.name.startsWith("/static-v/"));
       assert.ok(fallbacks.length > 10, "No local map recovery");
       assert.ok(fallbacks.some(l => l.name.endsWith(".png")));
@@ -244,14 +241,13 @@ async function check(browser, engine, fixture, name) {
           await page.locator('[id^="monster-"]:visible').filter({ hasText: "Skullene" }).first().waitFor();
         }
         if (path === "/world-map-v2") {
-          await page.waitForFunction(() => {
-            const c = document.querySelector('canvas[aria-label="Engine driven map renderer canvas"]');
-            return c?.width && c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(value => value);
-          });
+          await page.waitForFunction(mapReady);
         }
         if (path === "/equipment-stats") {
           await page.getByPlaceholder("Search equipment...").fill("Wooden Stick");
-          await page.locator("tr").filter({hasText:"Wooden Stick"}).first().waitFor();
+          const item = page.getByRole("button", { name: /Wooden Stick/ }).first();
+          await item.click();
+          assert.equal(await item.getAttribute("title"), "Click to collapse");
         }
         await page.waitForLoadState("networkidle");
         assert.deepEqual(await page.evaluate(keys =>

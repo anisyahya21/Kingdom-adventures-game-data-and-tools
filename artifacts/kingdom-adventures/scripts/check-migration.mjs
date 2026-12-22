@@ -5,7 +5,7 @@ import path from "node:path";
 import { chromium, firefox } from "playwright-core";
 import pngjs from "pngjs";
 import { dist, checkedOrigin, verifyMirror, makeRelease } from "./release-assets.mjs";
-import { root, makeFixture, isolate, launchOptions, ready, routes } from "./migration-local.mjs";
+import { root, makeFixture, isolate, launchOptions, ready, mapReady, routes } from "./migration-local.mjs";
 import { checkToolArt } from "./check-tool-art.mjs";
 
 const engines = { chromium, firefox };
@@ -87,10 +87,7 @@ async function inspect(browser, engine, fixture, route, variant, expectFailure =
       result.plannerCalculated = true;
     }
     if (["/world-map-v2", "/world-builder"].includes(route)) {
-      await page.waitForFunction(() => {
-        const c = document.querySelector('canvas[aria-label="Engine driven map renderer canvas"]');
-        return c && c.width && c.height && c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(x => x);
-      });
+      await page.waitForFunction(mapReady);
     }
     const info = await page.evaluate(() => {
       const root = document.querySelector("#root");

@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright-core";
 import { dist } from "./release-assets.mjs";
-import { makeFixture, launchOptions, ready, routes } from "./migration-local.mjs";
+import { makeFixture, launchOptions, ready, mapReady, routes } from "./migration-local.mjs";
 
 // Measure one phone at a time. Parallel browsers compete for CPU, disk and
 // bandwidth and make the before/after comparison meaningless.
@@ -89,13 +89,7 @@ async function measure(route, mode, run) {
     await page.waitForFunction(ready);
     const routeMs = await page.evaluate(() => Math.round(performance.now()));
     if (route === "/world-map-v2") {
-      await page.waitForFunction(() => {
-        const c = document.querySelector('canvas[aria-label="Engine driven map renderer canvas"]');
-        if (!c?.width) return false;
-        const pixels = c.getContext("2d").getImageData(0,0,c.width,c.height).data;
-        for (let i = 3; i < pixels.length; i += 512) if (pixels[i]) return true;
-        return false;
-      });
+      await page.waitForFunction(mapReady);
     }
     if (route === "/icon-library") {
       await page.frameLocator('iframe[title="Icon name library"]').locator("#searchInput").waitFor();

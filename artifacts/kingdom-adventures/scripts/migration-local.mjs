@@ -20,6 +20,20 @@ const assets = path.join(dist, "pages-assets");
 export const ready = () => document.querySelector("#root")?.hasAttribute("data-client-route")
   && !document.querySelector("[data-route-loading]") && document.querySelector("#root")?.innerText.length > 10;
 
+// Before the terrain arrives the renderer already fills the canvas with
+// opaque water. A nonzero alpha or a single painted pixel is insufficient.
+export function mapReady() {
+  const c = document.querySelector('canvas[aria-label="Engine driven map renderer canvas"]');
+  if (!c?.width || !c.height || !c.parentElement.querySelector(':scope > img[aria-hidden="true"]')) return false;
+  const pixels = new Uint32Array(c.getContext("2d").getImageData(0,0,c.width,c.height).data.buffer);
+  const colors = new Set();
+  for (let i=0; i<pixels.length; i+=37) {
+    colors.add(pixels[i]);
+    if (colors.size > 100) return true;
+  }
+  return false;
+}
+
 export async function makeFixture({ exhaustive = false, api, mode = "full", verifiedFingerprint } = {}) {
   const local = { local: true, exhaustive };
   const manifest = JSON.parse(await readFile(path.join(assets, "ka-release.json")));
