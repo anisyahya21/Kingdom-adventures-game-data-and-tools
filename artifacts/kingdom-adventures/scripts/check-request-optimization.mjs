@@ -55,7 +55,7 @@ try {
     mkdirSync(path.join(fixture, dir)); writeFileSync(path.join(fixture, dir, 'a.png'), 'original');
   }
   writeFileSync(path.join(fixture, 'website_icons/preview.html'),
-    '<img src="equipment/a.png"><img class="thumb" src="items/b.png"><script>fetch("/ka-api/ka/shared")</script>');
+    '<img src="equipment/a.png"><img class="thumb" src="items/Storage_(Grass).png"><script>fetch("/ka-api/ka/shared")</script>');
   const first = await assetVersion(fixture);
   assert.equal(await assetVersion(fixture), first);
   writeFileSync(path.join(fixture, 'world-assets/a.png'), 'updated');

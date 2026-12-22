@@ -63,6 +63,19 @@ async function measure(route, mode, run) {
     await cdp.send("Network.emulateNetworkConditions", conditions.network);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: conditions.cpu });
     const errors = [];
+    const pending = new Set();
+    let activeAt = Date.now();
+    page.on("request", r => {
+      if (r.url().startsWith("http://")) {
+        pending.add(r);
+        activeAt = Date.now();
+      }
+    });
+    const finished = request => {
+      if (pending.delete(request)) activeAt = Date.now();
+    };
+    page.on("requestfinished", finished);
+    page.on("requestfailed", finished);
     page.on("pageerror", e => errors.push(e.message.slice(0, 200)));
     page.on("response", r => {
       if (r.status() >= 400 && r.url().startsWith("http://")) errors.push(r.status() + " " + r.url());
@@ -84,7 +97,13 @@ async function measure(route, mode, run) {
     }
     const usableMs = await page.evaluate(() => new Promise(resolve =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve(Math.round(performance.now()))))));
-    await page.waitForLoadState("networkidle");
+    // Loaders can start another phase after the browser first signalled idle.
+    // Account for those requests before closing this context and starting the next.
+    const limit = Date.now() + 75000;
+    while (pending.size || Date.now() - activeAt < 700) {
+      if (Date.now() > limit) throw Error("Resources did not settle on " + route);
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
     const metrics = await page.evaluate(() => {
       const tasks = window.kaTiming.tasks;
       const resources = performance.getEntriesByType("resource").filter(e => e.responseEnd && e.name.startsWith("http://"));
@@ -101,6 +120,9 @@ async function measure(route, mode, run) {
       };
     });
     const requests = fixture.logs.slice(offset);
+    assert.ok(requests.every(x => x.kind === mode || (mode === "candidate" && x.kind === "mirror")),
+      "Request from a different run. Isolate " + route);
+    const primaryStatic = requests.filter(x => x.kind === "candidate" && /^\/(?:assets|static-v)\//.test(x.name)).map(x => x.name);
     const primary = requests.filter(r => r.kind !== "mirror").length;
     const bytes = requests.reduce((n,x) => n + (x.bytes || 0), 0);
     const primaryBytes = requests.reduce((n,x) => n + (x.kind !== "mirror" ? x.bytes || 0 : 0), 0);
@@ -120,7 +142,7 @@ async function measure(route, mode, run) {
     assert.deepEqual(errors, []);
     if (mode === "candidate") assert.ok(requests.length > primary);
     return { route, mode, run, routeMs, usableMs, searchPaintMs, ...metrics,
-      primary, mirror: requests.length - primary, bytes, primaryBytes };
+      primary, primaryStatic, mirror: requests.length - primary, bytes, primaryBytes };
   } finally { await context.close(); }
 }
 try {

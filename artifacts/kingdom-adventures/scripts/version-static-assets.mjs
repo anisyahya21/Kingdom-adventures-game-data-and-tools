@@ -71,9 +71,10 @@ export function versionStaticAssets({ artwork = false } = {}) {
         // The generated library is an independent document with its own API
         // request. Keep the iframe here and version only its local images.
         const library = await readFile(path.join(output, 'website_icons/preview.html'), 'utf8');
-        const preview = library.replace(/<img\b([^>]*?)\bsrc="([\w/-]+\.png)"/gi,
+        const preview = library.replace(/<img\b([^>]*?)\bsrc="([\w/() -]+\.png)"/gi,
           (_, attrs, src) => `<img${attrs}loading="lazy" decoding="async" src="/static-v/${version}/website_icons/${src}"`);
         if (preview === library) throw Error('Expected local icons in the generated gallery');
+        if (/<img\b[^>]*\bsrc="(?!\/static-v\/)[^"]+"/i.test(preview)) throw Error('Unversioned gallery image');
         await writeFile(path.resolve(config.root, config.build.outDir, 'icon-library-preview.html'), preview);
         const artOutput = path.resolve(config.root, config.build.outDir, 'static-v', artVersion);
         await Promise.all([...artworkDirectories, thumbnail].map(entry => cp(
