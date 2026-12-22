@@ -96,6 +96,9 @@ async function rewards(page, base) {
   assert.match(await modal.innerText(), /Level|Lv/i);
   await page.keyboard.press("Escape");
   await modal.waitFor({ state: "hidden" });
+  // Radix dispatches onCloseAutoFocus from a timer after the dialog unmounts.
+  // Require the exact tile to regain focus before proceeding or scrolling.
+  await page.waitForFunction(el => el === document.activeElement, await row.elementHandle(), { timeout: 1000 });
   assert.equal(await row.evaluate(el => document.activeElement === el), true);
   // Exercise all rows, including the horizontally hidden side of the map.
   const positions = await grid.evaluate(el => {
