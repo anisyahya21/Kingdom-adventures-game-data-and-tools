@@ -3,6 +3,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { fetchPrevious, packPrevious, stagePrevious } from "./previous-client.mjs";
 
 export const dist = path.resolve(import.meta.dirname, "../dist");
 const publicRoot = path.join(dist, "public");
@@ -49,7 +50,8 @@ export async function makeRelease(copy = false) {
       ? !/\.worker-[\w-]+\.js$/.test(name) && /\.(js|css|txt|png|svg|webp|woff2?)$/.test(name)
       : /\.(png|jpg|webp|svg|inf|opt|seb|bin|txt)$/.test(name) || name.endsWith("/character-rules.json")
   ).sort();
-  if (!names.length || names.length + 3 > 20000) throw Error("Unexpected Pages file count " + names.length);
+  // Reserve space for the manifest, _headers, 404.html and old-client archive.
+  if (!names.length || names.length + 4 > 20000) throw Error("Unexpected Pages file count " + names.length);
   if (copy) {
     await rm(pages, { recursive: true, force: true });
     const dirs = [...new Set(names.map(name => path.dirname(name)))];
@@ -205,6 +207,21 @@ function installFallback(origin, full) {
   });
 }
 
+// A static cross-origin modulepreload is fetched even after the marker
+// has been removed. On WebKit those hung requests can also block the
+// local retry. Select the same host for preloads and the entry module.
+function preloadModules(modules) {
+  const origin = document.querySelector('meta[name="ka-asset-origin"]')?.content ?? "";
+  for (const [path, integrity] of modules) {
+    const link = document.createElement("link");
+    link.rel = "modulepreload";
+    link.crossOrigin = "anonymous";
+    link.integrity = integrity;
+    link.href = origin + path;
+    document.head.appendChild(link);
+  }
+}
+
 function startModule(path, integrity) {
   const marker = document.querySelector('meta[name="ka-asset-origin"]');
   const script = document.createElement("script");
@@ -231,13 +248,18 @@ export function rewriteDocument(html, origin, manifest, gallery = false, mode = 
     const entry = html.match(/<script type="module" crossorigin src="(\/assets\/[\w-]+\.js)"><\/script>/);
     if (!entry || !files[entry[1]]) throw Error("Expected an original Vite entry");
     const sri = "sha256-" + files[entry[1]].sha256;
+    const modules = [[entry[1], sri]];
     document = document
+      .replace(/<link rel="modulepreload" crossorigin href="(\/assets\/[\w-]+\.js)"\s*\/?>/g, (_, src) => {
+        modules.push([src, "sha256-" + files[src].sha256]);
+        return "";
+      })
       // Firefox can keep modules blocked on the original stylesheet even
       // after changing its href. Keep the render-blocking CSS first-party.
-      .replace(/<link ([^>]*?)href="(\/assets\/[^"]+)"/g, (_, attrs, src) =>
-        '<link ' + attrs + 'integrity="sha256-' + files[src].sha256 + '" href="' + (src.endsWith(".css") ? "" : origin) + src + '"')
+      .replace(/<link ([^>]*?)href="(\/assets\/[^"]+\.css)"/g, (_, attrs, src) =>
+        '<link ' + attrs + 'integrity="sha256-' + files[src].sha256 + '" href="' + src + '"')
       .replace(entry[0],
-        '<link rel="modulepreload" crossorigin integrity="' + sri + '" href="' + origin + entry[1] + '">' +
+        '<script>(' + preloadModules.toString() + ')(' + JSON.stringify(modules) + ')</script>' +
         '<script type="module">(' + startModule.toString() + ')(' +
         JSON.stringify(entry[1]) + ',' + JSON.stringify(sri) + ')</script>');
   }
@@ -264,25 +286,35 @@ export async function prepareDocuments(origin, manifest, output = publicRoot, mo
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  const preserve = process.env.KA_KEEP_PREVIOUS_CLIENT === "1";
+  if (process.argv[2] !== "activate" && (await readFile(path.join(publicRoot,"index.html"),"utf8")).includes('name="ka-asset-origin"')) {
+    throw Error("Use the original same-origin build for packing and verification");
+  }
   if (process.argv[2] === "pack") {
+    const previous = process.env.KA_PREVIOUS_PUBLIC_DIR;
+    if (preserve && !previous) throw Error("Set KA_PREVIOUS_PUBLIC_DIR to the reviewed previous build");
     const manifest = await makeRelease(true);
+    const handoff = preserve ? await packPrevious(previous,pages) : null;
     const rows = Object.values(manifest.files);
-    console.log(JSON.stringify({ pages, files: rows.length + 3, bytes: rows.reduce((n, r) => n + r.bytes, 0),
-      largest: Math.max(...rows.map(r => r.bytes)), fingerprint: manifest.fingerprint }));
+    console.log(JSON.stringify({ pages, files: rows.length + 3 + Number(preserve), bytes: rows.reduce((n, r) => n + r.bytes, 0),
+      largest: Math.max(handoff?.packageBytes || 0,...rows.map(r => r.bytes)), fingerprint: manifest.fingerprint, handoff }));
   } else if (process.argv[2] === "verify") {
     const origin = checkedOrigin(process.env.KA_ASSET_ORIGIN);
     const manifest = await makeRelease();
     const verified = await verifyMirror(origin, manifest, { exhaustive: process.argv.includes("--all") });
-    console.log(JSON.stringify({ origin, verified, fingerprint: manifest.fingerprint }));
+    const previous = preserve ? (await fetchPrevious(origin)).size : 0;
+    console.log(JSON.stringify({ origin, verified, fingerprint: manifest.fingerprint, previous }));
   } else if (process.argv[2] === "activate") {
+    if (preserve && !process.env.KA_ASSET_ORIGIN) throw Error("Previous client requested without a pinned release");
     if (process.env.KA_ASSET_ORIGIN) {
       const origin = checkedOrigin(process.env.KA_ASSET_ORIGIN);
       const mode = process.env.KA_ASSET_MODE || "media";
       if (mode !== "media" && mode !== "full") throw Error("KA_ASSET_MODE must be media or full");
       const manifest = await makeRelease();
       const verified = await verifyMirror(origin, manifest);
+      const previous = preserve ? await stagePrevious(await fetchPrevious(origin), publicRoot) : null;
       const documents = await prepareDocuments(origin, manifest, publicRoot, mode);
-      console.log(JSON.stringify({ origin, mode, verified, documents, fingerprint: manifest.fingerprint }));
+      console.log(JSON.stringify({ origin, mode, verified, documents, fingerprint: manifest.fingerprint, previous }));
     } else console.log("Using same-origin assets");
   } else throw Error("Expected pack, verify or activate");
 }

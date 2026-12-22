@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { chromium, firefox } from "playwright-core";
+import { engines, phoneContext, reportPrefix } from "./migration-browsers.mjs";
 import pngjs from "pngjs";
 import { dist } from "./release-assets.mjs";
 import { isolate, launchOptions, makeFixture, ready } from "./migration-local.mjs";
@@ -13,8 +13,8 @@ const data = path.join(project,"RE-evidence/20260920-battle-regression-pass/fixt
 const { record } = JSON.parse(await readFile(data, "utf8"));
 assert.ok(record?.replay?.units?.length > 1);
 const started = Date.now();
-const file = path.join(dist, "migration-replay.json");
-const report = { status:"running", total:4, checks:[], failures:[] };
+const file = path.join(dist, reportPrefix + "migration-replay.json");
+const report = { status:"running", total:2*Object.keys(engines).length, checks:[], failures:[] };
 async function save() {
   report.elapsedSeconds = (Date.now() - started)/1000;
   report.completed = report.checks.length + report.failures.length;
@@ -24,10 +24,19 @@ async function save() {
 }
 async function inspect(browser, fixture) {
   const offset = fixture.logs.length;
-  const context = await browser.newContext({ viewport:{width:390,height:844},serviceWorkers:"block" });
+  const context = await browser.newContext({ ...phoneContext(browser),serviceWorkers:"block" });
   await isolate(context,fixture);
   const page = await context.newPage();
   const errors = [];
+  const pending = new Set();
+  const assets = new Set();
+  page.on("request", r => {
+    if (r.url().startsWith("http://")) pending.add(r);
+  });
+  page.on("requestfinished", r => {
+    if (pending.delete(r)) assets.add(new URL(r.url()).pathname);
+  });
+  page.on("requestfailed", r => pending.delete(r));
   page.on("pageerror", e => errors.push(e.message.slice(0,160)));
   page.on("response", r => {
     if (r.status()>=400 && r.url().startsWith("http://")) errors.push(r.status()+" "+new URL(r.url()).pathname);
@@ -41,10 +50,30 @@ async function inspect(browser, fixture) {
     await page.waitForFunction(ready);
     const root = page.locator('[data-generated-replay="loaded"]');
     await root.waitFor();
+    const settled = async () => {
+      try {
+        await page.waitForLoadState("networkidle");
+        await page.waitForFunction(count => {
+          const scene = document.querySelector(".ka-frame__stage");
+          return scene?.querySelectorAll("[data-unit-root]").length === count &&
+            [...scene.querySelectorAll("img")].every(i => i.complete && i.naturalWidth > 0);
+        }, record.replay.units.length);
+      } catch (error) {
+        const state = await root.evaluate(el => ({
+          units:el.querySelectorAll("[data-unit-root]").length,
+          tick:el.dataset.generatedTick,playing:el.dataset.generatedPlaying,
+          images:[...el.querySelectorAll("img")].filter(i => !i.complete || !i.naturalWidth).length
+        })).catch(()=>({ missing:true }));
+        console.error("Replay did not settle",JSON.stringify({
+          state,assets:assets.size,pending:[...pending].slice(0,8).map(r=>new URL(r.url()).pathname),errors
+        }));
+        throw error;
+      }
+    };
     const action = name => root.locator('[data-action="'+name+'"]');
     const tick = async () => Number(await root.getAttribute("data-generated-tick"));
     await action("restart").click();
-    await page.waitForLoadState("networkidle");
+    await settled();
     const initial = await tick();
     const max = Number(await root.getAttribute("data-generated-max-tick"));
     assert.equal(initial,Number(await root.getAttribute("data-generated-min-tick")));
@@ -75,7 +104,7 @@ async function inspect(browser, fixture) {
     assert.equal(await tick(),initial);
     await seek.press("PageUp");
     assert.ok(await tick()>initial);
-    await page.waitForLoadState("networkidle");
+    await settled();
     const moved = JSON.stringify(await state()) !== JSON.stringify(beginning);
     assert.ok(moved);
     assert.equal(await actors.locator('img').evaluateAll(nodes => nodes.filter(i => i.complete && !i.naturalWidth).length),0);
@@ -95,7 +124,7 @@ async function inspect(browser, fixture) {
     assert.deepEqual(errors,[]);
     const remote = fixture.logs.slice(offset).filter(l => l.kind==="mirror");
     assert.ok(remote.length>0 && remote.every(l => l.method==="GET" && !l.cookie));
-    return { count, initial, advanced, max, moved, changed, controls:backgrounds.length, mirrorRequests:remote.length };
+    return { count, initial, advanced, max, moved, changed, controls:backgrounds.length, mirrorRequests:remote.length, completedPaths:assets.size };
   } finally {
     try { await page.close(); } finally { await context.close(); }
   }
@@ -107,7 +136,7 @@ for (const mode of ["media","full"]) {
   report.fingerprint ??= fixture.manifest.fingerprint;
   assert.equal(report.fingerprint,fixture.manifest.fingerprint);
   try {
-    for (const [engine,type] of Object.entries({chromium,firefox})) {
+    for (const [engine,type] of Object.entries(engines)) {
       const browser = await type.launch(launchOptions(engine));
       try {
         report.checks.push({mode,engine,...await inspect(browser,fixture)});

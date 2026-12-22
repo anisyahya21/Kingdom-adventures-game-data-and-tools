@@ -6,10 +6,12 @@ import { dist, headers, immutable, prepareDocuments, verifyMirror } from "./rele
 
 const app = path.join(dist, "..");
 const config = JSON.parse(await readFile(path.join(app, "vercel.json")));
+const retained = config.rewrites.filter(r=>r.source.startsWith("/static-v/") && r.source.endsWith("/:rest*"));
 const types = {
   ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg",
   ".svg": "image/svg+xml", ".webp": "image/webp", ".txt": "text/plain", ".json": "application/json",
   ".html": "text/html", ".wasm": "application/wasm", ".xml": "application/xml", ".woff2": "font/woff2",
+  ".mp4": "video/mp4", ".gif": "image/gif", ".mp3": "audio/mpeg",
 };
 const rules = config.rewrites.filter(r => r.destination.startsWith("/_search") && !r.source.includes(":"));
 export const routes = ["/", ...rules.map(r => r.source)];
@@ -54,6 +56,12 @@ export async function makeFixture({ exhaustive = false, api, mode = "full", veri
         const remote = kind === "mirror";
         const entry = { kind, name, method: req.method, cookie: !!req.headers.cookie };
         logs.push(entry);
+        const override = state.initialFiles?.get(kind + name);
+        if (override) {
+          if (remote) res.setHeader("Access-Control-Allow-Origin","*");
+          res.writeHead(200, {"Content-Type":override.type,"Cache-Control":"no-store"});
+          return res.end(override.body);
+        }
         if (state.missing?.(name)) {
           if (remote) res.setHeader("Access-Control-Allow-Origin","*");
           res.writeHead(404, { "Content-Type":"text/plain", "Cache-Control":"no-store" });
@@ -94,6 +102,16 @@ export async function makeFixture({ exhaustive = false, api, mode = "full", veri
         if (!remote && (target === "/index.html" || target.startsWith("/_search/") || target === "/404.html" || target === "/icon-library-preview.html")) {
           if (kind === "candidate") base = dir;
         }
+        if (!remote && state.previousRoot) {
+          base = state.previousRoot;
+          if (target.startsWith("/_search/")) target = "/index.html";
+        } else if (!remote && state.previousAssets) {
+          if (state.previousAssets.has(name)) base = dir;
+          for (const rule of retained) {
+            const prefix = rule.source.slice(0,-6);
+            if (name.startsWith(prefix)) target = rule.destination.slice(0,-6)+name.slice(prefix.length);
+          }
+        }
         const file = path.resolve(base, "." + target);
         if (!file.startsWith(base + path.sep)) { res.statusCode = 403; return res.end(); }
         const ext = path.extname(file);
@@ -111,6 +129,24 @@ export async function makeFixture({ exhaustive = false, api, mode = "full", veri
         }
         res.setHeader("Content-Type", types[ext] ?? "application/octet-stream");
         res.setHeader("Cache-Control", /^\/(static-v|assets)\//.test(name) ? immutable : "no-store");
+        // Browsers probe a video's header and tail separately. Serve real
+        // byte ranges instead of a fresh full download for every probe.
+        if (ext === ".mp4") {
+          res.setHeader("Accept-Ranges","bytes");
+          const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || "");
+          if (range) {
+            const start = Number(range[1]);
+            const end = range[2] ? Math.min(Number(range[2]),data.length-1) : data.length-1;
+            if (start>end) {
+              res.writeHead(416,{"Content-Range":"bytes */"+data.length});
+              return res.end();
+            }
+            res.statusCode = 206;
+            res.setHeader("Content-Range","bytes "+start+"-"+end+"/"+data.length);
+            data = data.subarray(start,end+1);
+          }
+          res.setHeader("Content-Length",data.length);
+        }
         if (gzip) res.setHeader("Content-Encoding", "gzip");
         entry.bytes = data.length;
         res.end(data);

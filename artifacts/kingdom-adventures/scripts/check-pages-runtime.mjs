@@ -5,6 +5,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import path from "node:path";
 import { dist, headers, immutable, makeRelease } from "./release-assets.mjs";
+import { previousFiles, previousPackage } from "./previous-client.mjs";
 
 // Exercise Wrangler's own Pages asset handler and _headers parser in-process.
 // No listener, login, proxy, deployment or provider requests.
@@ -74,6 +75,17 @@ try {
   assert.equal(response.headers.get("cache-control"),"no-store");
   assert.equal(await response.text(),JSON.stringify(manifest));
   assert.equal(await readFile(path.join(directory,"ka-release.json"),"utf8"),JSON.stringify(manifest));
+  const handoff = await get("/" + previousPackage);
+  if (handoff.status === 200) {
+    assert.equal(handoff.headers.get("set-cookie"),null);
+    assert.equal(handoff.headers.get("access-control-allow-origin"),"*");
+    const data = Buffer.from(await handoff.arrayBuffer());
+    assert.deepEqual(data,await readFile(path.join(directory,previousPackage)));
+    report.retainedModules = previousFiles(data).size;
+  } else {
+    assert.equal(handoff.status,404);
+    assert.notEqual(process.env.KA_KEEP_PREVIOUS_CLIENT,"1","Missing previous client");
+  }
   for (const name of ["/assets/missing-test.js","/_headers","/ka-api/auth/session","/event-reminder-sw.js"]) {
     assert.equal((await get(name)).status,404,name);
   }

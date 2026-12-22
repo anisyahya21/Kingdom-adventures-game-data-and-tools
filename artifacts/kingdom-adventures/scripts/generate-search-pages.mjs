@@ -6,6 +6,7 @@ import { getSeoMeta, getDocumentTitle, getShareImageUrl, SITE_NAME, SITE_URL, en
 import { LEGACY_TOOL_TABS, ROUTE_ALIASES, isIndexablePage } from "../src/app/seo-policy.ts";
 import { SHOP_RECORDS } from "../src/lib/shop-utils.ts";
 import { buildGlobalSearchEntries } from "../src/app/global-search.ts";
+import { previousRules } from "./previous-client.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(root, "dist/public");
@@ -98,6 +99,7 @@ await Promise.all([
 const vercel = JSON.parse(await readFile(path.join(root, "vercel.json"), "utf8"));
 const expectedRewrites = [
   ...vercel.rewrites.filter(rule => rule.source === "/optimizer-research/v1" || rule.source.startsWith("/api/") || rule.source.startsWith("/ka-api/")),
+  ...previousRules,
   ...rewrites,
   { source: "/guides/:slug", destination: "/_search/community-guide.html" },
 ];

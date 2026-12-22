@@ -2,13 +2,12 @@ import assert from "node:assert/strict";
 import { availableParallelism, freemem } from "node:os";
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { chromium, firefox } from "playwright-core";
+import { engines, phoneContext, reportPrefix } from "./migration-browsers.mjs";
 import pngjs from "pngjs";
 import { dist, checkedOrigin, verifyMirror, makeRelease } from "./release-assets.mjs";
 import { root, makeFixture, isolate, launchOptions, ready, mapReady, routes } from "./migration-local.mjs";
 import { checkToolArt } from "./check-tool-art.mjs";
 
-const engines = { chromium, firefox };
 const testRoutes = process.argv.slice(2);
 const full = testRoutes.length === 0;
 const mode = process.env.KA_CHECK_RELEASE || "full";
@@ -16,13 +15,15 @@ const screens = new Set(["/jobs", "/monsters", "/equipment-stats", "/eggs", "/ma
 assert.ok(["media", "full"].includes(mode));
 const selected = full ? routes : testRoutes;
 const cores = availableParallelism();
-const parallel = Math.max(1, Math.min(8, Math.floor(cores * 0.6), Math.floor((freemem() / (2 ** 30) - 4.5) / 0.8)));
+const requested = Number(process.env.KA_ROUTE_WORKERS || (engines.webkit ? 4 : 8));
+assert.ok(Number.isInteger(requested) && requested > 0 && requested <= 16);
+const parallel = Math.max(1, Math.min(requested, Math.floor(cores * 0.6), Math.floor((freemem() / (2 ** 30) - 4.5) / (engines.webkit ? 1.15 : 0.8))));
 const checks = [];
 const results = [];
 const errors = [];
 const started = Date.now();
-const file = path.join(dist, "migration-" + (mode === "media" ? "media-" : "") + (full ? "check" : "subset") + ".json");
-const engineList = process.env.KA_TEST_ENGINES?.split(",") ?? Object.keys(engines);
+const file = path.join(dist, reportPrefix + "migration-" + (mode === "media" ? "media-" : "") + (full ? "check" : "subset") + ".json");
+const engineList = Object.keys(engines);
 const total = selected.length * engineList.length;
 let writes = Promise.resolve();
 async function save(status) {
@@ -37,7 +38,7 @@ async function save(status) {
 }
 
 async function inspect(browser, engine, fixture, route, variant, expectFailure = false) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+  const context = await browser.newContext({ ...phoneContext(browser), serviceWorkers: "block" });
   await isolate(context, fixture);
   // Use two distinct sites, as with vercel.app and pages.dev.
   await context.addCookies([{ name: "ka_session", value: "local-only", url: fixture[variant], httpOnly: true }]);
@@ -77,6 +78,13 @@ async function inspect(browser, engine, fixture, route, variant, expectFailure =
       await search.press("End");
       const statue = gallery.locator('img[alt="Kairo King Statue"]');
       await statue.scrollIntoViewIfNeeded();
+      // Scrolling promotes a lazy image. WebKit cancels decode requests made
+      // before it finishes selecting the source.
+      await page.waitForFunction(() => {
+        const doc = document.querySelector('iframe[title="Icon name library"]')?.contentDocument;
+        const img = doc?.querySelector('img[alt="Kairo King Statue"]');
+        return img?.complete && img.naturalWidth > 0;
+      });
       await statue.evaluate(i => i.decode());
       if (await gallery.locator('.icon-card[data-category]:not(.hidden)').count() !== 1) failures.push("Gallery filter failed");
       result.gallery = { count, initialImages, searchedLastIcon: true };
@@ -139,7 +147,11 @@ async function inspect(browser, engine, fixture, route, variant, expectFailure =
   result.remote = requests.filter(r => r.remote).length;
   result.primary = requests.length - result.remote;
   result.primaryPaths = [...new Set(requests.filter(r => !r.remote).map(r => r.p))].slice(0, 20);
-  if (variant === "candidate" && !result.remote) failures.push("No requests to mirror");
+  // This standalone page has no header or artwork. Some browsers also
+  // skip the favicon. Never allow versioned media to silently stay local.
+  const noArtwork = mode === "media" && route === "/event-reminders" && result.images === 0 &&
+    !requests.some(r => r.p.startsWith("/static-v/") || /^\/assets\/.*\.txt$/.test(r.p));
+  if (variant === "candidate" && !result.remote && !noArtwork) failures.push("No requests to mirror");
   return result;
 }
 

@@ -32,6 +32,7 @@ try {
       assert.equal(title, getDocumentTitle(getSeoMeta(pathname).title));
       assert.equal((title.match(/Kingdom Adventurers/g) || []).length, 1, 'Avoid repeating the game name in titles');
       assert.ok(!html.includes('data-search-summary'));
+      assert.doesNotMatch(html, /blob:(?:https?:|null\/)/i, 'No build-only object URLs in published HTML');
       if(isIndexablePage(pathname)) {
         assert.ok(html.includes('data-prerendered-page='), `No actual application HTML: ${pathname}`);
         assert.ok(!/http:\/\/127\.0\.0\.1:\d+/.test(html), `Local build URL leaked into page HTML: ${pathname}`);

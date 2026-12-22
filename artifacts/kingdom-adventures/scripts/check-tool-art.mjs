@@ -4,6 +4,7 @@ import path from "node:path";
 import pngjs from "pngjs";
 import { atlasNames, packAtlas } from "./package-tool-art.mjs";
 import { makeMapSprites } from "./package-map-sprites.mjs";
+import { validatePng } from "./sprite-png.mjs";
 
 const { PNG } = pngjs;
 const root = path.resolve(import.meta.dirname, "..");
@@ -36,11 +37,20 @@ export async function checkToolArt(output) {
   assert.ok(bytes.equals(packed.bytes));
   let offset = 4 + bytes.readUInt32LE(0);
   const files = JSON.parse(bytes.subarray(4,offset).toString());
+  let restored = 0;
   for (const [file,n] of files) {
     const original = await readFile(path.join(pub,"world-assets",file));
-    assert.ok(bytes.subarray(offset,offset+n).equals(original),"Changed map sprite " + file);
+    const sprite = bytes.subarray(offset,offset+n);
+    validatePng(sprite,file);
+    assert.ok(sprite.subarray(0,original.length).equals(original),"Changed map sprite " + file);
+    if (n !== original.length) {
+      assert.equal(sprite.subarray(original.length).toString("hex"),"ae426082");
+      restored++;
+    }
+    assert.deepEqual(sprite,await readFile(path.join(output,"world-assets",file)));
     offset += n;
   }
   assert.equal(offset,bytes.length);
-  return { regions, pixels, allSourcePixelsMatch: true, exactSprites:files.length, mapBundleBytes:bytes.length };
+  return { regions, pixels, allSourcePixelsMatch: true, sprites:files.length, restoredSpriteEndChecksums:restored,
+    exactSprites:files.length-restored, mapBundleBytes:bytes.length };
 }

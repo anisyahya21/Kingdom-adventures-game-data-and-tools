@@ -167,6 +167,9 @@ export default defineConfig({
     allowedHosts: true,
   },
   define: {
+    // The deployed HTTPS app always uses first-party API rewrites. A
+    // development-only URL must not change the pinned build on Vercel.
+    ...(process.env.VERCEL === "1" ? { "import.meta.env.VITE_API_BASE_URL": "undefined" } : {}),
     __WORLD_SPRITE_METADATA__: JSON.stringify(process.env.NODE_ENV === "production" ? worldSpriteMetadata() : null),
   },
 });

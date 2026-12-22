@@ -2,14 +2,13 @@ import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 import { availableParallelism, freemem } from "node:os";
 import path from "node:path";
-import { chromium, firefox } from "playwright-core";
+import { engines, phoneContext, reportPrefix } from "./migration-browsers.mjs";
 import { dist } from "./release-assets.mjs";
 import { makeFixture, isolate, launchOptions, ready, mapReady } from "./migration-local.mjs";
 
-const engines = { chromium, firefox };
 const selected = process.argv.slice(2);
 const started = Date.now();
-const file = path.join(dist, selected.length ? "cutover-subset.json" : "cutover-check.json");
+const file = path.join(dist, reportPrefix + (selected.length ? "cutover-subset.json" : "cutover-check.json"));
 const report = { status: "running", checks: [], failures: [] };
 const jobs = ["media","full"].flatMap(mode => Object.entries(engines).map(([engine, browserType]) => ({ mode, engine, browserType })));
 const configured = Number(process.env.KA_CUTOVER_WORKERS ?? 4);
@@ -23,7 +22,7 @@ const lists = [
   ["prizes", "/gacha-events", 24],
   ["notifications", "/player-profile?tab=notifications", 12],
 ];
-const scenarios = ["stalled", "map-stalled", "map-corrupt", "api-offline", "api-stalled", "offline", "storage", "styles", "integrity", "progressive", "manual", "rewards", "monsters", "cache"];
+const scenarios = ["stalled", "map-stalled", "map-corrupt", "api-offline", "api-stalled", "weekly", "offline", "storage", "styles", "integrity", "progressive", "manual", "rewards", "monsters", "cache"];
 const need = (name, mode) => (!selected.length || selected.includes(name))
   && !(mode === "media" && ["styles","integrity"].includes(name))
   && !(mode === "full" && ["manual"].includes(name));
@@ -168,23 +167,36 @@ async function check(browser, engine, fixture, name) {
   const held = [];
   let injected = 0;
   const context = await browser.newContext({
-    viewport: { width: 390, height: 844 }, serviceWorkers: name === "offline" ? "allow" : "block",
+    ...phoneContext(browser), serviceWorkers: name === "offline" ? "allow" : "block",
   });
   // Browser routing disables caching. For the Chrome cache check use the
   // launch-time loopback DNS boundary and CDP's HTTPS request block instead.
   if (name !== "cache" || engine !== "chromium") await isolate(context, fixture);
   const page = await context.newPage();
+  const details = {};
   const errors = [];
   const navigations = [];
-  page.on("pageerror", e => errors.push(e.message.slice(0,200)));
-  page.on("request", r => { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) navigations.push(r.url()); });
+  const retryModules = [];
+  page.on("pageerror", e => {
+    // WebKit reports the browser's deliberate SRI rejection as a page
+    // error. The injected module itself must never run.
+    if (engine === "webkit" && name === "integrity" && injected &&
+        e.message === "Cannot load script due to integrity mismatch") {
+      details.integrityRejections = (details.integrityRejections ?? 0) + 1;
+    } else errors.push(e.message.slice(0,200));
+  });
+  page.on("request", r => {
+    if (r.isNavigationRequest() && r.frame() === page.mainFrame()) navigations.push(r.url());
+    if (navigations.length > 1 && r.url().startsWith(fixture.mirror + "/assets/") && r.url().endsWith(".js")) {
+      retryModules.push(r.url());
+    }
+  });
   page.on("response", r => {
     const u = new URL(r.url());
     if (name === "api-offline" && r.status() === 503 && /^\/(?:ka-api|api)\//.test(u.pathname)) return;
     if (r.status() >= 400 && u.origin === base) errors.push(r.status() + " " + u.pathname);
   });
   page.setDefaultTimeout(20000);
-  const details = {};
   try {
     if (name === "stalled" || name === "styles" || name === "map-stalled") {
       fixture.intercept = (pathname, response) => {
@@ -244,6 +256,18 @@ async function check(browser, engine, fixture, name) {
       assert.ok(individual.length >= 180);
       assert.equal(navigations.length,1);
       Object.assign(details, { injected, individual: individual.length, canvas:true, navigations:navigations.length });
+    } else if (name === "weekly") {
+      await page.clock.setFixedTime(new Date("2026-12-22T10:00:00Z"));
+      await page.goto(base + "/", {waitUntil:"domcontentloaded"});
+      await page.waitForFunction(ready);
+      await page.getByRole("button",{name:"Show Weekly Conquest timer"}).click();
+      const card = page.locator('a[href="/weekly-conquest"]').filter({has:page.locator("h3")}).first();
+      await card.waitFor();
+      await page.waitForFunction(() => [...document.querySelectorAll('a[href="/weekly-conquest"]')].some(a =>
+        a.querySelector("h3") && !/Loading|Unavailable|Unable to load/i.test(a.innerText) && /\d/.test(a.innerText)));
+      const downloaded = logs.slice(start).filter(r=>r.kind==="mirror" && /weekly-conquest-(lookup|schedule)-.*\.txt$/.test(r.name));
+      assert.equal(downloaded.length,2);
+      details.timer = await card.innerText();
     } else if (name === "api-offline" || name === "api-stalled") {
       const copies = {
         ka_player_profile_v1: JSON.stringify({ version:1, equipment:{"F/ Wooden Stick":12}, characters:[], valuables:{} }),
@@ -304,7 +328,7 @@ async function check(browser, engine, fixture, name) {
         await cdp.send("Network.enable");
         await cdp.send("Network.setBlockedURLs", { urls: ["https://*", "wss://*"] });
       } else {
-        // Use the real Firefox cache too, with browser-provided offline
+        // Firefox and WebKit stay inside the local fixture through browser
         // routing. Routed requests are verified separately, never counted
         // as proof of cache hits.
         details.browserRouting = true;
@@ -342,6 +366,8 @@ async function check(browser, engine, fixture, name) {
       assert.ok(style, "No styles after recovery");
       assert.ok(navigations.length <= 2);
       if (name === "stalled") assert.equal(navigations.length, mode === "media" ? 1 : 2);
+      if (mode === "full" && name === "stalled") assert.deepEqual(retryModules, [], "Stalled modules requested again on local retry");
+      if (mode === "full" && name === "storage") assert.ok(!logs.slice(start).some(r => r.kind === "mirror" && r.name.endsWith(".js")));
       if (name === "offline" && engine === "chromium") {
         await page.waitForFunction(async () => !!(await navigator.serviceWorker?.getRegistration())?.active);
         details.worker = await page.evaluate(async () => (await navigator.serviceWorker.ready).active.scriptURL);

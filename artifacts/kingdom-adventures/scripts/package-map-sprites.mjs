@@ -2,9 +2,10 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import path from "node:path";
+import { completeSprite } from "./sprite-png.mjs";
 
 // The map, conquest and builder use the same terrain pipeline. Package only
-// the PNGs requested by all three, preserving their original encoded bytes.
+// the PNGs requested by all three, retaining their encoded image data.
 // No image is decoded until the renderer asks for that specific sprite.
 export async function makeMapSprites(publicDir) {
   const names = JSON.parse(await readFile(new URL("./map-sprites.json",import.meta.url),"utf8"));
@@ -18,7 +19,7 @@ export async function makeMapSprites(publicDir) {
       if (!/^(?:building|wall|chip|nature|game_2)\/[\w.-]+\.png$/.test(names[i])) throw Error("Invalid map sprite name");
       const file = await readFile(path.join(publicDir,"world-assets",names[i]));
       if (file.readUInt32BE(0) !== 0x89504e47) throw Error("Expected PNG " + names[i]);
-      parts[i] = file;
+      parts[i] = completeSprite(file,names[i]);
     }
   }));
   const header = Buffer.from(JSON.stringify(names.map((name,i) => [name,parts[i].length])));

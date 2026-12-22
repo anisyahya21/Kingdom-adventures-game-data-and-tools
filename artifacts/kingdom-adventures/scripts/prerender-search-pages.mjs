@@ -17,6 +17,8 @@ const publicShared = Object.fromEntries(["jobs", "pairs", "skills", "monsters", 
 const template = await readFile(path.join(root, "dist/search-template.html"), "utf8");
 const siteOrigin = new URL(template.match(/property="og:url" content="([^"]+)"/)[1]).origin;
 const publicResponses = new Map();
+const offline = process.env.KA_PRERENDER_OFFLINE === "1";
+if (offline && process.env.VERCEL) throw Error("Offline content is for local release rehearsals only");
 const routes = [{ source: "/", destination: "/index.html" }, ...config.rewrites.filter(r => r.destination.startsWith("/_search") && !r.source.includes(":"))];
 const pending = [];
 for(const rule of routes) {
@@ -38,6 +40,13 @@ const server = createServer(async(req,res) => {
       if(pathname==='/ka-api/ka/shared') return res.end(JSON.stringify(publicShared));
       if(pathname.startsWith('/ka-api/auth/')) {res.statusCode=401;return res.end('{"error":"Sign in required"}');}
       if(pathname.startsWith('/ka-api/ka/')) {
+        if (offline) {
+          if (pathname==='/ka-api/ka/guides') return res.end('{"guides":[]}');
+          if (pathname.endsWith('/event-reminders/discord/status')) return res.end('{"connected":false,"oauthConfigured":false,"missingErrors":[],"config":{}}');
+          if (pathname.endsWith('/event-reminders/telegram/status')) return res.end('{"configured":false}');
+          res.statusCode=401;
+          return res.end('{"error":"Sign in required"}');
+        }
         // Read public content once per URL, without cookies or credentials.
         // All writes are blocked by the browser request filter below.
         if(!publicResponses.has(req.url)) publicResponses.set(req.url,(async()=>{
@@ -107,8 +116,12 @@ try {
           }
           for(const textarea of root.querySelectorAll('textarea')) textarea.textContent=textarea.value;
           for(const option of root.querySelectorAll('option')) option.toggleAttribute('selected',option.selected);
+          // Map lighting is composed from a local Blob. Its temporary URL
+          // belongs to this renderer alone. The interactive map recreates it.
+          for(const image of root.querySelectorAll('img[aria-hidden="true"][src^="blob:"]')) image.remove();
           return {html:root.innerHTML,text:(root.querySelector('main') ?? root).textContent || ''};
         });
+        if(/blob:(?:https?:|null\/)/i.test(snapshot.html)) throw Error(`Temporary object URL in ${item.source}`);
         if(snapshot.text.trim().length<50) throw Error(`No useful page content: ${item.source}`);
         if(item.source==='/playthrough-guide' && (!/<h2\b/.test(snapshot.html) || snapshot.text.includes('Could not load the guide.'))) {
           throw Error('Playthrough guide content did not load; refusing to publish an error as the guide');

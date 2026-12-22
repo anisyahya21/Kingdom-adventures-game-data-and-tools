@@ -53,7 +53,9 @@ export async function fetchReleaseAsset(src: string): Promise<Response> {
       if (response.status === 200 && !response.headers.get("content-type")?.includes("text/html")) {
         // Keep the timeout active through the last byte. A server may send
         // valid headers and then stall halfway through a map or data file.
-        return new Response(await response.blob(), { headers: response.headers });
+        // A Blob-backed Response can initiate a second, document-scoped
+        // blob: request in WebKit. It can fail as the player changes pages.
+        return new Response(await response.arrayBuffer(), { headers: response.headers });
       }
     } catch {
       if (controller.signal.aborted) useLocalMedia();
