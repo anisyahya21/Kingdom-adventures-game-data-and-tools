@@ -4,6 +4,24 @@ import { completeMarriagePairs } from "@/game-data/job-marriage";
 
 export const localSharedData = fallbackSharedData as Record<string, unknown>;
 
+/** Restore packaged icon values before the existing full-map edit endpoint is called. */
+export async function equipmentIconsForWrite(icons: Record<string, string>): Promise<Record<string, string>> {
+  const packaged = localSharedData.equipIcons as Record<string, string>;
+  const packagedKeys = Object.keys(icons).filter(
+    (key) => icons[key].startsWith("/static-v/shared-equipment-icons/") && icons[key] === packaged[key],
+  );
+  if (packagedKeys.length === 0) return icons;
+
+  const original = JSON.parse((await import("../../../api-server/data/ka_shared.json?raw")).default)
+    .equipIcons as Record<string, string>;
+  const restored = { ...icons };
+  for (const key of packagedKeys) {
+    if (!original[key]) throw new Error("Missing packaged equipment icon: " + key);
+    restored[key] = original[key];
+  }
+  return restored;
+}
+
 function mergeSharedData<T>(base: unknown, overlay: unknown): T {
   const baseRecord = typeof base === "object" && base !== null ? base as Record<string, unknown> : {};
   const overlayRecord = typeof overlay === "object" && overlay !== null ? overlay as Record<string, unknown> : {};

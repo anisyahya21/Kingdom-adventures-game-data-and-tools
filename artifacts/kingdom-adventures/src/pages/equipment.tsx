@@ -17,7 +17,7 @@ import { SearchableSelect } from "@/components/searchable-select";
 import { PageHeader } from "@/components/ka/page-header";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { StickyTableRegion } from "@/components/ka/sticky-table-region";
-import { loadSharedReferenceData, fetchSharedWithFallback, localSharedData } from "@/lib/local-shared-data";
+import { loadSharedReferenceData, fetchSharedWithFallback, localSharedData, equipmentIconsForWrite } from "@/lib/local-shared-data";
 import { apiUrl } from "@/lib/api";
 import { getEquipmentIcon, getEquipmentIconKeys } from "@/lib/equipment-icons";
 import { compareEquipmentOriginalOrder } from "@/lib/equipment-order";
@@ -442,7 +442,7 @@ function useShared() {
   }, [invalidate]);
 
   const saveEquipIcons = useCallback(async (data: Record<string, string>, history?: HistoryPayload) => {
-    await putShared("icons/equip", data, history); invalidate();
+    await putShared("icons/equip", await equipmentIconsForWrite(data), history); invalidate();
   }, [invalidate]);
 
   const saveStatIcons = useCallback(async (data: Record<string, string>, history?: HistoryPayload) => {
