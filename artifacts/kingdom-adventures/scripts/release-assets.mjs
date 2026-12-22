@@ -286,6 +286,13 @@ export async function prepareDocuments(origin, manifest, output = publicRoot, mo
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  // Isolated Vercel preview. Never alter the production build or another branch.
+  if (process.argv[2] === "activate" && process.env.VERCEL_ENV === "preview" &&
+      process.env.VERCEL_GIT_COMMIT_REF === "ka-media-preview-20261222") {
+    process.env.KA_ASSET_ORIGIN = "https://145c1d7d.ka-community-assets.pages.dev";
+    process.env.KA_ASSET_MODE = "media";
+    process.env.KA_KEEP_PREVIOUS_CLIENT = "1";
+  }
   const preserve = process.env.KA_KEEP_PREVIOUS_CLIENT === "1";
   if (process.argv[2] !== "activate" && (await readFile(path.join(publicRoot,"index.html"),"utf8")).includes('name="ka-asset-origin"')) {
     throw Error("Use the original same-origin build for packing and verification");
