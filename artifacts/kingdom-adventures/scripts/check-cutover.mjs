@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
+import { availableParallelism, freemem } from "node:os";
 import path from "node:path";
 import { chromium, firefox } from "playwright-core";
 import { dist } from "./release-assets.mjs";
@@ -10,6 +11,12 @@ const selected = process.argv.slice(2);
 const started = Date.now();
 const file = path.join(dist, selected.length ? "cutover-subset.json" : "cutover-check.json");
 const report = { status: "running", checks: [], failures: [] };
+const jobs = ["media","full"].flatMap(mode => Object.entries(engines).map(([engine, browserType]) => ({ mode, engine, browserType })));
+const configured = Number(process.env.KA_CUTOVER_WORKERS ?? 4);
+assert.ok(Number.isInteger(configured) && configured > 0);
+report.parallel = Math.max(1, Math.min(jobs.length, configured, Math.floor(availableParallelism() * 0.6),
+  Math.floor((freemem() / (2 ** 30) - 4.5) / 0.85)));
+let writes = Promise.resolve();
 const lists = [
   ["catalog", "/item-sources", 18],
   ["calendar", "/weekly-conquest?view=calendar", 16],
@@ -28,7 +35,9 @@ async function save() {
   report.percent = Math.round(report.completed * 1000 / report.total) / 10;
   report.elapsedSeconds = (Date.now() - started) / 1000;
   report.estimatedSecondsLeft = report.completed ? (report.total-report.completed)*report.elapsedSeconds/report.completed : null;
-  await writeFile(file, JSON.stringify(report,null,2));
+  const json = JSON.stringify(report,null,2);
+  writes = writes.then(() => writeFile(file, json));
+  await writes;
 }
 
 const listCount = (kind) => {
@@ -328,13 +337,13 @@ async function check(browser, engine, fixture, name) {
   }
 }
 
-await save();
-for (const mode of ["media","full"]) {
-  const fixture = await makeFixture({ mode });
-  report.fingerprint ??= fixture.manifest.fingerprint;
-  assert.equal(report.fingerprint, fixture.manifest.fingerprint);
-  try {
-    for (const [engine, browserType] of Object.entries(engines)) {
+async function run() {
+  for (let job; (job = jobs.shift());) {
+    const { mode, engine, browserType } = job;
+    const fixture = await makeFixture({ mode, verifiedFingerprint: report.fingerprint });
+    try {
+      report.fingerprint ??= fixture.manifest.fingerprint;
+      assert.equal(report.fingerprint, fixture.manifest.fingerprint);
       const browser = await browserType.launch(launchOptions(engine));
       try {
         for (const name of scenarios.filter(t => need(t,mode))) {
@@ -348,9 +357,11 @@ for (const mode of ["media","full"]) {
           console.log(report.completed + "/" + report.total, mode, engine, name, report.failures.length + " failures");
         }
       } finally { await browser.close(); }
-    }
-  } finally { await fixture.close(); }
+    } finally { await fixture.close(); }
+  }
 }
+await save();
+await Promise.all(Array.from({ length:report.parallel },run));
 report.status = report.failures.length ? "failed" : "passed";
 await save();
 if (report.failures.length) {
