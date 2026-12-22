@@ -52,7 +52,7 @@ import {
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(here, "..", "..");
-const WORKSPACE = path.resolve(APP, "..", "..", "..");
+const WORKSPACE = process.env.KA_TEST_WORKSPACE || path.resolve(APP, "..", "..", "..");
 const FIXTURES = path.join(WORKSPACE, "RE-evidence", "20260920-battle-regression-pass", "fixtures");
 
 const args = process.argv.slice(2);

@@ -46,7 +46,7 @@ import { foldBattleReplayTimeline } from "@/lib/battle-replay-result";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(here, "..", "..");
-const WORKSPACE = path.resolve(APP, "..", "..", "..");
+const WORKSPACE = process.env.KA_TEST_WORKSPACE || path.resolve(APP, "..", "..", "..");
 const REPLAYS = path.join(
   WORKSPACE,
   "RE-evidence",

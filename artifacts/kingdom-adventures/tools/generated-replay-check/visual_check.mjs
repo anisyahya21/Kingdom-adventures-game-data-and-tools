@@ -50,7 +50,7 @@ import { TREASURE_BY_ID } from "@/lib/treasure-lookup";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(here, "..", "..");
-const WORKSPACE = path.resolve(APP, "..", "..", "..");
+const WORKSPACE = process.env.KA_TEST_WORKSPACE || path.resolve(APP, "..", "..", "..");
 const REPLAYS = path.join(WORKSPACE, "RE-evidence", "20260919-configurable-battle-setup", "run-battle-16.4", "replays");
 const PUBLIC = path.join(APP, "public");
 

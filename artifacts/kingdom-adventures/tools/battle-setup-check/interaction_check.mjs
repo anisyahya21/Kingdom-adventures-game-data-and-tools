@@ -39,7 +39,7 @@ import { GENERATED_BATTLE_STORE_VERSION, readGeneratedBattle, withGeneratedBattl
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(here, "..", "..");
-const WORKSPACE = path.resolve(APP, "..", "..", "..");
+const WORKSPACE = process.env.KA_TEST_WORKSPACE || path.resolve(APP, "..", "..", "..");
 const REPLAYS = path.join(WORKSPACE, "RE-evidence", "20260919-configurable-battle-setup", "run-battle-16.5", "replays");
 
 const checks = [];

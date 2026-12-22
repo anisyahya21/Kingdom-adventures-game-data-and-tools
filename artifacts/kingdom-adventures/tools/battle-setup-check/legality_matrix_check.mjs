@@ -23,8 +23,8 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(here, "..", "..");
-const WORKSPACE = path.resolve(APP, "..", "..", "..");
-const SHARED_JSON = path.join(WORKSPACE, "KA-Website", "artifacts", "api-server", "data", "ka_shared.json");
+const REPO = path.resolve(APP, "..", "..");
+const SHARED_JSON = path.join(REPO, "artifacts", "api-server", "data", "ka_shared.json");
 
 const { battleSetupFromLoadouts, SKILL_ID_BY_NAME } = await import("@/lib/battle-legality");
 const { battleSetupToCombatScenario } = await import("@/lib/battle-setup-adapter");
