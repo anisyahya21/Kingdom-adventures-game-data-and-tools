@@ -893,17 +893,24 @@ router.get("/session", async (req, res) => {
     return;
   }
 
-  const sessionUser = await getSessionUser(module, rawSessionToken);
-  if (!sessionUser) {
-    clearSessionCookie(res);
-    res.json({ authenticated: false, guest: true });
+  let sessionUser;
+  try {
+    sessionUser = await getSessionUser(module, rawSessionToken);
+    if (!sessionUser) {
+      clearSessionCookie(res);
+      res.json({ authenticated: false, guest: true });
+      return;
+    }
+
+    await module.db
+      .update(module.userSessionsTable)
+      .set({ lastSeenAt: new Date() })
+      .where(eq(module.userSessionsTable.id, sessionUser.sessionId));
+  } catch {
+    // Keep the cookie and the device copy intact if the account store is down.
+    res.status(503).json({ error: "Account storage is temporarily unavailable. Please try again." });
     return;
   }
-
-  await module.db
-    .update(module.userSessionsTable)
-    .set({ lastSeenAt: new Date() })
-    .where(eq(module.userSessionsTable.id, sessionUser.sessionId));
 
   const displayName = [sessionUser.firstName, sessionUser.lastName].filter(Boolean).join(" ")
     || sessionUser.telegramUsername

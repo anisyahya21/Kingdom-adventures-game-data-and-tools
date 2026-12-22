@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { readAnalytics } from "../lib/admin-analytics";
+import { collectEvent, receiveAnalyticsBatch } from "../lib/analytics-queue";
 import { getReminderAdminSummary } from "./event-reminders";
 import { HUMAN_TRAFFIC_SQL, isAnalyticsOrigin, isAutomationUserAgent } from "../lib/human-traffic";
 import { and, eq, gt, gte, isNull, like, sql } from "drizzle-orm";
@@ -563,7 +564,9 @@ async function readStateFromDb(): Promise<SharedState | null> {
     .where(eq(dbModule.appStateTable.key, DB_STATE_KEY))
     .limit(1);
   if (!rows.length) return null;
-  return sanitizeStateCandidate(rows[0].value);
+  const parsed = sanitizeStateCandidate(rows[0].value);
+  if (!parsed || Array.isArray(rows[0].value)) throw new Error("Cannot read the saved shared state");
+  return parsed;
 }
 
 async function writeStateToDb(state: SharedState): Promise<boolean> {
@@ -639,18 +642,28 @@ async function bootstrapSharedStatePersistence() {
   }
 }
 
-void bootstrapSharedStatePersistence();
+let retrySharedAfter = 0;
+async function loadSharedState() {
+  await bootstrapSharedStatePersistence();
+  const ready = persistenceMode === "database" || !process.env.DATABASE_URL?.trim();
+  retrySharedAfter = ready ? 0 : Date.now() + 60_000;
+  return ready;
+}
+let sharedStateReady = loadSharedState();
 
 function readState(): SharedState {
   return stateCache;
 }
 
+// Preserve request order even when a player resets an icon during an upload.
+// Callers that acknowledge durable edits can wait for this specific write.
+let pendingWrite = Promise.resolve(true);
 function writeState(state: SharedState) {
   void pruneDeprecatedGuides(state);
 
   const nextSnapshot = serializeSharedState(state);
   if (nextSnapshot !== null && lastSharedStateSnapshot !== null && nextSnapshot === lastSharedStateSnapshot) {
-    return;
+    return pendingWrite;
   }
 
   stateCache = state;
@@ -659,20 +672,22 @@ function writeState(state: SharedState) {
   if (persistenceMode !== "database") {
     console.warn("shared-state: writing with file fallback; set DATABASE_URL to enable durable DB persistence");
   }
-  void writeStateToDb(state).then((persisted) => {
+  pendingWrite = pendingWrite.then(() => writeStateToDb(state)).then((persisted) => {
     if (persisted) {
       if (persistenceMode !== "database") {
         persistenceMode = "database";
         console.info("shared-state: persistence mode=database (recovered via write-state)");
       }
-      return;
+      return true;
     }
 
     if (persistenceMode !== "file") {
       persistenceMode = "file";
       console.info("shared-state: persistence mode=file fallback");
     }
+    return !process.env.DATABASE_URL?.trim();
   });
+  return pendingWrite;
 }
 
 function appendHistory(state: SharedState, entry: Omit<HistoryEntry, "id" | "timestamp">) {
@@ -989,6 +1004,24 @@ function getGroupDevices(devices: SyncedDevice[], groupId: string): SyncedDevice
 
 // ─── Equipment shared state ────────────────────────────────────────────────────
 
+// Wait for the authoritative copy before accepting edits. A read failure
+// during Render startup must not let a stale bundled file overwrite the DB.
+router.use([
+  "/ka/shared", "/ka/friends", "/ka/guides", "/ka/monsters", "/ka/weekly-conquest",
+  "/ka/community-sightings", "/ka/jobs", "/ka/skills", "/ka/pairs", "/ka/marriage-matcher",
+  "/ka/loadouts", "/ka/loadout-box-setups", "/ka/sync",
+], async (_req, res, next) => {
+  if (retrySharedAfter && Date.now() >= retrySharedAfter) {
+    retrySharedAfter = 0;
+    sharedStateReady = loadSharedState();
+  }
+  if (!await sharedStateReady) {
+    res.status(503).json({ error: "Shared data is unavailable. Try again later." });
+    return;
+  }
+  next();
+});
+
 router.get("/ka/shared", async (req, res) => {
   const state = readState();
   if (req.query.scope === "workspace") {
@@ -1015,7 +1048,10 @@ router.get("/ka/shared", async (req, res) => {
   });
 });
 
+router.post("/ka/analytics/batch", receiveAnalyticsBatch);
+
 router.post("/ka/analytics/events", async (req, res) => {
+  const timestamp = new Date();
   const payload = req.body as { automation?: unknown } | undefined;
   if (payload?.automation === true || isAutomationUserAgent(req.get("user-agent") || "") || !isAnalyticsOrigin(req.get("origin") || req.get("referer") || "")) {
     res.json({ ok: true, skipped: true }); return;
@@ -1039,27 +1075,24 @@ router.post("/ka/analytics/events", async (req, res) => {
   }
 
   const currentSession = await resolveAuthenticatedSession(req);
-  const eventId = String(body.eventId ?? crypto.randomUUID()).trim();
+  const eventId = String(body.eventId ?? "").trim() || crypto.randomUUID();
   const toolSlug = String(body.toolSlug ?? summarizeToolSlug(route)).trim();
   const referrer = String(body.referrer ?? "").trim() || undefined;
   const country = String(body.country ?? "").trim() || undefined;
   const userAgent = req.get("user-agent") || undefined;
 
-  await dbModule.analyticsDb
-    .insert(dbModule.analyticsEventsTable)
-    .values({
-      eventId,
-      eventType,
-      route,
-      toolSlug,
-      userId: currentSession?.userId,
-      anonId,
-      sessionId,
-      referrer,
-      userAgent,
-      country,
-    })
-    .onConflictDoNothing({ target: dbModule.analyticsEventsTable.eventId });
+  const event = {
+    timestamp, eventId, eventType, route, toolSlug, userId: currentSession?.userId,
+    anonId, sessionId, referrer, userAgent, country,
+  };
+  // Reject invalid text and oversized index entries before they can block
+  // every other record in a queue window. Bound UTF-8 bytes, not JS characters.
+  if (Object.values(event).some(value => typeof value === "string" && value.includes("\0")) ||
+      [eventId, eventType, route, toolSlug, anonId, sessionId].some(value => Buffer.byteLength(value) > 2048)) {
+    res.status(400).json({ error: "Invalid analytics event." });
+    return;
+  }
+  await collectEvent(event);
 
   res.json({ ok: true });
 });
@@ -1095,32 +1128,29 @@ router.get("/ka/admin/overview", async (req, res) => {
     return;
   }
 
-  const usersCountResult = await dbModule.db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(dbModule.usersTable);
-
-  const activeSessionsResult = await dbModule.db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(dbModule.userSessionsTable)
-    .where(and(
-      isNull(dbModule.userSessionsTable.revokedAt),
-      gt(dbModule.userSessionsTable.expiresAt, new Date()),
-    ));
-
-  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const uniqueVisitors30dResult = await dbModule.analyticsDb
-    .select({ count: sql<number>`count(distinct ${dbModule.analyticsEventsTable.anonId})::int` })
-    .from(dbModule.analyticsEventsTable)
-    .where(and(gte(dbModule.analyticsEventsTable.timestamp, since), eq(dbModule.analyticsEventsTable.eventType, "page_view"), sql.raw(HUMAN_TRAFFIC_SQL)));
-
-  const state = readState();
+  // The dashboard already loads visitors for its selected period. Keep the
+  // original 30-day count for existing API clients and older open tabs.
+  const accountsOnly = req.query.accountsOnly === "1";
+  const counts = (await dbModule.pool.query(
+    `SELECT (SELECT count(*)::int FROM users) AS users,
+            (SELECT count(*)::int FROM user_sessions WHERE revoked_at IS NULL AND expires_at > now()) AS "activeSessions"`,
+  )).rows[0];
+  const reminderAudience = await getReminderAdminSummary();
+  let visitors = {};
+  if (!accountsOnly) {
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const result = await dbModule.analyticsDb
+      .select({ count: sql<number>`count(distinct ${dbModule.analyticsEventsTable.anonId})::int` })
+      .from(dbModule.analyticsEventsTable)
+      .where(and(gte(dbModule.analyticsEventsTable.timestamp, since), eq(dbModule.analyticsEventsTable.eventType, "page_view"), sql.raw(HUMAN_TRAFFIC_SQL)));
+    visitors = { uniqueVisitors30d: result[0]?.count ?? 0 };
+  }
   res.json({
-    users: usersCountResult[0]?.count ?? 0,
-    activeSessions: activeSessionsResult[0]?.count ?? 0,
-    reminderSubscriptions: (await getReminderAdminSummary()).subscriptions,
-    reminderAudience: await getReminderAdminSummary(),
-    guides: state.communityGuides.length,
-    uniqueVisitors30d: uniqueVisitors30dResult[0]?.count ?? 0,
+    ...counts,
+    reminderSubscriptions: reminderAudience.subscriptions,
+    reminderAudience,
+    guides: readState().communityGuides.length,
+    ...visitors,
   });
 });
 
@@ -1453,6 +1483,51 @@ router.put("/ka/shared/slots", (req, res) => {
   state.slotAssignments = data ?? {};
   if (history) appendHistory(state, history);
   writeState(state);
+  res.json({ ok: true });
+});
+
+// Serialize the entire read/edit/rollback operation. If two edits fail while
+// the DB is offline, neither may inherit the previous uncommitted snapshot.
+let pendingIconEdit = Promise.resolve();
+async function persistEquipmentIcon(itemName: string, value: string | null, userName: string) {
+  const previous = readState();
+  const state = { ...previous, equipIcons: { ...previous.equipIcons } };
+  const key = "equip:" + itemName;
+  if (value !== null) state.equipIcons[key] = value;
+  else if (baselineEquipIcons[key]) state.equipIcons[key] = baselineEquipIcons[key];
+  else delete state.equipIcons[key];
+  appendHistory(state, {
+    userName, changeType: "equip-icon", itemName,
+    description: (value === null ? "Reset icon for " : "Updated icon for ") + itemName,
+  });
+  const saved = writeState(state);
+  if (await saved) return true;
+  if (pendingWrite === saved && stateCache === state) {
+    stateCache = previous;
+    lastSharedStateSnapshot = serializeSharedState(previous);
+    writeStateFile(previous);
+  }
+  return false;
+}
+
+// A single edit must not replace the other icons with a stale client snapshot.
+// The original bulk PUT below remains available to existing clients.
+router.patch("/ka/shared/icons/equip", async (req, res) => {
+  if (!accountRequestFromWebsite(req)) { res.status(403).json({ error: "Edit icons on the website." }); return; }
+  const { itemName, userName, value } = req.body ?? {};
+  if (typeof itemName !== "string" || !itemName.trim() || itemName.length > 200 ||
+      typeof userName !== "string" || !userName.trim() || userName.length > 200 ||
+      (value !== null && (typeof value !== "string" ||
+        !/^data:image\/(?:png|jpeg|webp|gif|avif);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)))) {
+    res.status(400).json({ error: "Expected a single equipment image or a reset." });
+    return;
+  }
+  const saved = pendingIconEdit.then(() => persistEquipmentIcon(itemName.trim(), value, userName));
+  pendingIconEdit = saved.then(() => undefined, () => undefined);
+  if (!await saved) {
+    res.status(503).json({ error: "Icon was not saved to the database." });
+    return;
+  }
   res.json({ ok: true });
 });
 

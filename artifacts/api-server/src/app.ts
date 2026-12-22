@@ -39,6 +39,7 @@ app.use(cors({
   credentials: true,
 }));
 app.use(cookieParser());
+app.patch(["/api/ka/shared/icons/equip", "/ka-api/ka/shared/icons/equip"], express.json({ limit: "256kb" }));
 app.use(["/api/ka/account-player-profile", "/ka-api/ka/account-player-profile"], express.json({ limit: "256kb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
