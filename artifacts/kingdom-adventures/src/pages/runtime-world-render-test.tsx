@@ -1,4 +1,5 @@
 import { fetchReleaseAsset, setReleaseImage } from "@/lib/release-assets";
+import { packedMapSprite, startMapSprites } from "@/lib/map-sprite-pack";
 import { MapSceneLayer, type MapSceneDraw } from "@/components/ka/map-scene-layer";
 import { placementAtViewportCenter } from '@/lib/map-placement';
 import { createResourceCache } from "@/lib/resource-cache";
@@ -3212,6 +3213,7 @@ async function buildEngineRenderPipeline(
   f1RowSelectionMode: F1RowSelectionMode,
   conquestTerrainMode: "restored" | "wasteland",
 ): Promise<RenderPipeline> {
+  startMapSprites();
   const [mapBinary, mapChipText, terrainText, imgInfText, sebInfText, buildingImgInfText, natureImgInfText, natureSebInfText, atlasText] = await Promise.all([
     fetchArrayBuffer(MAP_PATH),
     fetchText(MAP_CHIP_PATH),
@@ -5057,12 +5059,19 @@ function loadImage(path: string): Promise<HTMLImageElement> {
   return loadImageCache(path, () => loadImageUncached(path));
 }
 
-function loadImageUncached(path: string): Promise<HTMLImageElement> {
+async function loadImageUncached(path: string): Promise<HTMLImageElement> {
+  const packed = await packedMapSprite(path);
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error(`Failed to load image ${path}`));
-    setReleaseImage(image, path);
+    const original = () => {
+      image.onerror = () => reject(new Error(`Failed to load image ${path}`));
+      setReleaseImage(image, path);
+    };
+    if (packed) {
+      image.onerror = original;
+      image.src = packed;
+    } else original();
   });
 }
 

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import pngjs from "pngjs";
 import { atlasNames, packAtlas } from "./package-tool-art.mjs";
+import { makeMapSprites } from "./package-map-sprites.mjs";
 
 const { PNG } = pngjs;
 const root = path.resolve(import.meta.dirname, "..");
@@ -29,5 +30,17 @@ export async function checkToolArt(output) {
       }
     }
   }
-  return { regions, pixels, allSourcePixelsMatch: true };
+  const pub = path.join(root,"public");
+  const packed = await makeMapSprites(pub);
+  const bytes = await readFile(path.join(output,packed.fileName));
+  assert.ok(bytes.equals(packed.bytes));
+  let offset = 4 + bytes.readUInt32LE(0);
+  const files = JSON.parse(bytes.subarray(4,offset).toString());
+  for (const [file,n] of files) {
+    const original = await readFile(path.join(pub,"world-assets",file));
+    assert.ok(bytes.subarray(offset,offset+n).equals(original),"Changed map sprite " + file);
+    offset += n;
+  }
+  assert.equal(offset,bytes.length);
+  return { regions, pixels, allSourcePixelsMatch: true, exactSprites:files.length, mapBundleBytes:bytes.length };
 }

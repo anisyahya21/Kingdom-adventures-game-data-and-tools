@@ -88,7 +88,7 @@ async function measure(route, mode, run) {
     await page.goto(fixture[mode] + route, { waitUntil: "commit" });
     await page.waitForFunction(ready);
     const routeMs = await page.evaluate(() => Math.round(performance.now()));
-    if (route === "/world-map-v2") {
+    if (["/world-map-v2","/weekly-conquest","/world-builder"].includes(route)) {
       await page.waitForFunction(mapReady);
     }
     if (route === "/icon-library") {

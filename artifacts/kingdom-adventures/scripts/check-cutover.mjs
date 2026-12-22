@@ -23,7 +23,7 @@ const lists = [
   ["prizes", "/gacha-events", 24],
   ["notifications", "/player-profile?tab=notifications", 12],
 ];
-const scenarios = ["stalled", "map-stalled", "api-offline", "offline", "storage", "styles", "integrity", "progressive", "manual", "rewards", "monsters", "cache"];
+const scenarios = ["stalled", "map-stalled", "map-corrupt", "api-offline", "offline", "storage", "styles", "integrity", "progressive", "manual", "rewards", "monsters", "cache"];
 const need = (name, mode) => (!selected.length || selected.includes(name))
   && !(mode === "media" && ["styles","integrity"].includes(name))
   && !(mode === "full" && ["manual"].includes(name));
@@ -201,6 +201,14 @@ async function check(browser, engine, fixture, name) {
         held.push(response);
         return true;
       };
+    } else if (name === "map-corrupt") {
+      fixture.intercept = (pathname,response) => {
+        if (!pathname.startsWith("/static-v/map-sprites/")) return false;
+        injected++;
+        response.writeHead(200, { "Content-Type":"application/octet-stream" });
+        response.end("damaged");
+        return true;
+      };
     } else if (name === "integrity") {
       fixture.intercept = (pathname, response) => {
         if (!/\/assets\/index-[\w-]+\.js$/.test(pathname)) return false;
@@ -221,11 +229,21 @@ async function check(browser, engine, fixture, name) {
       await page.waitForFunction(ready);
       await page.waitForFunction(mapReady,null,{timeout:35000});
       const fallbacks = logs.slice(start).filter(l => l.kind === "candidate" && l.name.startsWith("/static-v/"));
-      assert.ok(fallbacks.length > 10, "No local map recovery");
-      assert.ok(fallbacks.some(l => l.name.endsWith(".png")));
+      assert.ok(fallbacks.some(l => l.name.includes("/map-sprites/")), "No local sprite recovery");
+      assert.ok(fallbacks.some(l => l.name.endsWith("/map_160_160.bin")));
       assert.ok(details.partialBodies > 0, "No partial map responses");
       assert.equal(navigations.length, 1);
       Object.assign(details, { injected, local: fallbacks.length, canvas: true, navigations: navigations.length });
+    } else if (name === "map-corrupt") {
+      await page.goto(base + "/world-map-v2", {waitUntil:"domcontentloaded"});
+      await page.waitForFunction(ready);
+      await page.waitForFunction(mapReady);
+      await page.waitForLoadState("networkidle");
+      assert.equal(injected,1);
+      const individual = logs.slice(start).filter(l => l.name.includes("/world-assets/") && l.name.endsWith(".png"));
+      assert.ok(individual.length >= 180);
+      assert.equal(navigations.length,1);
+      Object.assign(details, { injected, individual: individual.length, canvas:true, navigations:navigations.length });
     } else if (name === "api-offline") {
       const copies = {
         ka_player_profile_v1: JSON.stringify({ version:1, equipment:{"F/ Wooden Stick":12}, characters:[], valuables:{} }),

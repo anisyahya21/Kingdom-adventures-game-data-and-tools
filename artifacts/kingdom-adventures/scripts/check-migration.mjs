@@ -86,8 +86,17 @@ async function inspect(browser, engine, fixture, route, variant, expectFailure =
       await page.getByText("Leftover after route:", { exact: false }).first().waitFor();
       result.plannerCalculated = true;
     }
-    if (["/world-map-v2", "/world-builder"].includes(route)) {
+    if (["/world-map-v2", "/world-builder", "/weekly-conquest"].includes(route)) {
       await page.waitForFunction(mapReady);
+      const bundles = requests.filter(r => r.p.includes("/static-v/map-sprites/"));
+      // Weekly Conquest also displays two images in the bridge legend.
+      // The legend is independent of the canvas and may render before the map.
+      const separate = requests.filter(r => /\/world-assets\/(chip|building|nature|wall|game_2)\/[^/]+\.png$/.test(r.p)
+        && !(route === "/weekly-conquest" && /\/chip\/(mizu00|logbridge00)\.png$/.test(r.p)));
+      if (!expectFailure && (bundles.length !== 1 || separate.length > 0)) failures.push("Expected only the map sprite bundle");
+    } else if (["/", "/eggs", "/jobs", "/monsters", "/equipment-stats"].includes(route)
+      && requests.some(r => r.p.includes("/static-v/map-sprites/"))) {
+      failures.push("Map sprites downloaded on an unrelated route");
     }
     const info = await page.evaluate(() => {
       const root = document.querySelector("#root");
