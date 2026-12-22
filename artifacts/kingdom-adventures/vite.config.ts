@@ -5,6 +5,7 @@ import path from "path";
 import { readdirSync, readFileSync } from "node:fs";
 import { versionStaticAssets } from "./scripts/version-static-assets.mjs";
 import { externalizeSharedEquipmentIcons } from "./scripts/externalize-shared-equipment-icons.mjs";
+import { packageToolArtwork } from "./scripts/package-tool-art.mjs";
 
 const rawPort = process.env.PORT ?? "5173";
 
@@ -42,6 +43,7 @@ export default defineConfig({
   plugins: await (async () => {
     const plugins = [
       externalizeSharedEquipmentIcons(),
+      packageToolArtwork(),
       react({ jsxImportSource: process.env.NODE_ENV === "production" ? "@/lib/asset-jsx" : "react" }),
       tailwindcss(), versionStaticAssets({ artwork: true }),
     ];

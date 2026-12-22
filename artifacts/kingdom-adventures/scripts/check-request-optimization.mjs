@@ -54,6 +54,8 @@ try {
   for (const dir of STATIC_DIRECTORIES) {
     mkdirSync(path.join(fixture, dir)); writeFileSync(path.join(fixture, dir, 'a.png'), 'original');
   }
+  writeFileSync(path.join(fixture, 'website_icons/preview.html'),
+    '<img src="equipment/a.png"><img class="thumb" src="items/b.png"><script>fetch("/ka-api/ka/shared")</script>');
   const first = await assetVersion(fixture);
   assert.equal(await assetVersion(fixture), first);
   writeFileSync(path.join(fixture, 'world-assets/a.png'), 'updated');
@@ -84,6 +86,9 @@ try {
   const firstUrls = urls();
   assert.equal(art.transformIndexHtml('<link href="/brand/a.png">'), `<link href="${firstUrls[0]}">`);
   await art.closeBundle();
+  const preview = readFileSync(path.join(fixture, 'out/icon-library-preview.html'), 'utf8');
+  assert.equal(preview.match(/loading="lazy" decoding="async" src="\/static-v\/[a-f0-9]{20}\/website_icons\//g)?.length, 2);
+  assert.ok(preview.includes('fetch("/ka-api/ka/shared")'));
   for (const [i, url] of firstUrls.entries()) {
     assert.match(url, /^\/static-v\/[a-f0-9]{20}\//);
     assert.deepEqual(readFileSync(path.join(fixture, 'out', url)), readFileSync(path.join(fixture, files[i])));

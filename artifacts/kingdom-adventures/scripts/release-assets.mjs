@@ -120,7 +120,11 @@ function installFallback(origin) {
   const marker = document.querySelector('meta[name="ka-asset-origin"]');
   try {
     if (sessionStorage.getItem(retryKey)) marker.remove();
-  } catch { /* Storage is optional. */ }
+  } catch {
+    // A disabled session store cannot remember the single permitted retry.
+    // Pick the first-party module graph from the start in that case.
+    marker.remove();
+  }
   window.addEventListener("error", event => {
     const el = event.target;
     if (el instanceof HTMLLinkElement && el.rel === "stylesheet" && el.href.startsWith(origin + "/assets/")) {
@@ -160,23 +164,25 @@ function startModule(path, integrity) {
   document.head.appendChild(script);
 }
 
-export function rewriteDocument(html, origin, manifest) {
+export function rewriteDocument(html, origin, manifest, gallery = false) {
   const files = manifest.files;
-  const entry = html.match(/<script type="module" crossorigin src="(\/assets\/[\w-]+\.js)"><\/script>/);
-  if (!entry || !files[entry[1]] || html.includes('name="ka-asset-origin"')) {
-    throw Error("Expected a single, original Vite entry");
-  }
-  const sri = "sha256-" + files[entry[1]].sha256;
+  if (html.includes('name="ka-asset-origin"')) throw Error("Expected original HTML");
   const init = '<meta name="ka-asset-origin" content="' + origin + '">' +
     '<script>(' + installFallback.toString() + ')(' + JSON.stringify(origin) + ')</script>';
-  return html.replace('<meta charset="UTF-8" />', match => match + init)
+  let document = html.replace(/<meta charset="UTF-8"\s*\/?>/i, match => match + init);
+  if (!gallery) {
+    const entry = html.match(/<script type="module" crossorigin src="(\/assets\/[\w-]+\.js)"><\/script>/);
+    if (!entry || !files[entry[1]]) throw Error("Expected an original Vite entry");
+    const sri = "sha256-" + files[entry[1]].sha256;
+    document = document
     .replace(/<link ([^>]*?)href="(\/assets\/[^"]+)"/g, (_, attrs, src) =>
       '<link ' + attrs + 'integrity="sha256-' + files[src].sha256 + '" href="' + origin + src + '"')
     .replace(entry[0],
       '<link rel="modulepreload" crossorigin integrity="' + sri + '" href="' + origin + entry[1] + '">' +
       '<script type="module">(' + startModule.toString() + ')(' +
-      JSON.stringify(entry[1]) + ',' + JSON.stringify(sri) + ')</script>')
-    .replace(/<(img|image|link)\b([^>]*?)\b(src|href)="(\/static-v\/[^"]+)"/g,
+      JSON.stringify(entry[1]) + ',' + JSON.stringify(sri) + ')</script>');
+  }
+  return document.replace(/<(img|image|link)\b([^>]*?)\b(src|href)="(\/static-v\/[^"]+)"/g,
       (match, tag, attrs, field, src) => {
         if (!files[decodeURIComponent(src.split("?")[0])]) return match;
         return "<" + tag + attrs + 'crossorigin="anonymous" ' + field + '="' + origin + src + '"';
@@ -186,10 +192,10 @@ export function rewriteDocument(html, origin, manifest) {
 // When output is separate only the HTML overlays are written. A local server
 // serves all other files from dist/public without a second copy of the site.
 export async function prepareDocuments(origin, manifest, output = publicRoot) {
-  const names = ["index.html", "404.html", ...(await listFiles("_search")).filter(f => f.endsWith(".html"))];
+  const names = ["index.html", "404.html", "icon-library-preview.html", ...(await listFiles("_search")).filter(f => f.endsWith(".html"))];
   await each(names, async name => {
     const html = await readFile(path.join(publicRoot, name), "utf8");
-    const result = rewriteDocument(html, origin, manifest);
+    const result = rewriteDocument(html, origin, manifest, name === "icon-library-preview.html");
     if (!result.includes('name="ka-asset-origin"')) throw Error("Missing mirror marker in " + name);
     const target = path.join(output, name);
     if (output !== publicRoot) await mkdir(path.dirname(target), { recursive: true });

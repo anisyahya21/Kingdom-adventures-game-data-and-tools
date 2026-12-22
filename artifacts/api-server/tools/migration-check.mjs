@@ -362,7 +362,7 @@ try {
   globalThis.Date = realDate;
   globalThis.fetch = originalFetch;
   await browser?.close();
-  fixture?.close();
+  await fixture?.close();
   await mf?.dispose();
   server?.closeAllConnections();
   if (server) await new Promise(resolve => server.close(resolve));

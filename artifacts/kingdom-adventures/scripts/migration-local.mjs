@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { dist, headers, immutable, prepareDocuments, verifyMirror } from "./release-assets.mjs";
@@ -27,8 +27,12 @@ export async function makeFixture({ exhaustive = false, api } = {}) {
   const logs = [];
   const servers = [];
   const state = { fail: () => false, manifest, logs };
-  const close = () => servers.forEach(server => { server.closeAllConnections(); server.close(); });
-  const dir = path.join(dist, "migration-preview-" + process.pid);
+  const dir = await mkdtemp(path.join(dist, "migration-preview-"));
+  const close = async () => {
+    for (const server of servers) { server.closeAllConnections(); server.close(); }
+    if (path.dirname(dir) !== dist || !path.basename(dir).startsWith("migration-preview-")) throw Error("Unexpected preview path");
+    await rm(dir, { recursive: true, force: true, maxRetries: 2 });
+  };
   async function listen(kind) {
     const server = createServer(async (req, res) => {
       try {
@@ -67,7 +71,7 @@ export async function makeFixture({ exhaustive = false, api } = {}) {
         }
         let target = remote ? name : documentPath(name);
         let base = remote ? assets : root;
-        if (!remote && (target === "/index.html" || target.startsWith("/_search/") || target === "/404.html")) {
+        if (!remote && (target === "/index.html" || target.startsWith("/_search/") || target === "/404.html" || target === "/icon-library-preview.html")) {
           if (kind === "candidate") base = dir;
         }
         const file = path.resolve(base, "." + target);
@@ -109,7 +113,7 @@ export async function makeFixture({ exhaustive = false, api } = {}) {
     state.close = close;
     logs.length = 0;
     return state;
-  } catch (error) { close(); throw error; }
+  } catch (error) { await close(); throw error; }
 }
 
 export async function isolate(context, fixture) {

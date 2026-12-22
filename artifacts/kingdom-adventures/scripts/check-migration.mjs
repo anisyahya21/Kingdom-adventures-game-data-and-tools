@@ -171,4 +171,4 @@ try {
 } catch (error) {
   await save("failed");
   throw error;
-} finally { fixture.close(); }
+} finally { await fixture.close(); }

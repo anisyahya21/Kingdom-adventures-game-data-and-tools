@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
-import { readdir, readFile, cp, mkdir } from 'node:fs/promises';
+import { readdir, readFile, cp, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 // These public assets are shipped with the app, not fetched user/account data.
-export const STATIC_DIRECTORIES = ['world-assets', 'website_icons', 'monster-sprites', 'treasure-icons', 'character_sprites'];
+export const STATIC_DIRECTORIES = ['world-assets', 'website_icons', 'monster-sprites', 'treasure-icons', 'character_sprites', 'collection-icons', 'zoo-icons'];
 
 // Keep artwork changes independent of the much larger map/sprite cache.
 const artworkDirectories = ['brand', 'homepage-artwork', 'icons', 'gacha/job-portraits'];
@@ -68,6 +68,13 @@ export function versionStaticAssets({ artwork = false } = {}) {
         path.join(config.publicDir, directory), path.join(output, directory), { recursive: true },
       )));
       if (artVersion) {
+        // The generated library is an independent document with its own API
+        // request. Keep the iframe here and version only its local images.
+        const library = await readFile(path.join(output, 'website_icons/preview.html'), 'utf8');
+        const preview = library.replace(/<img\b([^>]*?)\bsrc="([\w/-]+\.png)"/gi,
+          (_, attrs, src) => `<img${attrs}loading="lazy" decoding="async" src="/static-v/${version}/website_icons/${src}"`);
+        if (preview === library) throw Error('Expected local icons in the generated gallery');
+        await writeFile(path.resolve(config.root, config.build.outDir, 'icon-library-preview.html'), preview);
         const artOutput = path.resolve(config.root, config.build.outDir, 'static-v', artVersion);
         await Promise.all([...artworkDirectories, thumbnail].map(entry => cp(
           path.join(config.publicDir, entry), path.join(artOutput, entry), { recursive: true },
