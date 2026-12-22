@@ -1,6 +1,5 @@
 import { Link, useSearch } from "wouter";
-import { useQuery } from "@tanstack/react-query";
-import { EGG_BAND_LABEL, fetchEggReferenceData, type EggMonsterOutcome } from "@/lib/eggs-data";
+import { EGG_BAND_LABEL, getEggReferenceData, type EggMonsterOutcome } from "@/lib/eggs-data";
 import { MONSTER_INNATE_SKILL_BY_ID, renderSkillName, SKILL_BY_ID } from "@/lib/battle-setup";
 import { getEggIconByColor, getItemIcon } from "@/lib/equipment-icons";
 import { getSkillIcon } from "@/lib/skill-icons";
@@ -214,6 +213,7 @@ function XpBlock({ card }: { card: MonsterCard }) {
 }
 
 const statsById = new Map(MONSTERS.map((monster) => [monster.id, monster]));
+const eggsById = new Map(getEggReferenceData().monsters.map(egg => [egg.monsterId, egg]));
 
 function MonsterDetails({ card, egg }: { card: MonsterCard; egg?: EggMonsterOutcome }) {
   const stats = statsById.get(card.id);
@@ -224,7 +224,21 @@ function MonsterDetails({ card, egg }: { card: MonsterCard; egg?: EggMonsterOutc
   const skillIcon = getSkillIcon(skillName);
   const unlockIcon = egg && getItemIcon(egg.secondSkillItem);
   const [level, setLevel] = useState("1");
+  const [statsOpened, setStatsOpened] = useState(false);
+  const [hatchingOpened, setHatchingOpened] = useState(false);
   const value = Math.max(1, Math.min(10000, Number(level) || 1));
+  // Keep the numbers in the initial document. Build the editable controls
+  // and detailed tables only when opened, then preserve them while hidden.
+  const ranges = egg && (["Low", "Medium", "High", "Over"] as const).map((band, index, bands) => {
+    const start = egg.thresholds[band];
+    const nextBand = bands[index + 1];
+    const next = nextBand ? egg.thresholds[nextBand] : null;
+    const points = start === null || (next != null && next <= start) ? "—" : next == null
+      ? formatNumber(start, 0) + "+"
+      : next === start + 1 ? formatNumber(start, 0)
+      : formatNumber(start, 0) + "–" + formatNumber(next - 1, 0);
+    return { band, points };
+  });
 
   return (
     <div className="mt-2 space-y-2 border-t border-border/60 px-2.5 py-2 text-xs">
@@ -236,21 +250,27 @@ function MonsterDetails({ card, egg }: { card: MonsterCard; egg?: EggMonsterOutc
         {unlockIcon && <img src={unlockIcon} alt="" loading="lazy" className="size-5 object-contain" />}
         <span><span className="text-muted-foreground">Second skill item</span> {egg.secondSkillItem}</span>
       </p>}
-      {stats && <details>
+      {stats && <details onToggle={event => { if (event.currentTarget.open) setStatsOpened(true); }}>
         <summary className="cursor-pointer font-medium text-primary">Stats by level</summary>
-        <label className="my-2 flex items-center gap-2">
-          Level
-          <Input type="number" min={1} max={10000} value={level} onChange={(event) => setLevel(event.target.value)} className="h-8 w-24" />
-        </label>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
-          {STAT_KEYS.map((stat) => <div key={stat} className="flex justify-between gap-2">
-            <dt className="text-muted-foreground">{STAT_LABELS[stat]}</dt>
-            <dd className="tabular-nums">{formatNumber(statValueAtLevel(stats.stats[stat], value), 0)}</dd>
-          </div>)}
-        </dl>
+        {statsOpened ? (
+          <>
+            <label className="my-2 flex items-center gap-2">
+              Level
+              <Input type="number" min={1} max={10000} value={level} onChange={(event) => setLevel(event.target.value)} className="h-8 w-24" />
+            </label>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
+              {STAT_KEYS.map((stat) => <div key={stat} className="flex justify-between gap-2">
+                <dt className="text-muted-foreground">{STAT_LABELS[stat]}</dt>
+                <dd className="tabular-nums">{formatNumber(statValueAtLevel(stats.stats[stat], value), 0)}</dd>
+              </div>)}
+            </dl>
+          </>
+        ) : (
+          <p>Level 1 · {STAT_KEYS.map(stat => STAT_LABELS[stat] + " " + formatNumber(stats.stats[stat].level1, 0)).join(" · ")}</p>
+        )}
       </details>}
       {egg && (
-        <details>
+        <details onToggle={event => { if (event.currentTarget.open) setHatchingOpened(true); }}>
           <summary className="cursor-pointer font-medium text-primary">
             <span className="inline-flex items-center gap-1.5 align-middle">
               {eggIcon && <img src={eggIcon} alt="" loading="lazy" className="size-5 object-contain" />}
@@ -259,20 +279,15 @@ function MonsterDetails({ card, egg }: { card: MonsterCard; egg?: EggMonsterOutc
           </summary>
           <div className="mt-2 space-y-1">
             <p><strong>{egg.requiredStat}</strong> points to hatch</p>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
-              {(["Low", "Medium", "High", "Over"] as const).map((band, index, bands) => {
-                const start = egg.thresholds[band];
-                const nextBand = bands[index + 1];
-                const next = nextBand ? egg.thresholds[nextBand] : null;
-                const points = start === null || (next != null && next <= start) ? "—" : next == null
-                  ? formatNumber(start, 0) + "+"
-                  : next === start + 1 ? formatNumber(start, 0)
-                  : formatNumber(start, 0) + "–" + formatNumber(next - 1, 0);
-                return <div key={band} className="flex justify-between gap-2">
-                  <dt className="text-muted-foreground">{EGG_BAND_LABEL[band]}</dt><dd className="tabular-nums">{points}</dd>
-                </div>;
-              })}
-            </dl>
+            {hatchingOpened ? (
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
+                {ranges?.map(({ band, points }) => (
+                  <div key={band} className="flex justify-between gap-2">
+                    <dt className="text-muted-foreground">{EGG_BAND_LABEL[band]}</dt><dd className="tabular-nums">{points}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : <p>{ranges?.map(({ band, points }) => EGG_BAND_LABEL[band] + " " + points).join(" · ")}</p>}
             <Link className="inline-block font-medium text-primary hover:underline"
               href={"/eggs?view=planner&pet=" + encodeURIComponent(egg.monsterName)}>
               Open feeding planner
@@ -332,8 +347,6 @@ export default function MonstersPage() {
   // Retain already-rendered cards so clearing a search does not rebuild the whole grid.
   const [hasFullCatalog, setHasFullCatalog] = useState(() => !(params.get("search") ?? focus).trim());
 
-  const { data: eggData } = useQuery({ queryKey: ["egg-reference-data"], queryFn: fetchEggReferenceData });
-  const eggs = useMemo(() => new Map(eggData?.monsters.map((egg) => [egg.monsterId, egg])), [eggData]);
   const combat = useMemo(() => filterMonsterCards(COMBAT_MONSTER_CARDS, query), [query]);
   const animals = useMemo(() => filterMonsterCards(ANIMAL_MONSTER_CARDS, query), [query]);
   const combatMatches = useMemo(() => new Set(combat), [combat]);
@@ -375,7 +388,7 @@ export default function MonstersPage() {
           </span>
         </div>
         {(hasFullCatalog || combat.length > 0) && (
-          <TileGrid cards={hasFullCatalog ? COMBAT_MONSTER_CARDS : combat} matches={combatMatches} eggs={eggs} />
+          <TileGrid cards={hasFullCatalog ? COMBAT_MONSTER_CARDS : combat} matches={combatMatches} eggs={eggsById} />
         )}
         {!combat.length && <Card className="p-6 text-sm text-muted-foreground">No combat monsters match that search.</Card>}
 

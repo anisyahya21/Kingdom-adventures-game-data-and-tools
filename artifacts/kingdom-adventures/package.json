@@ -11,6 +11,7 @@
     "build": "vite build --config vite.config.ts && pnpm run seo:generate && pnpm run seo:render && node scripts/release-assets.mjs activate",
     "assets:pack": "node scripts/release-assets.mjs pack",
     "check:migration": "node scripts/check-migration.mjs",
+    "check:cutover": "node scripts/check-cutover.mjs",
     "benchmark:migration": "node scripts/benchmark-migration.mjs",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "api:serve": "python api/serve-local.py",

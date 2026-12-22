@@ -3,12 +3,17 @@ import { availableParallelism, freemem } from "node:os";
 import { readFile, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium, firefox } from "playwright-core";
+import pngjs from "pngjs";
 import { dist, checkedOrigin, verifyMirror, makeRelease } from "./release-assets.mjs";
 import { root, makeFixture, isolate, launchOptions, ready, routes } from "./migration-local.mjs";
+import { checkToolArt } from "./check-tool-art.mjs";
 
 const engines = { chromium, firefox };
 const testRoutes = process.argv.slice(2);
 const full = testRoutes.length === 0;
+const mode = process.env.KA_CHECK_RELEASE || "full";
+const screens = new Set(["/jobs", "/monsters", "/equipment-stats", "/eggs", "/map-rewards", "/item-sources"]);
+assert.ok(["media", "full"].includes(mode));
 const selected = full ? routes : testRoutes;
 const cores = availableParallelism();
 const parallel = Math.max(1, Math.min(8, Math.floor(cores * 0.6), Math.floor((freemem() / (2 ** 30) - 4.5) / 0.8)));
@@ -16,13 +21,14 @@ const checks = [];
 const results = [];
 const errors = [];
 const started = Date.now();
-const file = path.join(dist, full ? "migration-check.json" : "migration-subset.json");
+const file = path.join(dist, "migration-" + (mode === "media" ? "media-" : "") + (full ? "check" : "subset") + ".json");
 const engineList = process.env.KA_TEST_ENGINES?.split(",") ?? Object.keys(engines);
 const total = selected.length * engineList.length;
 let writes = Promise.resolve();
 async function save(status) {
   const elapsed = (Date.now() - started) / 1000;
-  const snapshot = JSON.stringify({ status, parallel, total, completed: results.length,
+  const snapshot = JSON.stringify({ status, mode, parallel, total, completed: results.length,
+    percent: Math.round(results.length / total * 1000) / 10,
     elapsed, pagesPerSecond: results.length / elapsed,
     etaSeconds: results.length ? (total - results.length) * elapsed / results.length : null,
     checks, errors, results }, null, 2);
@@ -36,6 +42,7 @@ async function inspect(browser, engine, fixture, route, variant, expectFailure =
   // Use two distinct sites, as with vercel.app and pages.dev.
   await context.addCookies([{ name: "ka_session", value: "local-only", url: fixture[variant], httpOnly: true }]);
   const page = await context.newPage();
+  if (screens.has(route)) await page.clock.setFixedTime(new Date("2026-12-22T10:00:00Z"));
   const failures = [];
   const requests = [];
   page.on("pageerror", e => failures.push(e.message.slice(0, 230)));
@@ -54,6 +61,31 @@ async function inspect(browser, engine, fixture, route, variant, expectFailure =
     await page.goto(fixture[variant] + route, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(ready);
     await page.waitForLoadState("networkidle");
+    if (screens.has(route) && !expectFailure) {
+      const screen = await page.screenshot({ animations: "disabled", caret: "hide" });
+      Object.defineProperty(result, "screenshot", { value: screen });
+    }
+    if (route === "/icon-library") {
+      const gallery = page.frameLocator('iframe[title="Icon name library"]');
+      const search = gallery.locator("#searchInput");
+      await search.waitFor();
+      const count = await gallery.locator(".icon-card img[loading=lazy]").count();
+      if (count < 800) failures.push("Missing lazy gallery assets");
+      const initialImages = requests.filter(r => r.p.includes("/website_icons/")).length;
+      if (initialImages >= count / 2) failures.push("Gallery loaded most of its icons immediately");
+      await search.fill("Kairo King Statue");
+      await search.press("End");
+      const statue = gallery.locator('img[alt="Kairo King Statue"]');
+      await statue.scrollIntoViewIfNeeded();
+      await statue.evaluate(i => i.decode());
+      if (await gallery.locator('.icon-card[data-category]:not(.hidden)').count() !== 1) failures.push("Gallery filter failed");
+      result.gallery = { count, initialImages, searchedLastIcon: true };
+    }
+    if (route === "/wario-dungeon") {
+      await page.getByRole("button", { name: "Calculate", exact: true }).click();
+      await page.getByText("Leftover after route:", { exact: false }).first().waitFor();
+      result.plannerCalculated = true;
+    }
     if (["/world-map-v2", "/world-builder"].includes(route)) {
       await page.waitForFunction(() => {
         const c = document.querySelector('canvas[aria-label="Engine driven map renderer canvas"]');
@@ -104,17 +136,24 @@ async function inspect(browser, engine, fixture, route, variant, expectFailure =
   return result;
 }
 
-const fixture = await makeFixture({ exhaustive: full });
+const fixture = await makeFixture({ exhaustive: full, mode });
 try {
   assert.deepEqual(fixture.manifest, await makeRelease(), "Repack assets after rebuilding");
+  if (full && mode === "full") checks.push(await checkToolArt(root));
   for (const bad of ["http://assets.pages.dev", "https://assets.pages.dev", "https://test.invalid", "https://1234abcd.site.pages.dev/path", "https://user@1234abcd.site.pages.dev"]) {
     assert.throws(() => checkedOrigin(bad));
   }
   await assert.rejects(verifyMirror(fixture.mirror, { ...fixture.manifest, version: 2 }, { local: true }), /mismatch/);
+  fixture.intercept = (name, res) => {
+    if (name.endsWith(".js")) res.removeHeader("Access-Control-Allow-Origin");
+    return false;
+  };
+  await assert.rejects(verifyMirror(fixture.mirror, fixture.manifest, { local: true }), /CORS/);
+  fixture.intercept = undefined;
   fixture.logs.length = 0;
   checks.push({ verified: fixture.verified, documents: fixture.documents, fingerprint: fixture.manifest.fingerprint, invalidOriginsBlocked: true, staleReleaseBlocked: true });
   const search = (await readdir(path.join(root, "_search"), { recursive: true })).filter(f => f.endsWith(".html")).map(f => "_search/" + f);
-  const metadata = html => html.match(/<(?:title|meta [^>]*(?:property="og:|name="(?:robots|description|twitter:))|link rel="canonical")[^>]*>(?:[^<]*<\/title>)?/g);
+  const metadata = html => html.match(/<title\b[^>]*>[^<]*<\/title>|<meta\b(?![^>]*name="ka-asset-origin")[^>]*>|<link\b[^>]*rel="canonical"[^>]*>|<script\b[^>]*type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>/gi);
   for (const filename of ["index.html", "404.html", ...search]) {
     assert.deepEqual(metadata(await readFile(path.join(fixture.dir, filename), "utf8")), metadata(await readFile(path.join(root, filename), "utf8")), filename);
   }
@@ -124,7 +163,7 @@ try {
     const browser = await engines[engine].launch(launchOptions(engine));
     try {
       let next = 0;
-      const compare = ["/", "/weekly-conquest", "/world-map-v2", "/world-builder", "/map-rewards", "/jobs", "/monsters", "/equipment-stats", "/wario-dungeon", "/eggs", "/item-sources"];
+      const compare = ["/", "/weekly-conquest", "/world-map-v2", "/world-builder", "/map-rewards", "/jobs", "/monsters", "/equipment-stats", "/wario-dungeon", "/eggs", "/item-sources", "/icon-library"];
       await Promise.all(Array.from({ length: parallel }, async () => {
         while (next < selected.length) {
           const route = selected[next++];
@@ -132,6 +171,22 @@ try {
           if (compare.includes(route) || candidate.failures.length || candidate.overflow > 2) {
             const control = await inspect(browser, engine, fixture, route, "control");
             candidate.control = control;
+            if (control.failures.length) candidate.failures.push(...control.failures.map(f => "Control: " + f));
+            if (candidate.screenshot && control.screenshot) {
+              const a = pngjs.PNG.sync.read(candidate.screenshot);
+              const b = pngjs.PNG.sync.read(control.screenshot);
+              let changed = 0;
+              for (let n = 0; n < a.data.length; n += 4) {
+                if (Math.max(...[0,1,2].map(c => Math.abs(a.data[n+c] - b.data[n+c]))) > 8) changed++;
+              }
+              candidate.pixelComparison = { changed, total: a.width * a.height };
+              if (changed > a.width * a.height * .001 || a.width !== b.width || a.height !== b.height) {
+                candidate.failures.push("Visible differences");
+                const label = path.join(dist, "compare-" + mode + "-" + engine + route.replaceAll("/", "-"));
+                await writeFile(label + "-candidate.png", candidate.screenshot);
+                await writeFile(label + "-control.png", control.screenshot);
+              }
+            }
             for (const k of ["h1", "canonical", "title"]) if (control[k] !== candidate[k]) candidate.failures.push("Different " + k);
             if (candidate.overflow > Math.max(2, control.overflow)) candidate.failures.push("Horizontal overflow regression");
             if (candidate.canvas?.length !== control.canvas?.length) candidate.failures.push("Canvas count changed");
@@ -150,6 +205,7 @@ try {
         ["dynamic chunk outage", "/jobs", p => /^\/assets\/jobs-[^/]+\.js$/.test(p)],
         ["stylesheet outage", "/monsters", p => p.endsWith(".css")],
       ]) {
+        if (mode === "media" && (label.includes("chunk") || label.includes("stylesheet"))) continue;
         const start = fixture.logs.length;
         fixture.fail = fault;
         const result = await inspect(browser, engine, fixture, route, "candidate", true);
@@ -161,7 +217,8 @@ try {
       }
     } finally { await browser.close(); }
   }
-  const leaks = fixture.logs.filter(l => l.kind === "mirror" && (l.cookie || l.method !== "GET" || !/^\/(?:static-v|assets)\//.test(l.name)));
+  const leaks = fixture.logs.filter(l => l.kind === "mirror" &&
+    (l.cookie || l.method !== "GET" || !/^\/(?:static-v|assets)\//.test(l.name) || (mode === "media" && /\.(js|css)$/.test(l.name))));
   assert.ok(fixture.logs.some(l => l.kind === "candidate" && l.name === "/ka-api/auth/session" && l.cookie), "First-party session cookie missing");
   if (leaks.length) errors.push({ unexpectedMirrorRequests: leaks.slice(0, 4) });
   checks.push({ unexpectedMirrorRequests: leaks.length, requests: fixture.logs.length });

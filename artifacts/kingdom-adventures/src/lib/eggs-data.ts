@@ -74,7 +74,11 @@ function dataRows(csv: string, headerIndex: number) {
     .map((row) => Object.fromEntries(rows[headerIndex].map((key, index) => [key, row[index]])));
 }
 
-export async function fetchEggReferenceData(): Promise<EggReferenceData> {
+// Both CSVs ship with the application. Resolve them once so the monster page
+// can render with the correct skills and egg rows on its very first pass.
+let reference: EggReferenceData | undefined;
+export function getEggReferenceData(): EggReferenceData {
+  if (reference) return reference;
   const items = dataRows(itemCsv, 1);
   const itemsById = new Map(items.map((item) => [Number(item.id), item.name]));
   const monsters = dataRows(monsterCsv, 2).flatMap((row): EggMonsterOutcome[] => {
@@ -116,5 +120,10 @@ export async function fetchEggReferenceData(): Promise<EggReferenceData> {
       remarks: "",
     }];
   }).sort((a, b) => a.name.localeCompare(b.name));
-  return { monsters, feedItems, eggColors: EGG_COLORS };
+  reference = { monsters, feedItems, eggColors: EGG_COLORS };
+  return reference;
+}
+
+export async function fetchEggReferenceData(): Promise<EggReferenceData> {
+  return getEggReferenceData();
 }
