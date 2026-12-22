@@ -1,11 +1,17 @@
 // Only the checked release HTML has this marker. Never derive the mirror from
 // query parameters, browser storage, user-supplied image URLs or API settings.
-const mirror = typeof document === "undefined"
-  ? ""
-  : document.querySelector<HTMLMetaElement>('meta[name="ka-asset-origin"]')?.content ?? "";
+const marker = typeof document === "undefined"
+  ? null
+  : document.querySelector<HTMLMetaElement>('meta[name="ka-asset-origin"]');
+const mirror = marker?.content ?? "";
+const mediaTimeout = 10_000;
+
+function useLocalMedia() {
+  if (marker) marker.dataset.localMedia = "1";
+}
 
 export function releaseAsset(src: string): string {
-  if (!mirror) return src;
+  if (!mirror || marker?.dataset.localMedia) return src;
   const path = src.startsWith(location.origin + "/") ? src.slice(location.origin.length) : src;
   if (!path.startsWith("/static-v/") && !/^\/assets\/[\w-]+\.txt$/.test(path)) return src;
   const url = new URL(path, mirror);
@@ -18,10 +24,21 @@ export function setReleaseImage(image: HTMLImageElement, src: string) {
   const url = releaseAsset(src);
   if (url !== src) {
     image.crossOrigin = "anonymous";
-    image.addEventListener("error", (event) => {
-      event.stopImmediatePropagation();
+    const clear = () => {
+      clearTimeout(timer);
+      image.removeEventListener("load", clear);
+      image.removeEventListener("error", retry, true);
+    };
+    const retry = (event?: Event) => {
+      clear();
+      if (image.src !== url || (image.complete && image.naturalWidth)) return;
+      event?.stopImmediatePropagation();
+      if (!event) useLocalMedia();
       image.src = src;
-    }, { once: true, capture: true });
+    };
+    const timer = setTimeout(retry, mediaTimeout);
+    image.addEventListener("load", clear, { once: true });
+    image.addEventListener("error", retry, { once: true, capture: true });
   }
   image.src = url;
 }
@@ -29,10 +46,18 @@ export function setReleaseImage(image: HTMLImageElement, src: string) {
 export async function fetchReleaseAsset(src: string): Promise<Response> {
   const url = releaseAsset(src);
   if (url !== src) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), mediaTimeout);
     try {
-      const response = await fetch(url, { credentials: "omit" });
-      if (response.ok && !response.headers.get("content-type")?.includes("text/html")) return response;
-    } catch { /* Retry once using the identical first-party copy. */ }
+      const response = await fetch(url, { credentials: "omit", signal: controller.signal });
+      if (response.status === 200 && !response.headers.get("content-type")?.includes("text/html")) {
+        // Keep the timeout active through the last byte. A server may send
+        // valid headers and then stall halfway through a map or data file.
+        return new Response(await response.blob(), { headers: response.headers });
+      }
+    } catch {
+      if (controller.signal.aborted) useLocalMedia();
+    } finally { clearTimeout(timer); }
   }
   return fetch(src);
 }

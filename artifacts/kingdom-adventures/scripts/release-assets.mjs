@@ -140,6 +140,22 @@ function installFallback(origin, full) {
       el.setAttribute("href", el.href.baseVal.slice(origin.length));
     }
   }, true);
+  // An unresponsive server may never fire an error. When eager images are
+  // still stuck, retry the same URLs on the app origin. Lazy images retain
+  // native lazy loading. Never duplicate a completed image.
+  document.addEventListener("DOMContentLoaded", () => {
+    setTimeout(() => {
+      const pending = Array.from(document.images).filter(image =>
+        !image.complete && image.src.startsWith(origin + "/static-v/"));
+      if (!pending.some(image => {
+        if (image.loading !== "lazy") return true;
+        const rect = image.getBoundingClientRect();
+        return rect.width && rect.bottom > 0 && rect.top < innerHeight;
+      })) return;
+      marker.dataset.localMedia = "1";
+      for (const image of pending) image.src = image.src.slice(origin.length);
+    }, 10000);
+  }, { once: true });
   if (!full) return;
   // A black-holed connection need not emit a script or CSS error. Recover
   // once when the app has not mounted. Never use a timer on an active page.
