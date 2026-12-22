@@ -86,6 +86,10 @@ export function getResolvedSkillAccess(
   job: JobSkillAccessLike,
   selectedRank?: string,
 ): SkillAccessMap {
+  // The game defines all three permissions for mapped jobs, including explicit denials.
+  const nativeAccess = getJobGroupSkillAccess(jobName);
+  if (nativeAccess) return nativeAccess;
+
   const saved = job.skillAccess ?? {};
   const fallback = SHEET_SKILL_ACCESS_FALLBACKS[jobName] ?? {};
   const rankedFallback = selectedRank ? (RANKED_SKILL_ACCESS_FALLBACKS[jobName]?.[selectedRank] ?? {}) : {};
