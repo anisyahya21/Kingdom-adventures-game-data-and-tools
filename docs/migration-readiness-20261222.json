@@ -1,0 +1,850 @@
+{
+  "scope": {
+    "candidate": "ec3ef44eef7ba9644a2513e6bd36fb27afb074bb",
+    "tests": "991ddf34770771d02299a66df45aa6c3070a399c",
+    "previousBuild": "5dbc37992a37bed8a3cdb5900c2ae96ac1e90c7d",
+    "assetFingerprint": "FtAY8knPBgeIn32pW5/kOHkWsrWsO4F+3vSNQSwayEQ=",
+    "dateUTC": "2026-12-22",
+    "evaluated": "Local production build with offline public data, separate asset origin and simulated provider failures. Synthetic accounts. No switch of the production site.",
+    "excluded": [
+      "Physical phones and real networks",
+      "Live hosting responses, suspension behavior, DNS or rollback",
+      "Real auth callbacks and outbound reminders",
+      "Deployed scheduler, Worker CPU and billing",
+      "Peak concurrent visitors or a numerical downtime probability"
+    ]
+  },
+  "decision": "Ready for a controlled media-only preview after approval. Keep public routing unchanged until hosting, rollback and live smoke checks pass. No automatic release.",
+  "coverage": {
+    "engines": [
+      "Chrome",
+      "Firefox",
+      "Playwright WebKit on Windows"
+    ],
+    "routeIdsPerEngineAndMode": 113,
+    "mediaRoutes": 339,
+    "fullRoutes": 339,
+    "interactionAndOutage": 81,
+    "expiredAndMissingFiles": 45,
+    "firstSwitchAndRollback": 3,
+    "replays": 6,
+    "latestFailures": 0,
+    "recoveryNotes": "A WebKit focus read ran before the dialog's scheduled close event. The test now waits up to one second for the same tile to regain focus. All 27 WebKit cases passed when rerun.",
+    "prerendered": 106,
+    "seoAssertions": 132,
+    "sitemapPages": 106,
+    "offlineReleaseChecks": [
+      "Repacked the identical manifest, headers and old-client archive",
+      "Missing pin rejected before changing the site",
+      "Floating alias rejected before changing the site",
+      "Wrong release rejected before changing the site",
+      "Missing continuity archive rejected before changing the site",
+      "Full offline verification accepted the release",
+      "CLI activation matches the exact media templates under browser test",
+      "Only anonymous loopback reads and no changes to the input build"
+    ],
+    "filesThroughPagesRuntime": 4818,
+    "previousModules": 179,
+    "locallyRebuiltWithHostingEnvironment": 4818,
+    "changed": 0,
+    "pngChecked": 8454,
+    "restoredEndChecksums": 2061,
+    "art": {
+      "regions": 47,
+      "pixels": 4410127,
+      "allSourcePixelsMatch": true,
+      "sprites": 181,
+      "restoredSpriteEndChecksums": 144,
+      "exactSprites": 37,
+      "mapBundleBytes": 369317
+    },
+    "earlierSuites": [
+      "scripts/check-request-optimization.mjs",
+      "check:catalog-boundaries",
+      "check:stats-icons",
+      "check:account-player-profile",
+      "check:battle-setup-handoff",
+      "check:player-battle",
+      "check:player-profile",
+      "check:valuable-stats",
+      "check:battle-legality",
+      "architecture:check",
+      "check:valuable-combat",
+      "check:generated-replay:renderer",
+      "check:legality-matrix",
+      "check:generated-replay:pure",
+      "check:generated-replay:visuals",
+      "check:generated-replay:bow",
+      "check:battle-interaction",
+      "check:battle-comparison",
+      "check:generated-replay:regression",
+      "check:battle-builder",
+      "check:pet-innate",
+      "scripts/check-world-builder.cjs"
+    ],
+    "jobPermissionInputs": {
+      "jobs": 34,
+      "ranks": 6
+    },
+    "shoreline": {
+      "cases": 401,
+      "cells": 128866
+    },
+    "slightVisualChange": "The initial World Builder frame differed by one channel step in 1,431 pixels, with alpha unchanged. The other sampled views matched.",
+    "API": {
+      "scenarios": [
+        "Original account, reminder, admin and Discord OAuth regression suite",
+        "Cold start preserves Discord connections and never restores deleted subscriptions from a stale file",
+        "Two databases, repeatable schema, guest, admin, profile save, stale and wrong-account writes",
+        "Direct mode writes only to the isolated database",
+        "Worker and batch authorization, invalid input and excluded traffic",
+        "Encrypted queue, original timestamp, signed and anonymous attribution, duplicate and lost-ack replay",
+        "Queue failure, database outage, independent account access and automatic recovery",
+        "640-event local burst, full drain, exact five-day totals, rolling 24-hour report and unique counts",
+        "Four-day outage repairs old daily counts exactly once without changing the last 24 hours",
+        "Rollback to direct collection with an outstanding batch",
+        "Core DB disconnected, guest browsing and analytics survive, original session and profile recover unchanged",
+        "Overlapping reminder sweeps, saved keys and secret enforcement using a local messaging stub",
+        "Failed startup reads block stale edits, recover shared state and saved reminder keys without resending",
+        "Invalid and cross-site edits rejected, two concurrent failed writes reverted on disk and in memory",
+        "Simultaneous uploads and resets after recovery preserve the original icon collection",
+        "Browser to real local API equipment icon upload, reset and preservation of every other alias"
+      ],
+      "includesLegacyAssertions": 31,
+      "externalRequests": 0,
+      "eventsDrained": 640,
+      "pending": 0,
+      "equipmentAliases": 518
+    }
+  },
+  "cutover": {
+    "firstSwitch": [
+      {
+        "engine": "chromium",
+        "oldLazyAssets": 21,
+        "oldMedia": 192,
+        "oldJobsAndMap": true,
+        "expectedMissingOnRollback": 21,
+        "documents": [
+          "/",
+          "/",
+          "/jobs"
+        ],
+        "accountCookie": true,
+        "localData": true,
+        "rollbackJobs": true
+      },
+      {
+        "engine": "firefox",
+        "oldLazyAssets": 21,
+        "oldMedia": 192,
+        "oldJobsAndMap": true,
+        "expectedMissingOnRollback": 21,
+        "documents": [
+          "/",
+          "/",
+          "/jobs"
+        ],
+        "accountCookie": true,
+        "localData": true,
+        "rollbackJobs": true
+      },
+      {
+        "engine": "webkit",
+        "oldLazyAssets": 21,
+        "oldMedia": 192,
+        "oldJobsAndMap": true,
+        "expectedMissingOnRollback": 21,
+        "documents": [
+          "/",
+          "/",
+          "/jobs"
+        ],
+        "accountCookie": true,
+        "localData": true,
+        "rollbackJobs": true
+      }
+    ],
+    "handoff": {
+      "files": 179,
+      "packageBytes": 1860042,
+      "filename": "ka-client-5dbc3799.bin",
+      "available": 179,
+      "added": 136,
+      "reused": 43,
+      "previousEntryExcluded": true,
+      "corruptionRefused": true,
+      "collisionRefused": true,
+      "mediaPaths": 4465,
+      "restored": 1002,
+      "threads": 10
+    },
+    "stalled": [
+      {
+        "engine": "chromium",
+        "mode": "media",
+        "navigations": 1,
+        "searchUsable": true,
+        "localReadyMs": 455
+      },
+      {
+        "engine": "firefox",
+        "mode": "media",
+        "navigations": 1,
+        "searchUsable": true,
+        "localReadyMs": 553
+      },
+      {
+        "engine": "chromium",
+        "mode": "full",
+        "navigations": 2,
+        "searchUsable": true,
+        "localReadyMs": 6417
+      },
+      {
+        "engine": "firefox",
+        "mode": "full",
+        "navigations": 2,
+        "searchUsable": true,
+        "localReadyMs": 6588
+      },
+      {
+        "engine": "webkit",
+        "mode": "media",
+        "navigations": 1,
+        "searchUsable": true,
+        "localReadyMs": 986
+      },
+      {
+        "engine": "webkit",
+        "mode": "full",
+        "navigations": 2,
+        "searchUsable": true,
+        "localReadyMs": 6949
+      }
+    ],
+    "profiles": [
+      {
+        "engine": "chromium",
+        "mode": "media",
+        "pages": 5,
+        "localCopies": 2,
+        "cookie": true
+      },
+      {
+        "engine": "firefox",
+        "mode": "media",
+        "pages": 5,
+        "localCopies": 2,
+        "cookie": true
+      },
+      {
+        "engine": "chromium",
+        "mode": "full",
+        "pages": 5,
+        "localCopies": 2,
+        "cookie": true
+      },
+      {
+        "engine": "firefox",
+        "mode": "full",
+        "pages": 5,
+        "localCopies": 2,
+        "cookie": true
+      },
+      {
+        "engine": "webkit",
+        "mode": "media",
+        "pages": 5,
+        "localCopies": 2,
+        "cookie": true
+      },
+      {
+        "engine": "webkit",
+        "mode": "full",
+        "pages": 5,
+        "localCopies": 2,
+        "cookie": true
+      }
+    ],
+    "scroll": {
+      "catalog": [
+        18,
+        36,
+        54,
+        72
+      ],
+      "calendar": [
+        16,
+        32,
+        48,
+        64
+      ],
+      "prizes": [
+        8,
+        32,
+        56,
+        73
+      ],
+      "notifications": [
+        12,
+        24,
+        36,
+        48
+      ]
+    }
+  },
+  "traffic": {
+    "scope": "Anonymous Chrome with a fresh cache, then the same visit again in the same context. Local API fixtures with tracking disabled. Actual server requests exclude tracking. Model adds two events per page including Back. No timing claims.",
+    "routeSequence": [
+      "/",
+      "/jobs",
+      "/jobs/Archer",
+      "/jobs",
+      "/",
+      "/world-map-v2",
+      "/",
+      "/eggs",
+      "/",
+      "/monsters",
+      "/"
+    ],
+    "journeys": [
+      {
+        "device": "desktop",
+        "mode": "full",
+        "coldPrimary": 4,
+        "coldMirror": 226,
+        "coldFilesBytes": 3977388,
+        "coldPrimaryFilesBytes": 59772,
+        "warmPrimary": 3,
+        "warmMirror": 0
+      },
+      {
+        "device": "desktop",
+        "mode": "media",
+        "coldPrimary": 76,
+        "coldMirror": 154,
+        "coldFilesBytes": 3977002,
+        "coldPrimaryFilesBytes": 676032,
+        "warmPrimary": 3,
+        "warmMirror": 0
+      },
+      {
+        "device": "desktop",
+        "mode": "previous",
+        "coldPrimary": 384,
+        "coldMirror": 0,
+        "coldFilesBytes": 10604560,
+        "coldPrimaryFilesBytes": 10604560,
+        "warmPrimary": 3,
+        "warmMirror": 0
+      },
+      {
+        "device": "desktop",
+        "mode": "primary",
+        "coldPrimary": 230,
+        "coldMirror": 0,
+        "coldFilesBytes": 3975295,
+        "coldPrimaryFilesBytes": 3975295,
+        "warmPrimary": 3,
+        "warmMirror": 0
+      },
+      {
+        "device": "mobile",
+        "mode": "full",
+        "coldPrimary": 4,
+        "coldMirror": 168,
+        "coldFilesBytes": 3936056,
+        "coldPrimaryFilesBytes": 59772,
+        "warmPrimary": 3,
+        "warmMirror": 0
+      },
+      {
+        "device": "mobile",
+        "mode": "media",
+        "coldPrimary": 76,
+        "coldMirror": 96,
+        "coldFilesBytes": 3935668,
+        "coldPrimaryFilesBytes": 676030,
+        "warmPrimary": 3,
+        "warmMirror": 0
+      },
+      {
+        "device": "mobile",
+        "mode": "previous",
+        "coldPrimary": 326,
+        "coldMirror": 0,
+        "coldFilesBytes": 10563228,
+        "coldPrimaryFilesBytes": 10563228,
+        "warmPrimary": 3,
+        "warmMirror": 0
+      },
+      {
+        "device": "mobile",
+        "mode": "primary",
+        "coldPrimary": 172,
+        "coldMirror": 0,
+        "coldFilesBytes": 3933963,
+        "coldPrimaryFilesBytes": 3933963,
+        "warmPrimary": 3,
+        "warmMirror": 0
+      }
+    ],
+    "anonymousCachePairs": 180,
+    "method": {
+      "screens": {
+        "mobile": {
+          "width": 390,
+          "height": 844,
+          "weight": 0.65
+        },
+        "desktop": {
+          "width": 1440,
+          "height": 900,
+          "weight": 0.35
+        }
+      },
+      "plans": {
+        "cdn": 1000000,
+        "transfer": 100000000000,
+        "render": 5000000000,
+        "analyticsEvents": 50000
+      },
+      "reservedFraction": 0.2,
+      "coldFractions": [
+        0.05,
+        0.173,
+        0.35,
+        1
+      ],
+      "assumedResponseBytes": [
+        1000,
+        5000,
+        20000
+      ],
+      "analyticsResponseBytes": 600,
+      "headerBytes": 500,
+      "extraRequests": [
+        "KA page view",
+        "Vercel Analytics event"
+      ],
+      "scope": "Anonymous Chrome, first viewport then a fresh navigation to the same URL with the same cache. No scrolling, accounts, service workers or third parties. Vercel analytics script stubbed. All servers local.",
+      "boundary": "CDN request and transfer planning estimates only. No requests per second, uptime or concurrency guarantee. API response sizes, device and page weights, cache mix and reserve are assumptions. Other projects, crawlers, interactions and deployment churn consume more."
+    },
+    "estimates": [
+      {
+        "mode": "primary",
+        "cold": 0.173,
+        "apiBytes": 5000,
+        "primaryPerView": 13.86,
+        "remotePerView": 0,
+        "primaryBytes": 231881,
+        "renderBytes": 5769,
+        "limits": {
+          "cdn": 72159,
+          "transfer": 431254,
+          "render": 866735
+        },
+        "withReserve": 57727
+      },
+      {
+        "mode": "media",
+        "cold": 0.173,
+        "apiBytes": 5000,
+        "primaryPerView": 9.49,
+        "remotePerView": 4.37,
+        "primaryBytes": 109015,
+        "renderBytes": 5769,
+        "limits": {
+          "cdn": 105429,
+          "transfer": 917306,
+          "render": 866735
+        },
+        "withReserve": 84343
+      },
+      {
+        "mode": "full",
+        "cold": 0.173,
+        "apiBytes": 5000,
+        "primaryPerView": 5.21,
+        "remotePerView": 8.65,
+        "primaryBytes": 43716,
+        "renderBytes": 5769,
+        "limits": {
+          "cdn": 191915,
+          "transfer": 2287474,
+          "render": 866735
+        },
+        "withReserve": 153532
+      },
+      {
+        "mode": "primary",
+        "cold": 0.35,
+        "apiBytes": 5000,
+        "primaryPerView": 22.89,
+        "remotePerView": 0,
+        "primaryBytes": 435469,
+        "renderBytes": 5769,
+        "limits": {
+          "cdn": 43694,
+          "transfer": 229637,
+          "render": 866735
+        },
+        "withReserve": 34955
+      },
+      {
+        "mode": "media",
+        "cold": 0.35,
+        "apiBytes": 5000,
+        "primaryPerView": 14.04,
+        "remotePerView": 8.85,
+        "primaryBytes": 184978,
+        "renderBytes": 5769,
+        "limits": {
+          "cdn": 71231,
+          "transfer": 540605,
+          "render": 866735
+        },
+        "withReserve": 56984
+      },
+      {
+        "mode": "full",
+        "cold": 0.35,
+        "apiBytes": 5000,
+        "primaryPerView": 5.39,
+        "remotePerView": 17.5,
+        "primaryBytes": 52479,
+        "renderBytes": 5769,
+        "limits": {
+          "cdn": 185494,
+          "transfer": 1905515,
+          "render": 866735
+        },
+        "withReserve": 148395
+      },
+      {
+        "mode": "primary",
+        "cold": 1,
+        "apiBytes": 5000,
+        "primaryPerView": 56.04,
+        "remotePerView": 0,
+        "primaryBytes": 1183109,
+        "renderBytes": 5769,
+        "limits": {
+          "cdn": 17844,
+          "transfer": 84523,
+          "render": 866735
+        },
+        "withReserve": 14275
+      },
+      {
+        "mode": "media",
+        "cold": 1,
+        "apiBytes": 5000,
+        "primaryPerView": 30.76,
+        "remotePerView": 25.28,
+        "primaryBytes": 463937,
+        "renderBytes": 5769,
+        "limits": {
+          "cdn": 32508,
+          "transfer": 215546,
+          "render": 866735
+        },
+        "withReserve": 26006
+      },
+      {
+        "mode": "full",
+        "cold": 1,
+        "apiBytes": 5000,
+        "primaryPerView": 6.05,
+        "remotePerView": 49.99,
+        "primaryBytes": 84659,
+        "renderBytes": 5769,
+        "limits": {
+          "cdn": 165195,
+          "transfer": 1181204,
+          "render": 866735
+        },
+        "withReserve": 132156
+      }
+    ],
+    "exampleUnit": "withReserve is modeled views per 30 days using the stated allocations less 20 percent. It is not a remaining balance."
+  },
+  "bench": {
+    "conditions": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "cpu": 6,
+      "network": {
+        "latency": 120,
+        "downloadThroughput": 1048576,
+        "uploadThroughput": 262144,
+        "offline": false
+      },
+      "api": "Anonymous loopback fixture. No third-party images, tracking or service workers.",
+      "protocol": "HTTP/1.1 with gzip. Real CDNs can multiplex requests. GPU and RAM are not throttled."
+    },
+    "browser": "159.0.8154.113",
+    "earlierIsolatedChanges": [
+      {
+        "page": "/world-map-v2",
+        "kind": "map",
+        "repetitions": 3,
+        "pairedConditions": "Candidate before and after the indicated change using identical throttling and the same page readiness test.",
+        "before": {
+          "build": "2Ds4LPht1PXwV6U8eK5Ux0UOLnFjgi2j+Rg+HaBPQ5A=",
+          "usableMs": [
+            11554,
+            9178,
+            9175
+          ],
+          "medianMs": 9178,
+          "medianRequests": 209
+        },
+        "after": {
+          "build": "r9nMr/WcdnsMJ2GmKOXX74OI89s9WZ0zYMQIdex94xk=",
+          "usableMs": [
+            3765,
+            3594,
+            3742
+          ],
+          "medianMs": 3742,
+          "medianRequests": 29
+        },
+        "fasterPairs": 3
+      },
+      {
+        "page": "/weekly-conquest",
+        "kind": "map",
+        "repetitions": 3,
+        "pairedConditions": "Candidate before and after the indicated change using identical throttling and the same page readiness test.",
+        "before": {
+          "build": "2Ds4LPht1PXwV6U8eK5Ux0UOLnFjgi2j+Rg+HaBPQ5A=",
+          "usableMs": [
+            10807,
+            10290,
+            10182
+          ],
+          "medianMs": 10290,
+          "medianRequests": 230
+        },
+        "after": {
+          "build": "r9nMr/WcdnsMJ2GmKOXX74OI89s9WZ0zYMQIdex94xk=",
+          "usableMs": [
+            4804,
+            4722,
+            5083
+          ],
+          "medianMs": 4804,
+          "medianRequests": 52
+        },
+        "fasterPairs": 3
+      },
+      {
+        "page": "/world-builder",
+        "kind": "map",
+        "repetitions": 3,
+        "pairedConditions": "Candidate before and after the indicated change using identical throttling and the same page readiness test.",
+        "before": {
+          "build": "2Ds4LPht1PXwV6U8eK5Ux0UOLnFjgi2j+Rg+HaBPQ5A=",
+          "usableMs": [
+            10587,
+            9568,
+            9599
+          ],
+          "medianMs": 9599,
+          "medianRequests": 237
+        },
+        "after": {
+          "build": "r9nMr/WcdnsMJ2GmKOXX74OI89s9WZ0zYMQIdex94xk=",
+          "usableMs": [
+            3934,
+            3950,
+            4086
+          ],
+          "medianMs": 3950,
+          "medianRequests": 57
+        },
+        "fasterPairs": 3
+      },
+      {
+        "page": "/monsters",
+        "kind": "monster",
+        "repetitions": 4,
+        "pairedConditions": "Candidate before and after the indicated change using identical throttling and the same page readiness test.",
+        "before": {
+          "build": "IDy5l1LSCwuh0BIelad4dRc9ox0FlBUJ3krfQkQyZxs=",
+          "usableMs": [
+            5651,
+            7512,
+            9849,
+            8931
+          ],
+          "medianMs": 8221.5,
+          "medianRequests": 47
+        },
+        "after": {
+          "build": "J6MRA6xffWuc4Q07Eizja9JSErGWwruCVaUBMqbI9dQ=",
+          "usableMs": [
+            3715,
+            3656,
+            6990,
+            5499
+          ],
+          "medianMs": 4607,
+          "medianRequests": 46
+        },
+        "fasterPairs": 4
+      }
+    ],
+    "earlierTouch": {
+      "matchedFrames": 15,
+      "before": {
+        "medianMs": 478.5,
+        "maxMs": 831,
+        "above200ms": 36,
+        "samples": 36
+      },
+      "after": {
+        "medianMs": 51.5,
+        "maxMs": 116,
+        "above200ms": 0,
+        "samples": 36
+      }
+    },
+    "earlierThreePairHostComparison": [
+      {
+        "route": "/weekly-conquest",
+        "runsPerVariant": 3,
+        "primaryOnlyMs": 4775,
+        "mediaMs": 4766
+      },
+      {
+        "route": "/world-map-v2",
+        "runsPerVariant": 3,
+        "primaryOnlyMs": 3581,
+        "mediaMs": 3549
+      },
+      {
+        "route": "/icon-library",
+        "runsPerVariant": 3,
+        "primaryOnlyMs": 1887,
+        "mediaMs": 1825
+      },
+      {
+        "route": "/map-rewards",
+        "runsPerVariant": 3,
+        "primaryOnlyMs": 2555,
+        "mediaMs": 2444
+      },
+      {
+        "route": "/",
+        "runsPerVariant": 3,
+        "primaryOnlyMs": 2369,
+        "mediaMs": 2602
+      },
+      {
+        "route": "/equipment-stats",
+        "runsPerVariant": 3,
+        "primaryOnlyMs": 2468,
+        "mediaMs": 2562
+      },
+      {
+        "route": "/jobs",
+        "runsPerVariant": 3,
+        "primaryOnlyMs": 2107,
+        "mediaMs": 2047
+      },
+      {
+        "route": "/monsters",
+        "runsPerVariant": 3,
+        "primaryOnlyMs": 3770,
+        "mediaMs": 3945
+      },
+      {
+        "route": "/eggs",
+        "runsPerVariant": 3,
+        "primaryOnlyMs": 2364,
+        "mediaMs": 2272
+      },
+      {
+        "route": "/world-builder",
+        "runsPerVariant": 3,
+        "primaryOnlyMs": 4114,
+        "mediaMs": 4042
+      }
+    ],
+    "releaseSmoke": [
+      {
+        "route": "/",
+        "runsPerVariant": 1,
+        "primaryOnlyMs": 2475,
+        "mediaMs": 2526
+      },
+      {
+        "route": "/equipment-stats",
+        "runsPerVariant": 1,
+        "primaryOnlyMs": 2388,
+        "mediaMs": 2522
+      },
+      {
+        "route": "/jobs",
+        "runsPerVariant": 1,
+        "primaryOnlyMs": 2052,
+        "mediaMs": 2028
+      },
+      {
+        "route": "/monsters",
+        "runsPerVariant": 1,
+        "primaryOnlyMs": 3419,
+        "mediaMs": 3561
+      },
+      {
+        "route": "/eggs",
+        "runsPerVariant": 1,
+        "primaryOnlyMs": 2105,
+        "mediaMs": 2146
+      },
+      {
+        "route": "/weekly-conquest",
+        "runsPerVariant": 1,
+        "primaryOnlyMs": 4727,
+        "mediaMs": 4944
+      },
+      {
+        "route": "/world-map-v2",
+        "runsPerVariant": 1,
+        "primaryOnlyMs": 3484,
+        "mediaMs": 3497
+      },
+      {
+        "route": "/map-rewards",
+        "runsPerVariant": 1,
+        "primaryOnlyMs": 2243,
+        "mediaMs": 2303
+      },
+      {
+        "route": "/icon-library",
+        "runsPerVariant": 1,
+        "primaryOnlyMs": 1908,
+        "mediaMs": 1845
+      },
+      {
+        "route": "/world-builder",
+        "runsPerVariant": 1,
+        "primaryOnlyMs": 4162,
+        "mediaMs": 4198
+      }
+    ],
+    "releaseTouch": {
+      "samples": 12,
+      "medianMs": 35,
+      "maxMs": 59,
+      "matchedFrames": 5
+    },
+    "measurement": "One isolated final pair per route checks for regression. Earlier repeated timings cover individual changes, not a simultaneous old-site versus new-site trial. Terrain readiness includes terrain drawn, touch includes foreground redraw and the next frame."
+  }
+}
