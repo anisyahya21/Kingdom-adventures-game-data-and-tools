@@ -5,7 +5,7 @@ import { MONSTER_INNATE_SKILL_BY_ID, renderSkillName, SKILL_BY_ID } from "@/lib/
 import { getEggIconByColor, getItemIcon } from "@/lib/equipment-icons";
 import { getSkillIcon } from "@/lib/skill-icons";
 import { MONSTERS, STAT_KEYS, STAT_LABELS, statValueAtLevel } from "@/lib/monster-stats";
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Search, Skull } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,8 +21,10 @@ import {
   type MonsterCard,
 } from "@/lib/monster-cards";
 
-const formatNumber = (value: number, digits = 1) =>
-  value.toLocaleString(undefined, { maximumFractionDigits: digits });
+const integerFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 });
+const decimalFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+const formatNumber = (value: number, digits: 0 | 1 = 1) =>
+  (digits === 0 ? integerFormatter : decimalFormatter).format(value);
 
 function terrainChipClass(card: MonsterCard) {
   return `border-border bg-muted/40 text-foreground/90 chip-terrain-${card.terrainClass}`;
@@ -116,11 +118,11 @@ function formatRange(min: number, max: number) {
 }
 
 function XpBlock({ card }: { card: MonsterCard }) {
-  const levelSuggestions = useMemo(() => selectableAreaLevels(card.minLevel), [card.minLevel]);
   const [open, setOpen] = useState(false);
+  const levelSuggestions = useMemo(() => open ? selectableAreaLevels(card.minLevel) : [], [card.minLevel, open]);
   const [level, setLevel] = useState(card.minLevel);
   const [draft, setDraft] = useState(String(card.minLevel));
-  const statEntries = useMemo(() => statXp(card, level), [card, level]);
+  const statEntries = useMemo(() => open ? statXp(card, level) : [], [card, level, open]);
   const typed = draft.trim();
   const filteredLevels = typed ? levelSuggestions.filter((entry) => String(entry).startsWith(typed)) : levelSuggestions;
   const commit = (raw: string) => {
@@ -282,7 +284,7 @@ function MonsterDetails({ card, egg }: { card: MonsterCard; egg?: EggMonsterOutc
   );
 }
 
-function MonsterTile({ card, egg, animal = false }: { card: MonsterCard; egg?: EggMonsterOutcome; animal?: boolean }) {
+const MonsterTile = memo(function MonsterTile({ card, egg, animal = false }: { card: MonsterCard; egg?: EggMonsterOutcome; animal?: boolean }) {
   return (
     <Card className="overflow-hidden">
       <MonsterArt card={card} />
@@ -309,13 +311,13 @@ function MonsterTile({ card, egg, animal = false }: { card: MonsterCard; egg?: E
       {!animal && <MonsterDetails card={card} egg={egg} />}
     </Card>
   );
-}
+});
 
-function TileGrid({ cards, eggs, animal = false }: { cards: MonsterCard[]; eggs?: Map<number, EggMonsterOutcome>; animal?: boolean }) {
+function TileGrid({ cards, matches, eggs, animal = false }: { cards: MonsterCard[]; matches: ReadonlySet<MonsterCard>; eggs?: Map<number, EggMonsterOutcome>; animal?: boolean }) {
   return (
     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
       {cards.map((card) => (
-        <div key={`${card.id}-${card.terrainCode}`} id={`monster-${card.id}`}>
+        <div key={`${card.id}-${card.terrainCode}`} id={`monster-${card.id}`} hidden={!matches.has(card)}>
           <MonsterTile card={card} egg={eggs?.get(card.id)} animal={animal} />
         </div>
       ))}
@@ -327,11 +329,15 @@ export default function MonstersPage() {
   const params = new URLSearchParams(useSearch());
   const focus = params.get("monster") ?? "";
   const [query, setQuery] = useState(params.get("search") ?? focus);
+  // Retain already-rendered cards so clearing a search does not rebuild the whole grid.
+  const [hasFullCatalog, setHasFullCatalog] = useState(() => !(params.get("search") ?? focus).trim());
 
   const { data: eggData } = useQuery({ queryKey: ["egg-reference-data"], queryFn: fetchEggReferenceData });
   const eggs = useMemo(() => new Map(eggData?.monsters.map((egg) => [egg.monsterId, egg])), [eggData]);
   const combat = useMemo(() => filterMonsterCards(COMBAT_MONSTER_CARDS, query), [query]);
   const animals = useMemo(() => filterMonsterCards(ANIMAL_MONSTER_CARDS, query), [query]);
+  const combatMatches = useMemo(() => new Set(combat), [combat]);
+  const animalMatches = useMemo(() => new Set(animals), [animals]);
   const total = COMBAT_MONSTER_CARDS.length + ANIMAL_MONSTER_CARDS.length;
 
   return (
@@ -352,7 +358,11 @@ export default function MonstersPage() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground/60" />
           <Input
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              const next = event.target.value;
+              setQuery(next);
+              if (!next.trim()) setHasFullCatalog(true);
+            }}
             placeholder="Search monsters, biomes, caves or dropped items"
             className="h-9 pl-9 text-sm"
           />
@@ -364,11 +374,10 @@ export default function MonstersPage() {
             {query ? `${combat.length} of ${COMBAT_MONSTER_CARDS.length}` : COMBAT_MONSTER_CARDS.length}
           </span>
         </div>
-        {combat.length ? (
-          <TileGrid cards={combat} eggs={eggs} />
-        ) : (
-          <Card className="p-6 text-sm text-muted-foreground">No combat monsters match that search.</Card>
+        {(hasFullCatalog || combat.length > 0) && (
+          <TileGrid cards={hasFullCatalog ? COMBAT_MONSTER_CARDS : combat} matches={combatMatches} eggs={eggs} />
         )}
+        {!combat.length && <Card className="p-6 text-sm text-muted-foreground">No combat monsters match that search.</Card>}
 
         <div className="mb-1.5 mt-8 flex items-baseline justify-between">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Farmable animals</h2>
@@ -380,11 +389,10 @@ export default function MonstersPage() {
           Not fought in battle and not spawned by caves. Their row is a material yield, listed here so the treasure
           contents are still searchable.
         </p>
-        {animals.length ? (
-          <TileGrid cards={animals} animal />
-        ) : (
-          <Card className="p-6 text-sm text-muted-foreground">No animals match that search.</Card>
+        {(hasFullCatalog || animals.length > 0) && (
+          <TileGrid cards={hasFullCatalog ? ANIMAL_MONSTER_CARDS : animals} matches={animalMatches} animal />
         )}
+        {!animals.length && <Card className="p-6 text-sm text-muted-foreground">No animals match that search.</Card>}
 
         <p className="mt-6 text-center text-xs text-muted-foreground">
           {total} monster rows · {COMBAT_MONSTER_CARDS.length} combat · {ANIMAL_MONSTER_CARDS.length} farmable
