@@ -20,13 +20,13 @@ const assets = path.join(dist, "pages-assets");
 export const ready = () => document.querySelector("#root")?.hasAttribute("data-client-route")
   && !document.querySelector("[data-route-loading]") && document.querySelector("#root")?.innerText.length > 10;
 
-export async function makeFixture({ exhaustive = false, api } = {}) {
+export async function makeFixture({ exhaustive = false, api, mode = "full", verifiedFingerprint } = {}) {
   const local = { local: true, exhaustive };
   const manifest = JSON.parse(await readFile(path.join(assets, "ka-release.json")));
   const cache = new Map();
   const logs = [];
   const servers = [];
-  const state = { fail: () => false, manifest, logs };
+  const state = { fail: () => false, manifest, logs, mode };
   const dir = await mkdtemp(path.join(dist, "migration-preview-"));
   const close = async () => {
     for (const server of servers) { server.closeAllConnections(); server.close(); }
@@ -42,6 +42,7 @@ export async function makeFixture({ exhaustive = false, api } = {}) {
         logs.push(entry);
         if (remote) {
           for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
+          if (state.intercept?.(name, res)) return;
           if (state.fail(name, res)) {
             res.statusCode = 503;
             return res.end();
@@ -105,8 +106,8 @@ export async function makeFixture({ exhaustive = false, api } = {}) {
   }
   try {
     state.mirror = await listen("mirror");
-    state.verified = await verifyMirror(state.mirror, manifest, local);
-    state.documents = await prepareDocuments(state.mirror, manifest, dir);
+    state.verified = verifiedFingerprint === manifest.fingerprint ? 0 : await verifyMirror(state.mirror, manifest, local);
+    state.documents = await prepareDocuments(state.mirror, manifest, dir, mode);
     state.candidate = await listen("candidate");
     state.control = await listen("control");
     state.dir = dir;

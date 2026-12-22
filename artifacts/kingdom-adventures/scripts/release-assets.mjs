@@ -115,15 +115,15 @@ export async function verifyMirror(origin, manifest, { local = false, exhaustive
 
 // Inlined before the document's first resource. HTML always stays on the
 // existing domain. A bad release cannot strand players behind a blank page.
-function installFallback(origin) {
+function installFallback(origin, full) {
   const retryKey = "ka-local-assets:" + origin;
   const marker = document.querySelector('meta[name="ka-asset-origin"]');
   try {
-    if (sessionStorage.getItem(retryKey)) marker.remove();
+    if (full && sessionStorage.getItem(retryKey)) marker.remove();
   } catch {
     // A disabled session store cannot remember the single permitted retry.
     // Pick the first-party module graph from the start in that case.
-    marker.remove();
+    if (full) marker.remove();
   }
   window.addEventListener("error", event => {
     const el = event.target;
@@ -136,17 +136,36 @@ function installFallback(origin) {
       el.setAttribute("href", el.href.baseVal.slice(origin.length));
     }
   }, true);
-  window.addEventListener("vite:preloadError", event => {
-    if (!marker.isConnected) return;
-    const message = String(event.payload?.message);
-    if (!/dynamically imported|importing a module|module script|preload CSS/i.test(message)) return;
-    // At most one reload. Never retry a failed local import in a loop.
+  if (!full) return;
+  // A black-holed connection need not emit a script or CSS error. Recover
+  // once when the app has not mounted. Never use a timer on an active page.
+  function retryLocal() {
+    if (!marker.isConnected) return false;
     try {
-      if (sessionStorage.getItem(retryKey)) return;
+      if (sessionStorage.getItem(retryKey)) return false;
       sessionStorage.setItem(retryKey, "1");
-      event.preventDefault();
       location.reload();
-    } catch { /* Retain the original browser error if storage is disabled. */ }
+      return true;
+    } catch { return false; }
+  }
+  const restoreStyles = () => {
+    for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+      if (!link.sheet && link.href.startsWith(origin + "/assets/")) link.href = link.href.slice(origin.length);
+    }
+  };
+  if (!marker.isConnected) {
+    const observer = new MutationObserver(restoreStyles);
+    observer.observe(document.head, { childList: true });
+    document.addEventListener("DOMContentLoaded", () => observer.disconnect(), { once: true });
+    return;
+  }
+  setTimeout(restoreStyles, 6000);
+  setTimeout(() => {
+    if (!document.querySelector("#root[data-client-route]") || document.querySelector("[data-route-loading]")) retryLocal();
+  }, 15000);
+  window.addEventListener("vite:preloadError", event => {
+    const message = String(event.payload?.message);
+    if (/dynamically imported|importing a module|module script|preload CSS/i.test(message) && retryLocal()) event.preventDefault();
   });
 }
 
@@ -164,23 +183,25 @@ function startModule(path, integrity) {
   document.head.appendChild(script);
 }
 
-export function rewriteDocument(html, origin, manifest, gallery = false) {
+export function rewriteDocument(html, origin, manifest, gallery = false, mode = "media") {
+  if (mode !== "media" && mode !== "full") throw Error("KA_ASSET_MODE must be media or full");
+  const full = !gallery && mode === "full";
   const files = manifest.files;
   if (html.includes('name="ka-asset-origin"')) throw Error("Expected original HTML");
   const init = '<meta name="ka-asset-origin" content="' + origin + '">' +
-    '<script>(' + installFallback.toString() + ')(' + JSON.stringify(origin) + ')</script>';
+    '<script>(' + installFallback.toString() + ')(' + JSON.stringify(origin) + ',' + full + ')</script>';
   let document = html.replace(/<meta charset="UTF-8"\s*\/?>/i, match => match + init);
-  if (!gallery) {
+  if (full) {
     const entry = html.match(/<script type="module" crossorigin src="(\/assets\/[\w-]+\.js)"><\/script>/);
     if (!entry || !files[entry[1]]) throw Error("Expected an original Vite entry");
     const sri = "sha256-" + files[entry[1]].sha256;
     document = document
-    .replace(/<link ([^>]*?)href="(\/assets\/[^"]+)"/g, (_, attrs, src) =>
-      '<link ' + attrs + 'integrity="sha256-' + files[src].sha256 + '" href="' + origin + src + '"')
-    .replace(entry[0],
-      '<link rel="modulepreload" crossorigin integrity="' + sri + '" href="' + origin + entry[1] + '">' +
-      '<script type="module">(' + startModule.toString() + ')(' +
-      JSON.stringify(entry[1]) + ',' + JSON.stringify(sri) + ')</script>');
+      .replace(/<link ([^>]*?)href="(\/assets\/[^"]+)"/g, (_, attrs, src) =>
+        '<link ' + attrs + 'integrity="sha256-' + files[src].sha256 + '" href="' + origin + src + '"')
+      .replace(entry[0],
+        '<link rel="modulepreload" crossorigin integrity="' + sri + '" href="' + origin + entry[1] + '">' +
+        '<script type="module">(' + startModule.toString() + ')(' +
+        JSON.stringify(entry[1]) + ',' + JSON.stringify(sri) + ')</script>');
   }
   return document.replace(/<(img|image|link)\b([^>]*?)\b(src|href)="(\/static-v\/[^"]+)"/g,
       (match, tag, attrs, field, src) => {
@@ -191,11 +212,11 @@ export function rewriteDocument(html, origin, manifest, gallery = false) {
 
 // When output is separate only the HTML overlays are written. A local server
 // serves all other files from dist/public without a second copy of the site.
-export async function prepareDocuments(origin, manifest, output = publicRoot) {
+export async function prepareDocuments(origin, manifest, output = publicRoot, mode = "media") {
   const names = ["index.html", "404.html", "icon-library-preview.html", ...(await listFiles("_search")).filter(f => f.endsWith(".html"))];
   await each(names, async name => {
     const html = await readFile(path.join(publicRoot, name), "utf8");
-    const result = rewriteDocument(html, origin, manifest, name === "icon-library-preview.html");
+    const result = rewriteDocument(html, origin, manifest, name === "icon-library-preview.html", mode);
     if (!result.includes('name="ka-asset-origin"')) throw Error("Missing mirror marker in " + name);
     const target = path.join(output, name);
     if (output !== publicRoot) await mkdir(path.dirname(target), { recursive: true });
@@ -213,10 +234,12 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   } else if (process.argv[2] === "activate") {
     if (process.env.KA_ASSET_ORIGIN) {
       const origin = checkedOrigin(process.env.KA_ASSET_ORIGIN);
+      const mode = process.env.KA_ASSET_MODE || "media";
+      if (mode !== "media" && mode !== "full") throw Error("KA_ASSET_MODE must be media or full");
       const manifest = await makeRelease();
       const verified = await verifyMirror(origin, manifest);
-      const documents = await prepareDocuments(origin, manifest);
-      console.log(JSON.stringify({ origin, verified, documents, fingerprint: manifest.fingerprint }));
+      const documents = await prepareDocuments(origin, manifest, publicRoot, mode);
+      console.log(JSON.stringify({ origin, mode, verified, documents, fingerprint: manifest.fingerprint }));
     } else console.log("Using same-origin assets");
   } else throw Error("Expected pack or activate");
 }

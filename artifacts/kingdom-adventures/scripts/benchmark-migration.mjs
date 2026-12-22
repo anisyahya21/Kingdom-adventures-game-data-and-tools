@@ -12,6 +12,7 @@ const pages = custom.length ? custom : ["/", "/equipment-stats", "/jobs", "/mons
   "/weekly-conquest", "/world-map-v2", "/map-rewards", "/icon-library"];
 const runs = Number(process.env.KA_BENCH_RUNS || 3);
 const modes = (process.env.KA_BENCH_MODES || "control,candidate").split(",");
+const releaseMode = process.env.KA_BENCH_RELEASE || "full";
 const label = process.env.KA_BENCH_LABEL || "migration";
 assert.ok(Number.isInteger(runs) && runs >= 1 && runs <= 10);
 assert.ok(pages.every(p => routes.includes(p)) && modes.every(v => ["control","candidate"].includes(v)));
@@ -23,9 +24,10 @@ const conditions = {
   api: "Anonymous loopback fixture. No third-party images, tracking or service workers.",
   protocol: "HTTP/1.1 with gzip. Real CDNs can multiplex requests. GPU and RAM are not throttled.",
 };
-const fixture = await makeFixture();
+const preflight = await makeFixture({ mode: releaseMode });
+await preflight.close();
 const started = Date.now();
-const report = { conditions, fingerprint: fixture.manifest.fingerprint, status: "running",
+const report = { conditions, releaseMode, fingerprint: preflight.manifest.fingerprint, status: "running",
   total: runs * pages.length * modes.length, completed: 0, records: [], summaries: [] };
 const median = values => {
   const sorted = values.filter(x => Number.isFinite(x)).sort((a,b) => a - b);
@@ -41,7 +43,10 @@ async function save() {
 }
 let browser;
 async function measure(route, mode, run) {
-  const offset = fixture.logs.length;
+  // Distinct ports prevent late requests from a closed tab being credited to
+  // the next sample. Neither variant inherits warmed server-side gzip caches.
+  const fixture = await makeFixture({ mode: releaseMode, verifiedFingerprint: report.fingerprint });
+  assert.equal(fixture.manifest.fingerprint, report.fingerprint);
   const context = await browser.newContext({ viewport: conditions.viewport, isMobile: true, hasTouch: true, serviceWorkers: "block" });
   try {
     await context.addInitScript(() => {
@@ -119,7 +124,7 @@ async function measure(route, mode, run) {
         brokenVisible: visible.filter(el => el.complete && !el.naturalWidth).length,
       };
     });
-    const requests = fixture.logs.slice(offset);
+    const requests = fixture.logs.slice();
     assert.ok(requests.every(x => x.kind === mode || (mode === "candidate" && x.kind === "mirror")),
       "Request from a different run. Isolate " + route);
     const primaryStatic = requests.filter(x => x.kind === "candidate" && /^\/(?:assets|static-v)\//.test(x.name)).map(x => x.name);
@@ -143,7 +148,10 @@ async function measure(route, mode, run) {
     if (mode === "candidate") assert.ok(requests.length > primary);
     return { route, mode, run, routeMs, usableMs, searchPaintMs, ...metrics,
       primary, primaryStatic, mirror: requests.length - primary, bytes, primaryBytes };
-  } finally { await context.close(); }
+  } finally {
+    await context.close();
+    await fixture.close();
+  }
 }
 try {
   browser = await chromium.launch(launchOptions("chromium"));
@@ -151,6 +159,7 @@ try {
   if (process.env.KA_BENCH_RESUME === "1") {
     const saved = JSON.parse(await readFile(output));
     assert.equal(saved.fingerprint, report.fingerprint);
+    assert.equal(saved.releaseMode, report.releaseMode);
     assert.equal(saved.browser, report.browser);
     assert.deepEqual(saved.conditions, conditions);
     report.records = saved.records.filter(r => pages.includes(r.route) && modes.includes(r.mode) && r.run <= runs);
@@ -182,5 +191,4 @@ try {
   throw error;
 } finally {
   await browser?.close();
-  await fixture.close();
 }
