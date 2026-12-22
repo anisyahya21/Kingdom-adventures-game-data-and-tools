@@ -275,7 +275,7 @@ try {
   assert.equal(connected.host, "127.0.0.1/32");
   assert.equal(connected.port, Number(new URL(pg.connection("postgres")).port));
   await mod.pool.query("SELECT 1");
-  await db.query("ALTER DATABASE postgres WITH ALLOW_CONNECTIONS false");
+  await analytics.query("ALTER DATABASE postgres WITH ALLOW_CONNECTIONS false");
   try {
     const closed = await db.query("SELECT pg_terminate_backend(pid,5000) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND backend_type='client backend'");
     assert.ok(closed.rowCount > 0);
@@ -294,7 +294,7 @@ try {
     assert.equal((await send(view("guest-with-core-offline"))).code, 200);
     assert.equal(await countEvents(analytics), count + 11);
   } finally {
-    await db.query("ALTER DATABASE postgres WITH ALLOW_CONNECTIONS true");
+    await analytics.query("ALTER DATABASE postgres WITH ALLOW_CONNECTIONS true");
   }
   assert.equal((await call("/auth/session", { cookie: session })).json.user.id, owner);
   const restored = await call("/ka/account-player-profile", { cookie: session });
