@@ -54,7 +54,7 @@ function MapRewardIcon({ reward, onPreview, children }: {
       }}
       onPointerLeave={event => onPreview(null, event.currentTarget.getBoundingClientRect())}>
       {children ?? (reward.src
-        ? <img src={reward.src} alt="" className="size-[clamp(14px,1.9cqw,42px)] shrink-0 object-contain [image-rendering:pixelated]" />
+        ? <img src={reward.src} alt="" loading="lazy" decoding="async" className="size-[clamp(14px,1.9cqw,42px)] shrink-0 object-contain [image-rendering:pixelated]" />
         : <span className="text-[8px] leading-none">{reward.name}</span>)}
     </span>
   );
@@ -67,14 +67,31 @@ function facilityUnlockIcon(area: AreaReward) {
     ?? (area.facility && SCORCHED_EARTH_ART[area.facility.id]);
 }
 
-function RecruitArtwork({ area, className = "size-5", rankClassName = "size-2.5" }: { area: AreaReward; className?: string; rankClassName?: string }) {
+function RecruitArtwork({ area, className = "size-5", rankClassName = "size-2.5", defer = false }: { area: AreaReward; className?: string; rankClassName?: string; defer?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState(!defer);
+  useEffect(() => {
+    if (shown || !ref.current) return;
+    if (typeof IntersectionObserver === "undefined") { setShown(true); return; }
+    // Keep the entire cell and its accessible label in the grid. Compose the
+    // multi-layer portrait only when this part of the map is approaching.
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer.disconnect();
+        setShown(true);
+      }
+    }, { rootMargin: "360px 180px" });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [shown]);
   const recruit = area.directReward?.match(/^([A-Z]) Grade (.+)$/);
   if (!recruit) return null;
   const [, rank, jobName] = recruit;
   return (
-    <span aria-hidden="true" className="flex shrink-0 items-center gap-px">
-      <CharacterPreviewCanvas jobName={jobName} rank={rank} variant={area.recruitVariant}
+    <span ref={ref} aria-hidden="true" className="flex shrink-0 items-center gap-px">
+      {shown ? <CharacterPreviewCanvas jobName={jobName} rank={rank} variant={area.recruitVariant}
         equipState="right" scale={1} poseFrame={0} label={area.directReward} className={`${className} object-contain`} />
+        : <span className={className} />}
       <img src={getRankIcon(rank)} alt="" className={`${rankClassName} object-contain [image-rendering:pixelated]`} />
     </span>
   );
@@ -92,7 +109,7 @@ function TileRewards({ area, onPreview }: { area: AreaReward; onPreview: ShowRew
         {area.directReward === "Town Hall"
           ? <MapRewardIcon reward={{ name: "Town Hall", src: TOWN_HALL_ICON, quantity: "×1" }} onPreview={onPreview} />
           : area.directReward && <MapRewardIcon reward={{ name: area.directReward, recruit: area, quantity: "×1" }} onPreview={onPreview}>
-              <RecruitArtwork area={area} className="size-[clamp(20px,2.5cqw,52px)]" rankClassName="size-[clamp(10px,1.25cqw,24px)]" />
+              <RecruitArtwork defer area={area} className="size-[clamp(20px,2.5cqw,52px)]" rankClassName="size-[clamp(10px,1.25cqw,24px)]" />
             </MapRewardIcon>}
         {area.unlock && <MapRewardIcon reward={{ name: area.unlock, src: facilityUnlockIcon(area) }} onPreview={onPreview} /> }
       </span>}
@@ -245,7 +262,7 @@ export default function MapRewardsPage() {
                     setExpandedArea(area);
                   }}
                   className={`relative grid min-h-[clamp(72px,8.3cqw,185px)] min-w-0 content-center justify-items-center gap-[clamp(2px,0.3cqw,6px)] overflow-hidden rounded-sm bg-muted p-0.5 text-center text-[clamp(12px,1.12cqw,24px)] font-bold leading-none focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${active ? "z-10 ring-2 ring-primary" : ""} ${!matches && !active ? "opacity-35" : ""}`}>
-                  {tile && <span aria-hidden="true" className="absolute inset-0 bg-cover bg-center opacity-50 [image-rendering:pixelated]" style={{ backgroundImage: `url(${tile})` }} />}
+                  {tile && <img alt="" aria-hidden="true" loading="lazy" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50 [image-rendering:pixelated]" src={tile} />}
                   <span className="relative rounded bg-background/90 px-0.5">{area.level}</span>
                   <span aria-hidden="true" className="relative flex max-w-full flex-col items-center gap-0.5">
                     <TileRewards area={area} onPreview={showRewardPreview} />

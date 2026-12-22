@@ -80,5 +80,6 @@ tools/icon_pipeline/output/
 
 # Local runtime scratch/logs
 artifacts/kingdom-adventures/.tmp/
+artifacts/api-server/.tmp/
 *.log
 *.err.log

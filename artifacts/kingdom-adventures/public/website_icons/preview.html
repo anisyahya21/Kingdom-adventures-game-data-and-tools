@@ -4650,11 +4650,12 @@
                 card.setAttribute('data-id', String(index));
                 card.setAttribute('data-category', 'stats');
                 card.innerHTML = `
-                    <img src="${entry.src}" alt="${entry.name}">
+                    <img loading="lazy" decoding="async" alt="${entry.name}">
                     <div class="name">${entry.name}</div>
                     <div class="id">Stat</div>
                     <div class="meta">shared stat icon</div>
                 `;
+                card.querySelector('img').src = entry.src;
                 grid.appendChild(card);
             });
         } catch {

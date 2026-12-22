@@ -27,8 +27,9 @@ const connection = {
 };
 const admin = new Client(connection);
 const name = "account_admin_check_" + crypto.randomBytes(6).toString("hex");
+const root = path.resolve(import.meta.dirname, "..");
 const output = path.resolve("dist/account-admin-check.mjs");
-const reportDir = path.resolve("../../docs/admin-analytics-review");
+const reportDir = path.resolve(process.env.KA_LOCAL_CHECK_REPORT || "../../docs/admin-analytics-review");
 fs.mkdirSync(reportDir, { recursive: true });
 const checks = [];
 const realFetch = globalThis.fetch;
@@ -47,11 +48,7 @@ try {
   created = true;
   db = new Client({ ...connection, database: name });
   await db.connect();
-  await db.query(`CREATE TABLE users(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), telegram_user_id text UNIQUE, telegram_username text, discord_user_id text UNIQUE, discord_username text, game_accounts jsonb, first_name text,last_name text,display_name text,game_id text,photo_url text,locale text,status text NOT NULL DEFAULT 'active',created_at timestamptz NOT NULL DEFAULT now(),last_login_at timestamptz);
-    CREATE TABLE user_sessions(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid REFERENCES users(id),session_token_hash text UNIQUE,created_at timestamptz NOT NULL DEFAULT now(),expires_at timestamptz NOT NULL,last_seen_at timestamptz,revoked_at timestamptz,user_agent text,ip_address text);
-    CREATE TABLE auth_challenges(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),state text UNIQUE NOT NULL,nonce text NOT NULL,flow text NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),expires_at timestamptz NOT NULL,consumed_at timestamptz,ip_address text,user_agent text);
-    CREATE TABLE app_state(key text PRIMARY KEY,value jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now());
-    CREATE TABLE analytics_events(event_id text PRIMARY KEY,timestamp timestamptz NOT NULL DEFAULT now(),event_type text NOT NULL,route text NOT NULL,tool_slug text,user_id uuid REFERENCES users(id),anon_id text NOT NULL,session_id text NOT NULL,referrer text,user_agent text,country text);`);
+  await db.query(fs.readFileSync(new URL("./account-test-schema.sql", import.meta.url), "utf8"));
   await db.query(
     "INSERT INTO users(id,telegram_user_id,telegram_username,discord_user_id,display_name) VALUES($1,'owner-telegram','FormerName','123456789012345678','Owner'),($2,'ordinary-telegram','AnesYahya',NULL,'Normal account')",
     [owner, ordinary],
@@ -94,7 +91,7 @@ try {
     stdin: {
       contents:
         'export {default} from "./src/app";export {pool} from "@workspace/db";export * from "./src/lib/admin-analytics";',
-      resolveDir: process.cwd(),
+      resolveDir: root,
     },
     bundle: true,
     platform: "node",
@@ -225,6 +222,7 @@ try {
   };
   for (const token of [undefined, userToken]) {
     assert.equal((await request("/ka/admin/overview", token)).status, 403);
+    assert.equal((await request("/ka/admin/overview?accountsOnly=1", token)).status, 403);
     assert.equal((await request("/ka/admin/analytics", token)).status, 403);
   }
   let session = await request("/auth/session", ownerToken);
@@ -234,6 +232,9 @@ try {
     false,
   );
   const all = await request("/ka/admin/analytics?days=all", ownerToken);
+  const { uniqueVisitors30d, ...counts } = (await request("/ka/admin/overview", ownerToken)).body;
+  assert.equal(typeof uniqueVisitors30d, "number");
+  assert.deepEqual((await request("/ka/admin/overview?accountsOnly=1", ownerToken)).body, counts);
   assert.equal(all.status, 200);
   assert.equal(all.cache, "private, no-store");
   assert.equal(all.body.firstDate, "2025-01-01");

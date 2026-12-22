@@ -1,3 +1,4 @@
+import { setReleaseImage } from "@/lib/release-assets";
 import { useEffect, useState } from "react";
 
 const EQUIPMENT_SPRITE_TRIM_CACHE = new Map<string, string>();
@@ -99,7 +100,7 @@ export function EquipmentSprite({
     image.onerror = () => {
       if (!cancelled) setTrimmedSrc(src);
     };
-    image.src = src;
+    setReleaseImage(image, src);
 
     return () => {
       cancelled = true;

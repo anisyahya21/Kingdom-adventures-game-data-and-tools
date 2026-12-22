@@ -35,6 +35,8 @@ type Daily = {
   signedInUsers: number | null;
 };
 type Analytics = {
+  latestEvent?: string | null;
+  batchMinutes?: number | null;
   from: string;
   to: string;
   fromInstant: string | null;
@@ -78,15 +80,21 @@ const number = (n: number | null) => (n === null ? "—" : n.toLocaleString());
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : "Could not load the dashboard.";
 
-async function get<T>(path: string): Promise<T> {
+class AdminAccessDenied extends Error {}
+
+async function get<T>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(
     `${configuredApiBase()}/ka-api/ka/admin${path}`,
     {
       credentials: "include",
       cache: "no-store",
-      signal: AbortSignal.timeout(25000),
+      signal: typeof AbortSignal.any === "function"
+        ? AbortSignal.any([signal, AbortSignal.timeout(25000)])
+        : AbortSignal.timeout(25000),
     },
   );
+  if (response.status === 401 || response.status === 403)
+    throw new AdminAccessDenied();
   const body = await response.json().catch(() => null);
   if (!response.ok || !body)
     throw new Error(body?.error || `Request failed (${response.status}).`);
@@ -148,7 +156,6 @@ export default function AdminPage() {
   const [loadedAt, setLoadedAt] = useState("");
   useEffect(() => {
     let active = true;
-    setAccess("loading");
     setError("");
     fetchAuthSession()
       .then((session) => {
@@ -164,40 +171,65 @@ export default function AdminPage() {
       active = false;
     };
   }, [refresh]);
+  // Accounts, reminders and guides are independent of the report dates.
+  // A slow summary must never delay charts or trigger extra visitor counts.
   useEffect(() => {
     if (access !== "admin") return;
-    let active = true;
+    const request = new AbortController();
+    setOverviewError("");
+    setOverview(null);
+    get<Overview>("/overview?accountsOnly=1", request.signal)
+      .then((counts) => {
+        if (!request.signal.aborted) setOverview(counts);
+      })
+      .catch((e) => {
+        if (request.signal.aborted) return;
+        if (e instanceof AdminAccessDenied) setAccess("denied");
+        else setOverviewError(errorMessage(e));
+      });
+    return () => request.abort();
+  }, [access]);
+  useEffect(() => {
+    if (access !== "admin") return;
+    const request = new AbortController();
     setBusy(true);
     setError("");
-    setOverviewError("");
     setData(null);
-    setOverview(null);
     setTablePage(0);
+    if (period === "custom" && !range) {
+      setBusy(false);
+      setLoadedAt("");
+      return;
+    }
     const params = new URLSearchParams(
       range
         ? range
         : period === "24h"
           ? { hours: "24" }
-          : { days: period === "custom" ? "30" : period },
+          : { days: period },
     );
-    Promise.allSettled([
-      get<Analytics>("/analytics?" + params),
-      get<Overview>("/overview"),
-    ]).then(([analytics, counts]) => {
-      if (!active) return;
-      if (analytics.status === "fulfilled") {
-        setData(analytics.value);
+    get<Analytics>("/analytics?" + params, request.signal)
+      .then((analytics) => {
+        if (request.signal.aborted) return;
+        setData(analytics);
         setLoadedAt(new Date().toLocaleTimeString());
-      } else setError(errorMessage(analytics.reason));
-      if (counts.status === "fulfilled") setOverview(counts.value);
-      else setOverviewError(errorMessage(counts.reason));
-      setBusy(false);
-    });
-    return () => {
-      active = false;
-    };
+      })
+      .catch((e) => {
+        if (request.signal.aborted) return;
+        if (e instanceof AdminAccessDenied) setAccess("denied");
+        else setError(errorMessage(e));
+      })
+      .finally(() => {
+        if (!request.signal.aborted) setBusy(false);
+      });
+    return () => request.abort();
   }, [access, period, range]);
-  const reload = () => setRefresh((n) => n + 1);
+  const reload = () => {
+    // Reset access on the click. A fast session response can otherwise be
+    // batched with the loading state and skip both data effects on refresh.
+    setAccess("loading");
+    setRefresh((n) => n + 1);
+  };
   if (access !== "admin")
     return (
       <div className="mx-auto max-w-4xl px-4 py-6">
@@ -347,7 +379,9 @@ export default function AdminPage() {
               ? `${data.fromInstant ? new Date(data.fromInstant).toLocaleString() + " to " + new Date(data.toInstant!).toLocaleString() + " · Rolling 24 hours; daily rows include only this window" : data.from + " to " + data.to} · ${data.timezone} · Available since ${data.firstDate}. Daily summaries have no expiry.`
               : busy
                 ? "Loading stored history…"
-                : "Choose a reporting period."}
+                : period === "custom" && !range
+                  ? "Select both dates and apply them to load this report."
+                  : "Choose a reporting period."}
           </p>
         </CardContent>
       </Card>
@@ -720,8 +754,10 @@ export default function AdminPage() {
         {busy
           ? "Refreshing analytics…"
           : data
-            ? `Loaded at ${loadedAt}. Daily summaries refresh up to once a minute. Stored events are preserved; dates before tracking began are not invented.`
-            : "Analytics unavailable."}
+            ? `Loaded at ${loadedAt}. ${data.batchMinutes ? "Page views are collected in " + data.batchMinutes + "-minute batches. " : ""}${data.latestEvent ? "Most recent recorded view " + new Date(data.latestEvent).toLocaleString() + ". " : ""}Daily summaries refresh up to once a minute.`
+            : period === "custom" && !range
+              ? "Waiting for a date range."
+              : "Analytics unavailable."}
       </p>
     </div>
   );

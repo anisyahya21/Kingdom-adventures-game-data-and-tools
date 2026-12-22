@@ -70,6 +70,26 @@
       "destination": "https://kingdom-adventures-game-data-and-tools.onrender.com/ka-api/$1"
     },
     {
+      "source": "/static-v/afc87d78907809b59ba8/character_sprites/:rest*",
+      "destination": "/character_sprites/:rest*"
+    },
+    {
+      "source": "/static-v/afc87d78907809b59ba8/monster-sprites/:rest*",
+      "destination": "/monster-sprites/:rest*"
+    },
+    {
+      "source": "/static-v/afc87d78907809b59ba8/treasure-icons/:rest*",
+      "destination": "/treasure-icons/:rest*"
+    },
+    {
+      "source": "/static-v/afc87d78907809b59ba8/website_icons/:rest*",
+      "destination": "/website_icons/:rest*"
+    },
+    {
+      "source": "/static-v/afc87d78907809b59ba8/world-assets/:rest*",
+      "destination": "/world-assets/:rest*"
+    },
+    {
       "source": "/add-friends",
       "destination": "/_search/add-friends.html"
     },

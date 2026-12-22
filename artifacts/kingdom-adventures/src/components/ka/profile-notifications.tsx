@@ -1,3 +1,4 @@
+import { ProgressiveListMore } from "@/components/ui/progressive-list-more";
 import { ProfileReminderChannels } from "./profile-reminder-channels";
 import { useMemo, useState } from "react";
 import { Bell, BellRing, Loader2, Search, Settings2 } from "lucide-react";
@@ -92,7 +93,7 @@ export function ProfileNotifications(props: ProfileNotificationProps) {
           })}
           {!options.length && <div className="px-5 py-12 text-center"><Bell className="mx-auto mb-3 h-6 w-6 text-muted-foreground" /><p className="text-sm font-medium">{filter === "subscribed" ? "No subscriptions yet" : "No matching events"}</p><p className="mt-1 text-xs text-muted-foreground">{filter === "subscribed" ? "Choose an event in All events to get started." : "Try another search or category."}</p></div>}
         </div>
-        {options.length > 0 && <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>{Math.min(visibleCount, options.length)} of {options.length} events</span>{visibleCount < options.length && <Button size="sm" variant="outline" onClick={() => setVisibleCount((count) => count + 12)}>Show more events</Button>}</div>}
+        {options.length > 0 && <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>{Math.min(visibleCount, options.length)} of {options.length} events</span>{visibleCount < options.length && <ProgressiveListMore visibleCount={visibleCount} totalCount={options.length} size="sm" variant="outline" onMore={() => setVisibleCount((count) => count + 12)}>Show more events</ProgressiveListMore>}</div>}
       </div>
     </div>
   </div>;

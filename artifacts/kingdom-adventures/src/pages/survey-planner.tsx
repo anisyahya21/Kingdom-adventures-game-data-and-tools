@@ -1,3 +1,4 @@
+import { setReleaseImage } from "@/lib/release-assets";
 import React, { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -402,7 +403,7 @@ function buildAlphaTrimmedIcon(src: string): Promise<string> {
       resolve(src);
     };
 
-    img.src = src;
+    setReleaseImage(img, src);
   });
 }
 

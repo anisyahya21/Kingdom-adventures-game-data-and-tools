@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { getSeoMeta, getDocumentTitle, getShareImageUrl, SITE_NAME, SITE_URL, encodeCanonicalPath } from "../src/app/seo.ts";
 import { LEGACY_TOOL_TABS, ROUTE_ALIASES, isIndexablePage } from "../src/app/seo-policy.ts";
 import { SHOP_RECORDS } from "../src/lib/shop-utils.ts";
+import { buildGlobalSearchEntries } from "../src/app/global-search.ts";
+import { previousRules } from "./previous-client.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const output = path.join(root, "dist/public");
@@ -17,16 +19,30 @@ const paths = [...new Set([
   ...SHOP_RECORDS.map(shop => `/shops/${shop.slug}`),
 ])].sort();
 
-// Refresh only public route identities, never serialize the rest of shared/account data.
+// Refresh public route identities and searchable labels, using the existing search builder.
 const catalog = JSON.stringify({ paths }, null, 2) + "\n";
 const catalogFile = path.join(root, "src/app/search-route-catalog.json");
+const searchIndex = JSON.stringify(buildGlobalSearchEntries(), null, 2) + "\n";
+const searchIndexFile = path.join(root, "src/app/global-search-index.json");
+const statIconMap = JSON.stringify(shared.statIcons ?? {}, null, 2) + "\n";
+const statIconMapFile = path.join(root, "src/game-data/stat-icon-map.json");
 if (process.argv.includes("--prepare")) {
   await writeFile(catalogFile, catalog);
+  await writeFile(searchIndexFile, searchIndex);
+  await writeFile(statIconMapFile, statIconMap);
   console.log(`Prepared ${paths.length} known route identities`);
   process.exit(0);
 }
 if ((await readFile(catalogFile, "utf8")).replace(/\r\n/g, "\n") !== catalog) {
   throw new Error("Search route catalog is stale: run npm run seo:prepare before building");
+}
+
+if ((await readFile(searchIndexFile, "utf8")).replace(/\r\n/g, "\n") !== searchIndex) {
+  throw new Error("Global search index is stale: run npm run seo:prepare before building");
+}
+
+if ((await readFile(statIconMapFile, "utf8")).replace(/\r\n/g, "\n") !== statIconMap) {
+  throw new Error("Stat icon map is stale: run npm run seo:prepare before building");
 }
 
 const builtIndex = await readFile(path.join(output, "index.html"), "utf8");
@@ -83,6 +99,7 @@ await Promise.all([
 const vercel = JSON.parse(await readFile(path.join(root, "vercel.json"), "utf8"));
 const expectedRewrites = [
   ...vercel.rewrites.filter(rule => rule.source === "/optimizer-research/v1" || rule.source.startsWith("/api/") || rule.source.startsWith("/ka-api/")),
+  ...previousRules,
   ...rewrites,
   { source: "/guides/:slug", destination: "/_search/community-guide.html" },
 ];

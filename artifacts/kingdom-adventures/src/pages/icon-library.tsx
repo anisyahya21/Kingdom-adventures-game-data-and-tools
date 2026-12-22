@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 
 function buildIconPreviewPath(): string {
   const base = import.meta.env.BASE_URL || "/";
+  if (import.meta.env.PROD) return `${base.replace(/\/?$/, "/")}icon-library-preview.html`;
   return `${base.replace(/\/?$/, "/")}website_icons/preview.html`;
 }
 

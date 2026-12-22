@@ -30,7 +30,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const WORKSPACE = path.resolve(here, "..", "..", "..", "..", "..");
+const REPO = path.resolve(here, "..", "..", "..", "..");
 
 const { battleSetupFromLoadouts } = await import("@/lib/battle-legality");
 const { battleSetupToCombatScenario } = await import("@/lib/battle-setup-adapter");
@@ -50,7 +50,7 @@ const checkTruthy = (name, actual, detail = "expected truthy") => {
 };
 
 const shared = JSON.parse(
-  readFileSync(path.join(WORKSPACE, "KA-Website", "artifacts", "api-server", "data", "ka_shared.json"), "utf8"),
+  readFileSync(path.join(REPO, "artifacts", "api-server", "data", "ka_shared.json"), "utf8"),
 );
 
 /* Fixture: Knight rank S with one equipable weapon and shield (same candidate rule as legality_check). */

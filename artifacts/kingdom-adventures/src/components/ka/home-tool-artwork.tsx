@@ -10,7 +10,8 @@ const Monarch = lazy(() => import("@/components/character-preview-canvas").then(
 
 // Alpha bounds are measured offline; transparent space and source-sheet labels
 // never become a rectangular backdrop on the card. UI illustrations, not game data.
-type ArtworkAtlas = { source: string; width: number; height: number; regions: Record<string, number[]> };
+type ArtworkTile = { source: string; x: number; y: number; width: number; height: number };
+type ArtworkAtlas = { source: string; width: number; height: number; regions: Record<string, number[]>; tiles?: Record<string, ArtworkTile> };
 const GENERATED_ATLASES: Record<string, ArtworkAtlas> = {
   generated: atlasMetadata.original,
   "generated-familiar": atlasMetadata.familiar,
@@ -43,10 +44,11 @@ export function HomeToolArtwork({ style = "game", source, toolKey, size = 40, co
   const atlas = isSpecialty ? specialtyRegions : GENERATED_ATLASES[selectedStyle];
   if (atlas?.regions[toolKey]) {
     const [x, y, width, height] = atlas.regions[toolKey];
+    const tile = atlas.tiles?.[toolKey];
     return (
       <svg width={size} height={size} viewBox={`${x} ${y} ${width} ${height}`} aria-hidden="true" data-artwork-variant={isSpecialty ? "tool-specialty" : selectedStyle} data-artwork-key={toolKey} className="shrink-0 overflow-hidden" style={{ width: size, height: size }}>
         <defs><clipPath id={clipId}><rect x={x} y={y} width={width} height={height} /></clipPath></defs>
-        <image href={atlas.source} width={atlas.width} height={atlas.height} clipPath={`url(#${clipId})`} />
+        <image href={tile?.source ?? atlas.source} x={tile?.x ?? 0} y={tile?.y ?? 0} width={tile?.width ?? atlas.width} height={tile?.height ?? atlas.height} clipPath={`url(#${clipId})`} />
       </svg>
     );
   }

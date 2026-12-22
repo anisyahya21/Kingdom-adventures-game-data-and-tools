@@ -46,7 +46,7 @@ import { foldBattleReplayTimeline } from "@/lib/battle-replay-result";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(here, "..", "..");
-const WORKSPACE = path.resolve(APP, "..", "..", "..");
+const WORKSPACE = process.env.KA_TEST_WORKSPACE || path.resolve(APP, "..", "..", "..");
 const REPLAYS = path.join(
   WORKSPACE,
   "RE-evidence",
@@ -445,12 +445,21 @@ const enemyFrame0 = enemyClipFrames.find((frame) => frame.units["enemy:0"]);
 check("a waiting monster draws the recovered wait clip",
   generatedMonsterClip(enemyFrame0.units["enemy:0"], enemyFrame0.tick, "down").clip.seb,
   "monster_s_wait_right.seb");
+// Do not carry the fixture's native wait snapshot into a synthetic attack.
+// Check both sources of animation state, including precedence on disagreement.
+const legacyAttack = { ...enemyFrame0.units["enemy:0"], visual: "attacking", animationClip: null, animationFrame: null };
 check("an attacking monster draws the recovered attack clip",
-  generatedMonsterClip({ ...enemyFrame0.units["enemy:0"], visual: "attacking", stateTick: enemyFrame0.tick }, enemyFrame0.tick, "down").clip.seb,
+  generatedMonsterClip({ ...legacyAttack, stateTick: enemyFrame0.tick }, enemyFrame0.tick, "down").clip.seb,
   "monster_s_attack_right.seb");
 check("an attack is animated from the tick its state began",
-  generatedMonsterClip({ ...enemyFrame0.units["enemy:0"], visual: "attacking", stateTick: enemyFrame0.tick - 4 }, enemyFrame0.tick, "down").update,
+  generatedMonsterClip({ ...legacyAttack, stateTick: enemyFrame0.tick - 4 }, enemyFrame0.tick, "down").update,
   4);
+const directAttack = generatedMonsterClip({ ...enemyFrame0.units["enemy:0"], animationClip: 17, animationFrame: 3 }, enemyFrame0.tick, "left");
+check("the supplied monster clip selects the native attack", directAttack.clip.seb, "monster_s_attack_right.seb");
+check("the supplied monster frame takes priority over elapsed state ticks", directAttack.update, 3);
+check("a native waiting clip takes priority over a synthetic attack state",
+  generatedMonsterClip({ ...legacyAttack, animationClip: 1, animationFrame: 0 }, enemyFrame0.tick, "left").clip.seb,
+  "monster_s_wait_right.seb");
 
 /* player-facing wording: names and the runner's own numbers only */
 const summary = generatedTickSummary(

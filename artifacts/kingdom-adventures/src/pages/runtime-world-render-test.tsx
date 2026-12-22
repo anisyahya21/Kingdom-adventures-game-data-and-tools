@@ -1,3 +1,5 @@
+import { fetchReleaseAsset, setReleaseImage } from "@/lib/release-assets";
+import { packedMapSprite, startMapSprites } from "@/lib/map-sprite-pack";
 import { MapSceneLayer, type MapSceneDraw } from "@/components/ka/map-scene-layer";
 import { placementAtViewportCenter } from '@/lib/map-placement';
 import { createResourceCache } from "@/lib/resource-cache";
@@ -828,6 +830,10 @@ function normalizePortGateOffset(
   return { dx, dy };
 }
 
+// Shared immutable-by-convention defaults keep camera changes independent
+// of the terrain, highlights and coverage inputs.
+const EMPTY_MAP_ENTRIES: never[] = [];
+
 function UnverifiedRuntimeWorldRenderTestPage({
   drawEditorLayer,
   onTerrainReady,
@@ -847,20 +853,20 @@ function UnverifiedRuntimeWorldRenderTestPage({
   zoomRequest,
   showCellGrid = false,
   visibleOnePieceFacilityIds,
-  landOverrideCells = [],
-  reclaimedTintCells = [],
+  landOverrideCells = EMPTY_MAP_ENTRIES,
+  reclaimedTintCells = EMPTY_MAP_ENTRIES,
   focusCell = null,
   interactiveInPublicMode = false,
   onCellClick,
   onCellHover,
-  externalOverlays = [],
-  cellHighlightOverlays = [],
+  externalOverlays = EMPTY_MAP_ENTRIES,
+  cellHighlightOverlays = EMPTY_MAP_ENTRIES,
   showLevelOverlay = false,
   hideNatureToggleButtons = false,
   dimUncoveredConquestAreas = false,
   conquestTerrainMode = "restored",
-  conquestCoverageAreas = [],
-    spawnOverlayAreas = [],
+  conquestCoverageAreas = EMPTY_MAP_ENTRIES,
+    spawnOverlayAreas = EMPTY_MAP_ENTRIES,
   initialNatureVisibility,
 }: RuntimeWorldRenderTestPageProps = {}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -1036,14 +1042,14 @@ function UnverifiedRuntimeWorldRenderTestPage({
   }
 
   const natureOverlayCommandCount = useMemo(() => {
-    if (!pipeline) {
+    if (publicMode || !pipeline) {
       return 0;
     }
     return filterNatureCommandsByVisibility(pipeline.f1TerrainCommands, natureCategoryVisibility).filter((command) => command.drawGroup === "nature-object").length;
-  }, [natureCategoryVisibility, pipeline]);
+  }, [natureCategoryVisibility, pipeline, publicMode]);
 
   const natureOverlayCellKeys = useMemo(() => {
-    if (!pipeline) {
+    if (!showNatureDebugOverlay || !pipeline) {
       return new Set<string>();
     }
     return new Set(
@@ -1052,7 +1058,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
         .filter((command) => isNatureCommandVisible(command, natureCategoryVisibility))
         .map((command) => `${command.cellX},${command.cellY}`),
     );
-  }, [natureCategoryVisibility, pipeline]);
+  }, [natureCategoryVisibility, pipeline, showNatureDebugOverlay]);
 
   const spawnOverlayByAreaLevel = useMemo(() => {
     const map = new Map<string, Array<{ color: string; patternIndex: number }>>();
@@ -1236,7 +1242,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
   }, [pipeline, showLevelOverlay]);
 
   const natureDebugSummary = useMemo(() => {
-    if (!pipeline) {
+    if (publicMode || !pipeline) {
       return {
         commandCount: 0,
         cellCount: 0,
@@ -1304,7 +1310,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
       availableCategories: topEntries(availableByCategory, 8),
       largeAvailableCategories: topEntries(largeAvailableByCategory, 8),
     };
-  }, [natureCategoryVisibility, pipeline]);
+  }, [natureCategoryVisibility, pipeline, publicMode]);
 
   const activeCommands = useMemo(() => {
     if (!pipeline) {
@@ -1317,7 +1323,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
   }, [natureCategoryVisibility, pipeline, renderMode]);
 
   const diagnostics = useMemo(() => {
-    if (!pipeline) {
+    if (publicMode || !pipeline) {
       return {
         uniqueRawMapValues: 0,
         uniqueMapChipIds: 0,
@@ -1336,7 +1342,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
       return pipeline.f1TerrainDiagnostics;
     }
     return renderMode === "terrain-f2" ? pipeline.terrainDiagnostics : pipeline.mapChipDiagnostics;
-  }, [pipeline, renderMode]);
+  }, [pipeline, renderMode, publicMode]);
 
   useEffect(() => {
     let disposed = false;
@@ -1344,8 +1350,8 @@ function UnverifiedRuntimeWorldRenderTestPage({
     async function loadPipeline() {
       try {
         const loaded = await getRenderPipeline(
-          f1RowSelectionMode + "|" + conquestTerrainMode,
-          () => buildEngineRenderPipeline(f1RowSelectionMode, conquestTerrainMode),
+          f1RowSelectionMode + "|" + conquestTerrainMode + "|" + publicMode,
+          () => buildEngineRenderPipeline(f1RowSelectionMode, conquestTerrainMode, publicMode),
         );
         if (disposed) {
           return;
@@ -1365,7 +1371,7 @@ function UnverifiedRuntimeWorldRenderTestPage({
     return () => {
       disposed = true;
     };
-  }, [f1RowSelectionMode, conquestTerrainMode, getRenderPipeline]);
+  }, [f1RowSelectionMode, conquestTerrainMode, getRenderPipeline, publicMode]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -1399,43 +1405,9 @@ function UnverifiedRuntimeWorldRenderTestPage({
     }
   }, [camera.offsetX, camera.offsetY, camera.zoom, initialZoom, fitInitialCamera, pipeline]);
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!canvas || !container) {
-      return;
-    }
-
-    const width = container.clientWidth;
-    const height = container.clientHeight;
-    if (width <= 0 || height <= 0) {
-      return;
-    }
-
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
-
-    const context = canvas.getContext("2d");
-    if (!context) {
-      return;
-    }
-
-    context.clearRect(0, 0, width, height);
-    if (!pipeline) {
-      context.fillStyle = "#1d4f6c";
-      context.fillRect(0, 0, width, height);
-      if (!publicMode) {
-        drawGridBackground(context, width, height);
-      }
-      return;
-    }
-
-    // Transparent world canvas composites native water over the animated ocean.
-    // Keeping the ocean separate avoids recomputing world geometry every tick.
-    context.imageSmoothingEnabled = false;
-
+  // Sorting, port ground and shoreline adjacency only change with the
+  // world inputs. Panning or pinching only changes their screen projection.
+  const { forcedPortDirtCommands, drawCommands, waterTiles } = useMemo(() => {
     const filteredCommands = defaultTerrainMode
       ? activeCommands.filter((command) => command.drawGroup === "base-terrain" || command.drawGroup === "nature-object")
       : activeCommands;
@@ -1553,8 +1525,76 @@ function UnverifiedRuntimeWorldRenderTestPage({
         ]
       : sortedCommands;
 
-    const renderedCellKeys = new Set<string>();
-    const waterCellKeys = new Set<string>();
+    // Water tiles and shore pieces are world geometry, unlike the viewport ocean.
+    const waterTerrainCells = new Map<string, { x: number; y: number; water: boolean }>();
+    for (const c of forcedPortDirtCommands) {
+      if (c.drawGroup === "nature-object") continue;
+      waterTerrainCells.set(`${c.cellX},${c.cellY}`, { x: c.cellX, y: c.cellY, water: isWaterLikeCommand(c) });
+    }
+    // Opaque deep water already comes from the repeating pattern. Only
+    // shallows and shores have an extra sprite for drawWaterSurface.
+    const waterTiles = recoverWaterTiles([...waterTerrainCells.values()])
+      .filter(tile => tile.image !== "mizu03" || tile.layers.length > 0);
+    return { forcedPortDirtCommands, drawCommands, waterTiles };
+  }, [activeCommands, defaultTerrainMode, landOverrideCells, showPortAssemblies,
+    showOnePieceFacilities, visibleOnePieceFacilities, renderMode, forceVisibleNatureMode]);
+
+  const gridCells = useMemo(() => {
+    if (!showCellGrid) return [];
+    const unique = new Map<string, TileDrawCommand>();
+    for (const command of forcedPortDirtCommands) unique.set(`${command.cellX},${command.cellY}`, command);
+    return [...unique.values()];
+  }, [showCellGrid, forcedPortDirtCommands]);
+
+  const uncoveredCells = useMemo(() => {
+    if (!dimUncoveredConquestAreas) return [];
+    const land = new Map<string, { x: number; y: number }>();
+    const water = new Set<string>();
+    for (const command of drawCommands) {
+      const key = command.cellX + "," + command.cellY;
+      if (isWaterLikeCommand(command)) water.add(key);
+      if (!land.has(key) && !conquestCoveredCellKeys.has(key)) land.set(key, { x:command.cellX, y:command.cellY });
+    }
+    for (const key of water) land.delete(key);
+    return [...land.values()];
+  }, [dimUncoveredConquestAreas, drawCommands, conquestCoveredCellKeys]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) {
+      return;
+    }
+
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    if (width <= 0 || height <= 0) {
+      return;
+    }
+
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+
+    const context = canvas.getContext("2d");
+    if (!context) {
+      return;
+    }
+
+    context.clearRect(0, 0, width, height);
+    if (!pipeline) {
+      context.fillStyle = "#1d4f6c";
+      context.fillRect(0, 0, width, height);
+      if (!publicMode) {
+        drawGridBackground(context, width, height);
+      }
+      return;
+    }
+
+    // Transparent world canvas composites native water over the animated ocean.
+    // Keeping the ocean separate avoids recomputing world geometry every tick.
+    context.imageSmoothingEnabled = false;
 
     const zoom = camera.zoom;
     const logicalTileWidth = TILE_WIDTH * logicalFootprintScale;
@@ -1562,30 +1602,21 @@ function UnverifiedRuntimeWorldRenderTestPage({
     const shouldDrawTextures = overlayMode !== "diamond-only";
     const shouldDrawDiamonds = showCellGrid;
 
-    // Water tiles and shore pieces are world geometry, unlike the viewport ocean.
-    const waterTerrainCells = new Map<string, { x: number; y: number; water: boolean }>();
-    for (const c of forcedPortDirtCommands) {
-      if (c.drawGroup === "nature-object") continue;
-      waterTerrainCells.set(`${c.cellX},${c.cellY}`, { x: c.cellX, y: c.cellY, water: isWaterLikeCommand(c) });
-    }
-    if (shouldDrawTextures) drawWaterSurface(context, pipeline.waterAssets,
-      recoverWaterTiles([...waterTerrainCells.values()]), camera, width, height);
+    if (shouldDrawTextures) drawWaterSurface(context, pipeline.waterAssets, waterTiles, camera, width, height);
 
     const drawCellGridOverlay = () => {
       if (!shouldDrawDiamonds) {
         return;
       }
-      const seen = new Set<string>();
       context.strokeStyle = "rgba(0, 0, 0, 0.92)";
       context.lineWidth = Math.max(0.9, zoom * 0.18);
-      for (const command of forcedPortDirtCommands) {
-        const key = `${command.cellX},${command.cellY}`;
-        if (seen.has(key)) {
-          continue;
-        }
-        seen.add(key);
+      const halfW = (logicalTileWidth * zoom) / 2;
+      const halfH = (logicalTileHeight * zoom) / 2;
+      for (const command of gridCells) {
         const isoCenter = worldToIso(command.cellX, command.cellY, zoom, camera.offsetX, camera.offsetY);
-        drawIsoDiamond(context, isoCenter.x, isoCenter.y, (logicalTileWidth * zoom) / 2, (logicalTileHeight * zoom) / 2);
+        if (isoCenter.x + halfW < -4 || isoCenter.y + halfH < -4 ||
+            isoCenter.x - halfW > width + 4 || isoCenter.y - halfH > height + 4) continue;
+        drawIsoDiamond(context, isoCenter.x, isoCenter.y, halfW, halfH);
         if (showTileCenters) {
           context.fillStyle = "rgba(56, 189, 248, 0.9)";
           context.fillRect(Math.round(isoCenter.x) - 1, Math.round(isoCenter.y) - 1, 3, 3);
@@ -1593,14 +1624,15 @@ function UnverifiedRuntimeWorldRenderTestPage({
       }
     };
 
+    const fittedBase = renderMode === "f1-terrain" && terrainAlignmentMode === "diamond-fit";
+    // Same bounds as computeTexturePlacement with space for its bleed and rounding.
+    // Taller sprites still go through their exact source and anchor calculations.
+    const marginX = TILE_WIDTH * zoom / 2 + 3;
+    const marginY = TILE_HEIGHT * zoom / 2 + 3;
     for (const command of drawCommands) {
-      const cellKey = `${command.cellX},${command.cellY}`;
-      renderedCellKeys.add(cellKey);
-      if (isWaterLikeCommand(command)) {
-        waterCellKeys.add(cellKey);
-      }
-
       const iso = worldToIso(command.cellX, command.cellY, zoom, camera.offsetX, camera.offsetY);
+      if (fittedBase && command.sourceField === "f1" && command.drawGroup === "base-terrain" &&
+          (iso.x < -marginX || iso.x > width + marginX || iso.y < -marginY || iso.y > height + marginY)) continue;
       const sprite = command.selection;
       const imageAsset = pipeline.imageCache.get(sprite.sourceFilename);
       if (!imageAsset) {
@@ -1783,17 +1815,10 @@ function UnverifiedRuntimeWorldRenderTestPage({
       const halfW = (logicalTileWidth * zoom) / 2 + 1.05;
       const halfH = (logicalTileHeight * zoom) / 2 + 1.05;
       context.fillStyle = "rgb(38, 38, 38)";
-      for (const key of renderedCellKeys) {
-        if (waterCellKeys.has(key) || conquestCoveredCellKeys.has(key)) {
-          continue;
-        }
-        const [xText, yText] = key.split(",");
-        const x = Number(xText);
-        const y = Number(yText);
-        if (!Number.isFinite(x) || !Number.isFinite(y)) {
-          continue;
-        }
+      for (const {x,y} of uncoveredCells) {
         const isoCenter = worldToIso(x, y, zoom, camera.offsetX, camera.offsetY);
+        if (isoCenter.x + halfW < -1 || isoCenter.y + halfH < -1 ||
+            isoCenter.x - halfW > width + 1 || isoCenter.y - halfH > height + 1) continue;
         context.beginPath();
         context.moveTo(isoCenter.x, isoCenter.y - halfH);
         context.lineTo(isoCenter.x + halfW, isoCenter.y);
@@ -1940,12 +1965,13 @@ function UnverifiedRuntimeWorldRenderTestPage({
   }, [
     resizeVersion,
     drawEditorLayer,
-    landOverrideCells,
+    gridCells,
+    drawCommands,
+    waterTiles,
+    uncoveredCells,
     reclaimedTintKeys,
     visibleOnePieceFacilities,
-    activeCommands,
     camera,
-    defaultTerrainMode,
     forceVisibleNatureMode,
     forceVisibleLargeNatureMode,
     hoveredCell,
@@ -1962,7 +1988,6 @@ function UnverifiedRuntimeWorldRenderTestPage({
     portGateLayout,
     showCellGrid,
     cellHighlightOverlays,
-    conquestCoveredCellKeys,
     conquestTerrainMode,
     dimUncoveredConquestAreas,
     spawnOverlayCells,
@@ -3210,7 +3235,9 @@ function applyRegionalSpawnTerrain(map: NativeMapBinary) {
 async function buildEngineRenderPipeline(
   f1RowSelectionMode: F1RowSelectionMode,
   conquestTerrainMode: "restored" | "wasteland",
+  publicMode: boolean,
 ): Promise<RenderPipeline> {
+  startMapSprites();
   const [mapBinary, mapChipText, terrainText, imgInfText, sebInfText, buildingImgInfText, natureImgInfText, natureSebInfText, atlasText] = await Promise.all([
     fetchArrayBuffer(MAP_PATH),
     fetchText(MAP_CHIP_PATH),
@@ -3242,7 +3269,6 @@ async function buildEngineRenderPipeline(
 
   const usedF2Values = new Set<number>();
   const usedF1Values = new Set<number>();
-  const f1CommandByCell = new Map<string, TileDrawCommand[]>();
 
   for (const cell of parsedMap.cells) {
     usedF2Values.add(cell.fields.f2);
@@ -3407,8 +3433,9 @@ async function buildEngineRenderPipeline(
   let excludedControlRows = 0;
   let excludedStructures = 0;
 
-  for (const cell of parsedMap.cells) {
-    const terrainType = cell.fields.f1;
+  // Row membership, priority and sprites are shared by all cells of a type.
+  // Randomized choices still use the original coordinates and fields per cell.
+  const choicesByType = new Map([...usedF1Values].map((terrainType) => {
     const terrainTypeName = getF1TerrainTypeName(terrainType);
     const terrainFamily = getF1TerrainFamily(terrainType);
     const typeRows = (terrainByType.get(terrainType) ?? []).filter((row) => {
@@ -3416,14 +3443,25 @@ async function buildEngineRenderPipeline(
       return !isPlayerMadeSurface(row.name, filename);
     });
     const baseRows = typeRows.filter((row) => row.category === 0);
-    const selectedByMode = pickTerrainRowForCell(baseRows, terrainFamily, imageById, cell.x, cell.y, cell.fields, f1RowSelectionMode);
+    return [terrainType, {
+      terrainTypeName,
+      terrainFamily,
+      candidates: prepareTerrainRows(baseRows, terrainFamily, imageById),
+      naturePools: prepareNaturePools(typeRows, natureImageById),
+      fallbackFamilyFilename: findFallbackBaseFilename(baseRows, imageById, terrainFamily),
+    }] as const;
+  }));
+  const baseSprites = new Map<TerrainRow, SpriteSelection>();
+  const natureSprites = new Map<TerrainRow, SpriteSelection>();
+  const f1TerrainCommands: TileDrawCommand[] = [];
+  // parseNativeMapBinary emits every coordinate once in row order.
+  for (const cell of parsedMap.cells) {
+    const terrainType = cell.fields.f1;
+    const { terrainTypeName, terrainFamily, candidates, naturePools, fallbackFamilyFilename } = choicesByType.get(terrainType)!;
+    const selectedByMode = pickTerrainRowForCell(candidates, cell.x, cell.y, cell.fields, f1RowSelectionMode);
     const selectedTerrainRow = selectedByMode.row;
     const selectedBaseReason = selectedByMode.reason;
-    const selectedNatureRows = selectOneNatureRowForTile(typeRows, cell.x, cell.y, cell.fields, natureImageById);
-    const fallbackFamilyFilename = findFallbackBaseFilename(baseRows, imageById, terrainFamily);
     const waterTerrain = isWaterTerrainFamily(terrainFamily) || (selectedTerrainRow ? isWaterToken(selectedTerrainRow.name) : false);
-    const commandKey = `${cell.x},${cell.y}`;
-    const cellCommands = f1CommandByCell.get(commandKey) ?? [];
 
     let selection: SpriteSelection | null = null;
     let resolvedImgFilename = "";
@@ -3435,17 +3473,13 @@ async function buildEngineRenderPipeline(
     let mapChipCategory = terrainType;
 
     if (selectedTerrainRow) {
-      selection = resolveSpriteSelection(
-        selectedTerrainRow,
-        imageById,
-        sebById,
-        sebFiles,
-        optByStem,
-        imageCache,
-        atlasByName,
-        false,
-        false,
-      );
+      selection = baseSprites.get(selectedTerrainRow) ?? null;
+      if (!selection) {
+        selection = resolveSpriteSelection(
+          selectedTerrainRow, imageById, sebById, sebFiles, optByStem, imageCache, atlasByName, false, false,
+        );
+        baseSprites.set(selectedTerrainRow, selection);
+      }
       resolvedImgFilename = imageById.get(selectedTerrainRow.img) ?? "";
       mapChipImgId = selectedTerrainRow.img;
       mapChipSebId = selectedTerrainRow.seb;
@@ -3507,21 +3541,19 @@ async function buildEngineRenderPipeline(
       selection,
     };
 
-    cellCommands.push(command);
+    f1TerrainCommands.push(command);
 
     if (ENABLE_MAP_NATURE_OVERLAYS && !waterTerrain) {
+      const selectedNatureRows = selectOneNatureRowForTile(naturePools, cell.x, cell.y, cell.fields);
       for (const selectedNature of selectedNatureRows) {
-        const natureSelection = resolveSpriteSelection(
-          selectedNature.row,
-          natureImageById,
-          natureSebById,
-          natureSebFiles,
-          natureOptByStem,
-          imageCache,
-          atlasByName,
-          false,
-          false,
-        );
+        let natureSelection = natureSprites.get(selectedNature.row);
+        if (!natureSelection) {
+          natureSelection = resolveSpriteSelection(
+            selectedNature.row, natureImageById, natureSebById, natureSebFiles, natureOptByStem,
+            imageCache, atlasByName, false, false,
+          );
+          natureSprites.set(selectedNature.row, natureSelection);
+        }
 
         if (natureSelection.method === "missing-image" || natureSelection.method === "placeholder-skip") {
           continue;
@@ -3557,16 +3589,14 @@ async function buildEngineRenderPipeline(
           terrainName: natureTerrainName,
           selection: natureSelection,
         };
-        cellCommands.push(natureCommand);
+        f1TerrainCommands.push(natureCommand);
       }
     }
-
-    f1CommandByCell.set(commandKey, cellCommands);
   }
 
-  const f1TerrainCommands = [...f1CommandByCell.values()].flat();
-
-  for (const cell of parsedMap.cells) {
+  // Alternate interpretations can only be selected in the inspection UI.
+  const inspectionCells = publicMode ? [] : parsedMap.cells;
+  for (const cell of inspectionCells) {
     const chip = mapChipById.get(cell.fields.f2);
     if (!chip) {
       continue;
@@ -3630,7 +3660,7 @@ async function buildEngineRenderPipeline(
     });
   }
 
-  for (const cell of parsedMap.cells) {
+  for (const cell of inspectionCells) {
     const terrain = terrainById.get(cell.fields.f2);
     if (!terrain) {
       continue;
@@ -3803,7 +3833,7 @@ async function buildEngineRenderPipeline(
     }),
   );
 
-  const f1TerrainDiagnostics = buildRenderDiagnostics(f1TerrainCommands);
+  const f1TerrainDiagnostics = buildRenderDiagnostics(publicMode ? [] : f1TerrainCommands);
   const mapChipDiagnostics = buildRenderDiagnostics(mapChipCommands);
   const terrainDiagnostics = buildRenderDiagnostics(terrainCommands);
 
@@ -5003,7 +5033,7 @@ function fetchText(path: string): Promise<string> {
 }
 
 async function fetchTextUncached(path: string): Promise<string> {
-  const response = await fetch(path);
+  const response = await fetchReleaseAsset(path);
   console.log("[runtime-world-render-test] fetchText", path, response.status, response.headers.get("Content-Type"));
   if (!response.ok) {
     throw new Error(`Failed to load ${path}: HTTP ${response.status}`);
@@ -5017,7 +5047,7 @@ function fetchArrayBuffer(path: string): Promise<ArrayBuffer> {
 }
 
 async function fetchArrayBufferUncached(path: string): Promise<ArrayBuffer> {
-  const response = await fetch(path);
+  const response = await fetchReleaseAsset(path);
   console.log("[runtime-world-render-test] fetchArrayBuffer", path, response.status, response.headers.get("Content-Type"));
   if (!response.ok) {
     throw new Error(`Failed to load ${path}: HTTP ${response.status}`);
@@ -5043,7 +5073,7 @@ async function fetchArrayBufferOptional(path: string): Promise<ArrayBuffer | nul
 }
 
 async function fetchArrayBufferOptionalUncached(path: string): Promise<{ bytes: ArrayBuffer | null; status: number }> {
-  const response = await fetch(path);
+  const response = await fetchReleaseAsset(path);
   console.log("[runtime-world-render-test] fetchArrayBufferOptional", path, response.status, response.headers.get("Content-Type"));
   if (!response.ok) {
     return { bytes: null, status: response.status };
@@ -5056,12 +5086,19 @@ function loadImage(path: string): Promise<HTMLImageElement> {
   return loadImageCache(path, () => loadImageUncached(path));
 }
 
-function loadImageUncached(path: string): Promise<HTMLImageElement> {
+async function loadImageUncached(path: string): Promise<HTMLImageElement> {
+  const packed = await packedMapSprite(path);
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error(`Failed to load image ${path}`));
-    image.src = path;
+    const original = () => {
+      image.onerror = () => reject(new Error(`Failed to load image ${path}`));
+      setReleaseImage(image, path);
+    };
+    if (packed) {
+      image.onerror = original;
+      image.src = packed;
+    } else original();
   });
 }
 
@@ -5283,19 +5320,7 @@ function findFallbackBaseFilename(rows: TerrainRow[], imageById: Map<number, str
   return targetRow ? imageById.get(targetRow.img) ?? null : null;
 }
 
-function pickTerrainRowForCell(
-  rows: TerrainRow[],
-  family: string | null,
-  imageById: Map<number, string>,
-  cellX: number,
-  cellY: number,
-  fields: ParsedMapCell["fields"],
-  mode: F1RowSelectionMode,
-): { row: TerrainRow | null; reason: string } {
-  if (rows.length === 0) {
-    return { row: null, reason: "no category=0 candidate rows" };
-  }
-
+function prepareTerrainRows(rows: TerrainRow[], family: string | null, imageById: Map<number, string>): TerrainRow[] {
   const familyRows = !family
     ? rows
     : rows.filter((row) => {
@@ -5305,22 +5330,32 @@ function pickTerrainRowForCell(
       });
 
   const candidates = familyRows.length > 0 ? familyRows : rows;
-  const sortedCandidates = [...candidates].sort((left, right) => {
+  return [...candidates].sort((left, right) => {
     if (left.id !== right.id) {
       return left.id - right.id;
     }
     return left.img - right.img;
   });
+}
+
+function pickTerrainRowForCell(
+  sortedCandidates: TerrainRow[],
+  cellX: number,
+  cellY: number,
+  fields: ParsedMapCell["fields"],
+  mode: F1RowSelectionMode,
+): { row: TerrainRow | null; reason: string } {
+  if (sortedCandidates.length === 0) {
+    return { row: null, reason: "no category=0 candidate rows" };
+  }
 
   if (mode === "map-fields") {
-    const scored = sortedCandidates.map((row) => scoreTerrainRowByMapFields(row, fields));
-    scored.sort((left, right) => {
-      if (right.score !== left.score) {
-        return right.score - left.score;
-      }
-      return left.row.id - right.row.id;
-    });
-    const best = scored[0];
+    // The pre-sorted order already breaks ties by id, then image.
+    let best: ReturnType<typeof scoreTerrainRowByMapFields> | undefined;
+    for (const candidate of sortedCandidates) {
+      const match = scoreTerrainRowByMapFields(candidate, fields);
+      if (!best || match.score > best.score) best = match;
+    }
     if (best) {
       return {
         row: best.row,
@@ -5508,24 +5543,29 @@ function selectNatureRowsByDiscoveredFields(
   return [];
 }
 
-function selectOneNatureRowForTile(
+function prepareNaturePools(
   rowsForTerrainType: TerrainRow[],
-  cellX: number,
-  cellY: number,
-  fields: ParsedMapCell["fields"],
   natureImageById: Map<number, string>,
-): NatureRowSelection[] {
-  const natureRows = rowsForTerrainType.filter((row) => row.res === 20 && row.type === fields.f1);
-  if (natureRows.length === 0) return [];
-
+): Map<NatureVisualCategory, TerrainRow[]> {
   const categoryPools = new Map<NatureVisualCategory, TerrainRow[]>();
-  for (const row of natureRows) {
+  for (const row of rowsForTerrainType) {
+    if (row.res !== 20) continue;
     const category = classifyNatureVisualCategory(row, natureImageById);
     const existing = categoryPools.get(category);
     if (existing) existing.push(row);
     else categoryPools.set(category, [row]);
   }
+  for (const pool of categoryPools.values()) pool.sort((left, right) => left.id - right.id || left.img - right.img);
+  return categoryPools;
+}
 
+function selectOneNatureRowForTile(
+  categoryPools: ReadonlyMap<NatureVisualCategory, TerrainRow[]>,
+  cellX: number,
+  cellY: number,
+  fields: ParsedMapCell["fields"],
+): NatureRowSelection[] {
+  if (categoryPools.size === 0) return [];
   const chances = NATURE_CATEGORY_CHANCE_BY_TERRAIN_TYPE[fields.f1] ?? { "terrain-nature": 0.12, "resource-treasure": 0.03, "human-npc": 0.01, "special-unknown": 0.01 };
   const orderedCategories = Object.keys(NATURE_CATEGORY_LAYER_ORDER) as NatureVisualCategory[];
   const roll = stableUnitHash(cellX, cellY, fields.f1, 101);
@@ -5541,7 +5581,7 @@ function selectOneNatureRowForTile(
   }
   if (!selectedCategory) return [];
 
-  const candidates = [...(categoryPools.get(selectedCategory) ?? [])].sort((left, right) => left.id - right.id || left.img - right.img);
+  const candidates = categoryPools.get(selectedCategory) ?? [];
   if (candidates.length === 0) return [];
 
   const index = Math.floor(stableUnitHash(cellX, cellY, fields.f1, 211) * candidates.length) % candidates.length;

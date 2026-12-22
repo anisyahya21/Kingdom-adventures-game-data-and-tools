@@ -23,10 +23,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const WORKSPACE = path.resolve(here, "..", "..", "..", "..", "..");
+const REPO = path.resolve(here, "..", "..", "..", "..");
 const VALUABLE_CSV = path.join(
-  WORKSPACE,
-  "KA-Website",
+  REPO,
   "data",
   "sheet-research",
   "raw-copies",
@@ -191,7 +190,7 @@ check(
 
 // The module must keep citing the addresses the constants came from.
 const moduleSource = readFileSync(
-  path.join(WORKSPACE, "KA-Website", "artifacts", "kingdom-adventures", "src", "game-data", "resident-valuable-effects.ts"),
+  path.join(REPO, "artifacts", "kingdom-adventures", "src", "game-data", "resident-valuable-effects.ts"),
   "utf8",
 );
 for (const rva of [
@@ -237,7 +236,7 @@ check(
 const failures = checks.filter((entry) => !entry.passed);
 const report = {
   schema: "ka-valuable-stats-check-1",
-  masterData: { file: path.relative(WORKSPACE, VALUABLE_CSV).replace(/\\/g, "/"), residentRows: residentRows.length },
+  masterData: { file: path.relative(REPO, VALUABLE_CSV).replace(/\\/g, "/"), residentRows: residentRows.length },
   checks: checks.length,
   failures,
 };

@@ -21,9 +21,9 @@ import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(here, "..", "..");
-const WORKSPACE = path.resolve(APP, "..", "..", "..");
+const WORKSPACE = process.env.KA_TEST_WORKSPACE || path.resolve(APP, "..", "..", "..");
 const EVIDENCE = path.join(WORKSPACE, "RE-evidence", "20260912-combat", "encounters.json");
-const SHARED_JSON = path.join(WORKSPACE, "KA-Website", "artifacts", "api-server", "data", "ka_shared.json");
+const SHARED_JSON = path.join(APP, "..", "api-server", "data", "ka_shared.json");
 
 const { battleSetupFromLoadouts, battleSkillIdForName, renderSkillName } = await import("@/lib/battle-legality");
 const { battleSetupToCombatScenario } = await import("@/lib/battle-setup-adapter");

@@ -1,3 +1,4 @@
+import { setReleaseImage } from "./release-assets";
 import { loadHumanPartRules } from "@/lib/character-renderer";
 import {
   humanIdleResolution,
@@ -22,7 +23,7 @@ export function loadSceneImage(url: string): Promise<HTMLImageElement> {
       const image = new Image();
       image.onload = () => resolve(image);
       image.onerror = () => reject(Error(`Cannot load scene art: ${url}`));
-      image.src = url;
+      setReleaseImage(image, url);
     });
     images.set(url, pending);
   }

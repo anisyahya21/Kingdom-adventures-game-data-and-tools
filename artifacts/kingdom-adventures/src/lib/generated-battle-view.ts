@@ -1,3 +1,4 @@
+import { fetchReleaseAsset } from "./release-assets";
 import {
   attachReplayVisualSetup,
   foldBattleReplayTimeline,
@@ -390,7 +391,7 @@ let generatedHumanRulesPromise: Promise<GeneratedHumanRules | null> | null = nul
  */
 export function loadGeneratedHumanRules(): Promise<GeneratedHumanRules | null> {
   if (!generatedHumanRulesPromise) {
-    generatedHumanRulesPromise = fetch("/character_sprites/character-rules.json")
+    generatedHumanRulesPromise = fetchReleaseAsset("/character_sprites/character-rules.json")
       .then((response) => (response.ok ? (response.json() as Promise<GeneratedHumanRules>) : null))
       .catch(() => null);
   }

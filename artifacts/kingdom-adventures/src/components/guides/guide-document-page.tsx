@@ -1,3 +1,4 @@
+import { fetchReleaseAsset, setReleaseImage } from "@/lib/release-assets";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { BookOpenText, ExternalLink, Link2, ListTree, Loader2, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
@@ -327,7 +328,7 @@ function InlineGuideImageIcon({ src, label }: { src: string; label?: string }) {
     image.onerror = () => {
       if (!cancelled) setUseFallbackImage(true);
     };
-    image.src = src;
+    setReleaseImage(image, src);
 
     return () => {
       cancelled = true;
@@ -1093,7 +1094,7 @@ async function fetchGuideEquipmentCraftInfo() {
 
   guideEquipmentCraftInfoPromise = (async () => {
     const url = googleSheetUrl("equipment");
-    const response = await fetch(url);
+    const response = await fetchReleaseAsset(url);
     if (!response.ok) throw new Error(`Equipment sheet request failed with ${response.status}`);
     const text = await response.text();
     const json = text.replace(/^[^(]+\(/, "").replace(/\);?\s*$/, "");

@@ -127,7 +127,7 @@
 }
 .simReplay .simBelt {
   position: relative;
-  background: #402b1d url("/battle-assets/ui/command_bar.png") center/100% 100%
+  background: #402b1d url("../../../public/battle-assets/ui/command_bar.png?inline") center/100% 100%
     no-repeat;
   image-rendering: pixelated;
   container-type: inline-size;
@@ -154,7 +154,7 @@
   border-radius: 0;
   box-shadow: none;
   padding: 0;
-  background: transparent url("/battle-assets/ui/command_button.png")
+  background: transparent url("../../../public/battle-assets/ui/command_button.png?inline")
     center/100% 100% no-repeat;
   image-rendering: pixelated;
   color: #fff;

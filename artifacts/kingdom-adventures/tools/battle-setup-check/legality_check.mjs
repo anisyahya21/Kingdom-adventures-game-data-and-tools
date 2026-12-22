@@ -6,7 +6,7 @@
  *
  *   node --import ./tools/battle-setup-check/register.mjs tools/battle-setup-check/legality_check.mjs
  *
- * Optional: --out <dir> (defaults to the PASS 16 evidence folder).
+ * Optional: --out <dir> (defaults to the checkout’s ignored .tmp folder).
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -21,8 +21,8 @@ const SHARED_JSON = path.resolve(APP, "..", "api-server", "data", "ka_shared.jso
 const args = process.argv.slice(2);
 const outIndex = args.indexOf("--out");
 const OUT = outIndex >= 0 ? path.resolve(args[outIndex + 1]) : path.join(
-  WORKSPACE,
-  "RE-evidence",
+  APP,
+  ".tmp",
   "20260919-configurable-battle-setup",
   "legal-integration-16.14",
 );
@@ -312,7 +312,7 @@ function runPython(script, scenarioFiles) {
   const python = path.join(WORKSPACE, ".venv", "Scripts", "python.exe");
   const candidates = existsSync(python) ? [python] : ["python", "py"];
   for (const candidate of candidates) {
-    const result = spawnSync(candidate, ["-c", script, ...scenarioFiles], { encoding: "utf8", windowsHide: true });
+    const result = spawnSync(candidate, ["-B", "-c", script, ...scenarioFiles], { encoding: "utf8", windowsHide: true });
     if (result.error && result.error.code === "ENOENT") continue;
     if (result.error) throw result.error;
     return result;
@@ -326,7 +326,7 @@ writeFileSync(scenarioPath, JSON.stringify(scenario, null, 2) + "\n");
 
 const PY = `
 import json, sys
-sys.path.insert(0, r"${path.join(WORKSPACE, "project", "KA-Website", "tools", "recovery")}")
+sys.path.insert(0, r"${path.join(APP, "api", "_battle_runtime")}")
 from combat_scenario import load_scenario, ScenarioError
 from combat_setup import prepare_setup
 out = {}

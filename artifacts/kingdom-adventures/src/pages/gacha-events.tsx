@@ -1,3 +1,4 @@
+import { ProgressiveListMore } from "@/components/ui/progressive-list-more";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { RankBadge } from "@/components/ka/badges";
@@ -383,7 +384,7 @@ export default function GachaEventsPage() {
           </ReferenceTable>
           <div className="flex flex-wrap items-center gap-2 p-3 text-sm text-muted-foreground">
             <span>{Math.min(visible, filtered.length)} of {filtered.length} prizes</span>
-            {visible < filtered.length && <Button type="button" variant="outline" size="sm" onClick={() => setVisible((count) => count + 24)}>Show more</Button>}
+            {visible < filtered.length && <ProgressiveListMore visibleCount={visible} totalCount={filtered.length} variant="outline" size="sm" onMore={() => setVisible((count) => count + 24)}>Show more</ProgressiveListMore>}
           </div>
         </section>
 

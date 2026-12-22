@@ -471,14 +471,7 @@ export default function EventReminderAppPage({ embedded = false }: { embedded?: 
     return listenForInstallPrompt(() => setInstallPromptAvailable(Boolean(getDeferredInstallPrompt())));
   }, []);
 
-  useEffect(() => {
-    void syncDiscordStatus();
-  }, [syncDiscordStatus]);
-
-  useEffect(() => {
-    void syncTelegramStatus();
-  }, [syncTelegramStatus]);
-
+  // useEventRefresh already checks both providers on mount and on focus.
   useEffect(() => {
     void fetch(apiUrl("/event-reminders/subscriptions/sync-client-context"), {
       method: "POST",
@@ -487,7 +480,7 @@ export default function EventReminderAppPage({ embedded = false }: { embedded?: 
         clientId,
         clientTimeZoneOffsetMinutes: new Date().getTimezoneOffset(),
       }),
-    }).catch(() => {
+    }).then(response => response.text()).catch(() => {
       // Ignore sync failures; subscriptions can still be updated when user re-saves.
     });
   }, [clientId]);
