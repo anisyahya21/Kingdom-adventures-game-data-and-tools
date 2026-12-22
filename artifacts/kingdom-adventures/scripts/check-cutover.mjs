@@ -16,7 +16,7 @@ const lists = [
   ["prizes", "/gacha-events", 24],
   ["notifications", "/player-profile?tab=notifications", 12],
 ];
-const scenarios = ["stalled", "offline", "storage", "styles", "integrity", "progressive", "manual", "rewards", "monsters", "cache"];
+const scenarios = ["stalled", "map-stalled", "api-offline", "offline", "storage", "styles", "integrity", "progressive", "manual", "rewards", "monsters", "cache"];
 const need = (name, mode) => (!selected.length || selected.includes(name))
   && !(mode === "media" && ["styles","integrity"].includes(name))
   && !(mode === "full" && ["manual"].includes(name));
@@ -171,14 +171,23 @@ async function check(browser, engine, fixture, name) {
   page.on("request", r => { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) navigations.push(r.url()); });
   page.on("response", r => {
     const u = new URL(r.url());
+    if (name === "api-offline" && r.status() === 503 && /^\/(?:ka-api|api)\//.test(u.pathname)) return;
     if (r.status() >= 400 && u.origin === base) errors.push(r.status() + " " + u.pathname);
   });
   page.setDefaultTimeout(20000);
   const details = {};
   try {
-    if (name === "stalled" || name === "styles") {
+    if (name === "stalled" || name === "styles" || name === "map-stalled") {
       fixture.intercept = (pathname, response) => {
         if (name === "styles" && !pathname.endsWith(".css")) return false;
+        if (name === "map-stalled") {
+          if (!pathname.startsWith("/static-v/") && !pathname.endsWith(".txt")) return false;
+          if (!/\.(?:png|webp|jpg|svg)$/.test(pathname)) {
+            response.writeHead(200, { "Content-Type": "application/octet-stream" });
+            response.write("interrupted");
+            details.partialBodies = (details.partialBodies ?? 0) + 1;
+          }
+        }
         injected++;
         held.push(response);
         return true;
@@ -198,7 +207,60 @@ async function check(browser, engine, fixture, name) {
         Object.defineProperty(window,"sessionStorage",{ get() { throw new DOMException("Storage denied", "SecurityError"); } });
       });
     }
-    if (name === "manual" || name === "progressive") {
+    if (name === "map-stalled") {
+      await page.goto(base + "/world-map-v2", {waitUntil:"commit"});
+      await page.waitForFunction(ready);
+      await page.waitForFunction(() => {
+        const c = document.querySelector('canvas[aria-label="Engine driven map renderer canvas"]');
+        return c?.width && c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(value => value);
+      },null,{timeout:35000});
+      const fallbacks = logs.slice(start).filter(l => l.kind === "candidate" && l.name.startsWith("/static-v/"));
+      assert.ok(fallbacks.length > 10, "No local map recovery");
+      assert.ok(fallbacks.some(l => l.name.endsWith(".png")));
+      assert.ok(details.partialBodies > 0, "No partial map responses");
+      assert.equal(navigations.length, 1);
+      Object.assign(details, { injected, local: fallbacks.length, canvas: true, navigations: navigations.length });
+    } else if (name === "api-offline") {
+      const copies = {
+        ka_player_profile_v1: JSON.stringify({ version:1, equipment:{"F/ Wooden Stick":12}, characters:[], valuables:{} }),
+        "ka_player_profile_account_data_v1:fixture": JSON.stringify({ version:1, equipment:{"F/ Wooden Stick":27}, characters:[], valuables:{} }),
+      };
+      await context.addCookies([{ name:"ka_session", value:"fixture", url:base, httpOnly:true }]);
+      await context.route(request => request.origin === base && /^\/(?:ka-api|api)\//.test(request.pathname), route => {
+        injected++;
+        return route.fulfill({ status:503, json:{ error:"Temporary fixture outage" } });
+      });
+      await page.goto(base + "/", {waitUntil:"domcontentloaded"});
+      await page.waitForFunction(ready);
+      await page.evaluate(values => {
+        for (const [k,v] of Object.entries(values)) localStorage.setItem(k,v);
+      }, copies);
+      const pages = ["/monsters","/world-map-v2","/equipment-stats","/player-profile"];
+      for (const path of pages) {
+        await page.goto(base + path, { waitUntil:"domcontentloaded" });
+        await page.waitForFunction(ready);
+        if (path === "/monsters") {
+          await page.getByPlaceholder("Search monsters, biomes, caves or dropped items").fill("Skullene");
+          await page.locator('[id^="monster-"]:visible').filter({ hasText: "Skullene" }).first().waitFor();
+        }
+        if (path === "/world-map-v2") {
+          await page.waitForFunction(() => {
+            const c = document.querySelector('canvas[aria-label="Engine driven map renderer canvas"]');
+            return c?.width && c.getContext("2d").getImageData(0,0,c.width,c.height).data.some(value => value);
+          });
+        }
+        if (path === "/equipment-stats") {
+          await page.getByPlaceholder("Search equipment...").fill("Wooden Stick");
+          await page.locator("tr").filter({hasText:"Wooden Stick"}).first().waitFor();
+        }
+        await page.waitForLoadState("networkidle");
+        assert.deepEqual(await page.evaluate(keys =>
+          Object.fromEntries(keys.map(k => [k,localStorage.getItem(k)])),Object.keys(copies)),copies);
+      }
+      assert.ok(injected >= pages.length);
+      assert.ok((await context.cookies(base)).some(c => c.name === "ka_session" && c.value === "fixture"));
+      Object.assign(details, { injected, pages:["/",...pages], preservedCopies:2, preservedCookie:true });
+    } else if (name === "manual" || name === "progressive") {
       details.counts = await progressive(page, base, name === "manual");
     } else if (name === "rewards") {
       Object.assign(details, await rewards(page, base));
