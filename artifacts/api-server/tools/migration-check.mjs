@@ -51,7 +51,7 @@ async function call(route, { method, cookie, body, headers = {} } = {}) {
   const result = await response.text();
   let json;
   try { json = JSON.parse(result); } catch { json = {}; }
-  return { code: response.status, cache: response.headers.get("cache-control"), json };
+  return { code: response.status, cache: response.headers.get("cache-control"), changesCookie: response.headers.has("set-cookie"), json };
 }
 function view(id, route = "/jobs") {
   return { eventId: id, eventType: "page_view", route, anonId: "test-visitor", sessionId: "test-session" };
@@ -268,6 +268,39 @@ try {
   assert.equal(await countEvents(analytics), count + 10);
   assert.equal(await countEvents(db), 0);
   await save("Rollback to direct collection with an outstanding batch");
+  // Only in the isolated pg_ctl cluster held by temporaryDatabase. Take
+  // away *all* app connections, including idle clients, then restore them.
+  const connected = await status(db, "SELECT current_database() AS name,inet_server_addr()::text AS host,inet_server_port() AS port");
+  assert.equal(connected.name, "postgres");
+  assert.equal(connected.host, "127.0.0.1/32");
+  assert.equal(connected.port, Number(new URL(pg.connection("postgres")).port));
+  await mod.pool.query("SELECT 1");
+  await db.query("ALTER DATABASE postgres WITH ALLOW_CONNECTIONS false");
+  try {
+    const closed = await db.query("SELECT pg_terminate_backend(pid,5000) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND backend_type='client backend'");
+    assert.ok(closed.rowCount > 0);
+    for (let i=0; i<50 && mod.pool.totalCount; i++) await delay(20);
+    assert.equal(mod.pool.totalCount, 0);
+    const unavailable = await call("/auth/session", { cookie: session });
+    assert.equal(unavailable.code, 503);
+    assert.match(unavailable.cache, /no-store/);
+    assert.equal(unavailable.changesCookie, false);
+    assert.equal(unavailable.json.guest, undefined);
+    assert.equal((await call("/ka/account-player-profile", { cookie: session })).code, 503);
+    const changed = { ...saveProfile, body: { ...saveProfile.body, revision: saved.json.revision, profile: { ...profile, equipment: { Sword: 1 } } } };
+    assert.equal((await call("/ka/account-player-profile", changed)).code, 503);
+    assert.deepEqual((await call("/auth/session")).json, { authenticated: false, guest: true });
+    assert.equal((await call("/ka/shared")).code, 200);
+    assert.equal((await send(view("guest-with-core-offline"))).code, 200);
+    assert.equal(await countEvents(analytics), count + 11);
+  } finally {
+    await db.query("ALTER DATABASE postgres WITH ALLOW_CONNECTIONS true");
+  }
+  assert.equal((await call("/auth/session", { cookie: session })).json.user.id, owner);
+  const restored = await call("/ka/account-player-profile", { cookie: session });
+  assert.deepEqual(restored.json.profile, profile);
+  assert.equal(restored.json.revision, saved.json.revision);
+  await save("Core DB disconnected, guest browsing and analytics survive, original session and profile recover unchanged");
   const dueRoute = "/ka/event-reminders/send-due";
   assert.equal((await call(dueRoute, { body: {} })).code, 401);
   process.env.EVENT_REMINDER_CRON_SECRET = randomUUID();
