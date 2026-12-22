@@ -2881,7 +2881,7 @@ function JobDetailPage({ jobName, jobs, statIcons, weaponCategories, pairs, onSa
                 <p className="text-xs font-semibold text-muted-foreground mb-2">Skill Access</p>
                 <div className="flex flex-wrap gap-2.5">
                   {(["attack","attackMagic","recovery"] as const).map((cat) => {
-                    const resolvedSkillAccess = getJobGroupSkillAccess(jobName) ?? getResolvedSkillAccess(jobName, job, selRank);
+                    const resolvedSkillAccess = getResolvedSkillAccess(jobName, job, selRank);
                     const savedCatVal = resolvedSkillAccess[cat];
                     const draftCatVal =
                       cat === "attackMagic"
