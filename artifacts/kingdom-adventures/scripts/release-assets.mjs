@@ -171,11 +171,19 @@ function installFallback(origin, full) {
   if (!marker.isConnected) return;
   const firstUrl = location.href;
   const mounted = () => document.querySelector("#root[data-client-route]") && !document.querySelector("[data-route-loading]");
+  const noResponse = setTimeout(() => {
+    // When no module has arrived at all, avoid waiting the full allowance
+    // intended for slow parsing, rendering and route-specific imports.
+    const anyModule = performance.getEntriesByType("resource").some(r =>
+      r.name.startsWith(origin + "/assets/") && r.responseEnd > 0);
+    if (!anyModule && !mounted() && firstUrl === location.href) retryLocal();
+  }, 6000);
   // Only watch the initial mount. A slow later navigation must not cause
   // a reload while the player is editing a form.
   const observer = new MutationObserver(() => {
     if (mounted() || location.href !== firstUrl) {
       observer.disconnect();
+      clearTimeout(noResponse);
       clearTimeout(watchdog);
     }
   });

@@ -159,6 +159,7 @@ type DbModule = typeof import("@workspace/db");
 
 let dbModule: DbModule | null = null;
 let persistenceMode: "database" | "file" = "file";
+let databaseLoaded = false;
 let storeCache: Store = readStoreFromFile();
 let lastStoreSnapshot = serializeStore(storeCache);
 let cachedVapidKeys: VapidKeyPair | null = null;
@@ -244,7 +245,7 @@ function ensureDataDir() {
 }
 
 function isStoreEmpty(store: Store | null | undefined) {
-  return !store || !Array.isArray(store.subscriptions) || store.subscriptions.length === 0;
+  return !store || (!store.subscriptions.length && !store.discordConnections.length);
 }
 
 function sanitizeStoreCandidate(value: unknown): Store | null {
@@ -307,11 +308,13 @@ async function readStoreFromDb(): Promise<Store | null> {
       .where(eq(dbModule.appStateTable.key, DB_STORE_KEY))
       .limit(1);
     if (!rows.length) return null;
-    return sanitizeStoreCandidate(rows[0].value);
+    const store = sanitizeStoreCandidate(rows[0].value);
+    if (!store || !Array.isArray(rows[0].value?.subscriptions)) throw new Error("Unreadable reminder data");
+    return store;
   } catch (error) {
     lastDbPersistenceError = formatDbError(error);
     console.warn("event-reminders: failed reading subscriptions from database", error);
-    return null;
+    throw error;
   }
 }
 
@@ -349,11 +352,13 @@ async function readVapidFromDb(): Promise<VapidKeyPair | null> {
       .where(eq(dbModule.appStateTable.key, DB_VAPID_KEY))
       .limit(1);
     if (!rows.length) return null;
-    return sanitizeVapidCandidate(rows[0].value);
+    const keys = sanitizeVapidCandidate(rows[0].value);
+    if (!keys) throw new Error("Unreadable reminder keys");
+    return keys;
   } catch (error) {
     lastDbPersistenceError = formatDbError(error);
     console.warn("event-reminders: failed reading VAPID keys from database", error);
-    return null;
+    throw error;
   }
 }
 
@@ -421,9 +426,9 @@ async function tryRecoverDatabasePersistence(reason: string): Promise<boolean> {
     if (!dbModule) return false;
 
     const dbStore = await readStoreFromDb();
-    if (dbStore && !isStoreEmpty(dbStore)) {
-      // DB is the source of truth. If local cache is empty, restore from DB.
-      if (isStoreEmpty(storeCache)) {
+    if (dbStore) {
+      // An existing row, even an empty one, supersedes a stale disk copy.
+      if (!databaseLoaded) {
         storeCache = dbStore;
         lastStoreSnapshot = serializeStore(storeCache);
         writeStoreFile(storeCache);
@@ -443,6 +448,7 @@ async function tryRecoverDatabasePersistence(reason: string): Promise<boolean> {
       if (!persistedVapid) return false;
     }
 
+    databaseLoaded = true;
     if (persistenceMode !== "database") {
       persistenceMode = "database";
       lastDbPersistenceError = null;
@@ -629,7 +635,8 @@ async function getVapidKeys(): Promise<VapidKeyPair | null> {
   if (cachedVapidKeys) return cachedVapidKeys;
 
   if (persistenceMode === "database") {
-    const dbKeys = await readVapidFromDb();
+    const dbKeys = await readVapidFromDb().catch(() => undefined);
+    if (dbKeys === undefined) return null;
     if (dbKeys) {
       cachedVapidKeys = dbKeys;
       return cachedVapidKeys;
@@ -675,7 +682,7 @@ async function bootstrapEventReminderPersistence() {
     }
 
     const dbStore = await readStoreFromDb();
-    if (isStoreEmpty(dbStore)) {
+    if (!dbStore) {
       const fileStore = readStoreFromFile();
       if (!isStoreEmpty(fileStore)) {
         storeCache = fileStore;
@@ -686,7 +693,7 @@ async function bootstrapEventReminderPersistence() {
         const seeded = await writeStoreToDb(storeCache);
         if (!seeded) throw new Error("failed seeding reminder subscriptions in database");
       }
-    } else if (dbStore) {
+    } else {
       storeCache = dbStore;
     }
 
@@ -707,6 +714,7 @@ async function bootstrapEventReminderPersistence() {
     }
 
     persistenceMode = "database";
+    databaseLoaded = true;
     console.info("event-reminders: persistence mode=database");
   } catch (error) {
     persistenceMode = "file";
@@ -1362,9 +1370,11 @@ async function runAutoDueSweep() {
   if (autoSchedulerBusy) return;
   autoSchedulerBusy = true;
   try {
+    await reminderPersistenceReady;
     if (persistenceMode === "file") {
       await tryRecoverDatabasePersistence("auto-sweep");
     }
+    if (process.env.DATABASE_URL?.trim() && !databaseLoaded) return;
     await configureWebPush();
     const result = await sendDueReminders(new Date(), autoLookAheadMs());
     if (result.sent || result.failed) {
@@ -1487,6 +1497,17 @@ async function exchangeDiscordOAuthCode(code: string) {
     username: user.global_name || user.username || "Discord user",
   };
 }
+
+// A transient read failure must never seed a replacement row, issue a
+// different push key or deliver from a stale local subscription file.
+router.use("/event-reminders", async (_req, res, next) => {
+  await reminderPersistenceReady;
+  if (process.env.DATABASE_URL?.trim() && !databaseLoaded && !await tryRecoverDatabasePersistence("request")) {
+    res.status(503).json({ error: "Reminders are temporarily unavailable. Please try again." });
+    return;
+  }
+  next();
+});
 
 router.get("/event-reminders/config", async (_req, res) => {
   const keyPair = await getVapidKeys();

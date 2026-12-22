@@ -84,6 +84,12 @@ try {
   analytics = await pg.client("tracking");
   // Use the same disposable core fixture as the original integration check.
   await db.query(await readFile(path.join(api, "tools/account-test-schema.sql"), "utf8"));
+  const reminderKey = "ka_event_reminder_subscriptions_v1";
+  const savedAccountLinks = { subscriptions: [], discordConnections: [{ clientId:"saved-connection", username:"Test" }] };
+  await db.query("INSERT INTO app_state(key,value) VALUES($1,$2::jsonb)",[reminderKey,JSON.stringify(savedAccountLinks)]);
+  await writeFile("data/event-reminder-subscriptions.json", JSON.stringify({
+    subscriptions: [{clientId:"deleted",subscriptionId:"stale-disk-copy"}], discordConnections:[],
+  }));
   await db.query("INSERT INTO users(id,display_name) VALUES($1,'Test owner'),($2,'Other')", [owner, secondUser]);
   await db.query("INSERT INTO user_sessions(user_id,session_token_hash,expires_at) VALUES($1,$2,now()+interval '1 day')", [owner, createHash("sha256").update(session).digest("hex")]);
   Object.assign(process.env, {
@@ -117,6 +123,10 @@ try {
   server = mod.default.listen(0, "127.0.0.1");
   await once(server, "listening");
   base = "http://127.0.0.1:" + server.address().port;
+  const reminderStore = async () => (await db.query("SELECT value FROM app_state WHERE key=$1",[reminderKey])).rows[0].value;
+  assert.equal((await call("/ka/event-reminders/telegram/status")).code, 200);
+  assert.deepEqual(await reminderStore(),savedAccountLinks);
+  await save("Cold start preserves Discord connections and never restores deleted subscriptions from a stale file");
   const guest = await call("/auth/session");
   assert.deepEqual(guest.json, { authenticated: false, guest: true });
   assert.match(guest.cache, /no-store/);
@@ -318,8 +328,51 @@ try {
   assert.equal(deliveries.length, 1);
   assert.equal((await sweep()).json.sent, 0);
   assert.equal(deliveries.length, 1);
+  const stored = await reminderStore();
+  assert.deepEqual(stored.discordConnections,savedAccountLinks.discordConnections);
+  assert.equal(stored.subscriptions.length,1);
+  assert.equal(stored.subscriptions[0].sentKeys.length,1);
   globalThis.Date = realDate;
   await save("Overlapping reminder sweeps, saved keys and secret enforcement using a local messaging stub");
+  // Boot an independent process image with the same stale disk copy, and a
+  // temporarily unavailable state table. Advance only the test clock.
+  const previousBase = base;
+  const restartPath = pathToFileURL(path.resolve("dist/fixture.mjs"));
+  restartPath.search = "?restart";
+  let restarted, secondServer;
+  let renamed = false;
+  try {
+    await db.query("ALTER TABLE app_state RENAME TO early_boot_outage");
+    renamed = true;
+    restarted = await import(restartPath.href);
+    secondServer = restarted.default.listen(0,"127.0.0.1");
+    await once(secondServer,"listening");
+    base = "http://127.0.0.1:" + secondServer.address().port;
+    assert.equal((await sweep()).code,503);
+    assert.equal((await call("/ka/event-reminders/config")).code,503);
+    assert.equal((await call("/ka/shared/slots", { method:"PUT", body:{data:{"stale":1}} })).code,503);
+    assert.equal((await call("/ka/shared")).code,503);
+    await db.query("ALTER TABLE early_boot_outage RENAME TO app_state");
+    renamed = false;
+    globalThis.Date = class extends realDate { constructor(...args) { super(...(args.length ? args : [mockTime])); } static now() { return mockTime; } };
+    const recovered = await sweep();
+    assert.equal(recovered.code,200);
+    assert.equal(recovered.json.checked,1);
+    assert.equal(recovered.json.sent,0);
+    assert.equal(deliveries.length,1);
+    assert.deepEqual(await reminderStore(),stored);
+    const loadedAgain = await call("/ka/shared");
+    assert.equal(loadedAgain.code,200);
+    assert.ok(!JSON.stringify(loadedAgain.json).includes('"stale":1'));
+  } finally {
+    globalThis.Date = realDate;
+    base = previousBase;
+    if (renamed) await db.query("ALTER TABLE early_boot_outage RENAME TO app_state");
+    secondServer?.closeAllConnections();
+    if (secondServer) await new Promise(resolve => secondServer.close(resolve));
+    await Promise.all([restarted?.pool.end(), restarted?.analyticsPool.end()]);
+  }
+  await save("Failed startup reads block stale edits, recover shared state and saved reminder keys without resending");
   const raw = JSON.parse(await readFile(path.join(api, "data/ka_shared.json")));
   const sample = Object.values(raw.equipIcons).find(x => x !== raw.equipIcons["equip:F/ Wooden Stick"]);
   const persistedIcons = async () => (await status(db, "SELECT value->'equipIcons' AS icons FROM app_state WHERE key='ka_shared_state_v1'")).icons;
@@ -328,11 +381,23 @@ try {
   assert.equal((await call("/ka/shared/icons/equip", { ...patch, body: { ...patch.body, value: "https://example.invalid/icon" } })).code, 400);
   assert.deepEqual(await persistedIcons(), {});
   await db.query("ALTER TABLE app_state RENAME TO temporary_outage");
-  assert.equal((await call("/ka/shared/icons/equip", patch)).code, 503);
+  const secondPatch = { ...patch, body: { ...patch.body, itemName: "another-test-item" } };
+  const failedEdits = await Promise.all([patch,secondPatch].map(edit => call("/ka/shared/icons/equip", edit)));
+  assert.deepEqual(failedEdits.map(r => r.code), [503,503]);
   await db.query("ALTER TABLE temporary_outage RENAME TO app_state");
   assert.deepEqual(await persistedIcons(), {});
+  const affected = icons => Object.keys(icons).filter(k => raw.equipIcons[k] !== icons[k]);
+  assert.deepEqual(affected(JSON.parse(await readFile("data/ka_shared.json")).equipIcons), []);
+  assert.deepEqual((await call("/ka/shared")).json.equipIcons, {});
+  await save("Invalid and cross-site edits rejected, two concurrent failed writes reverted on disk and in memory");
+  const edits = [patch,secondPatch].map(edit => call("/ka/shared/icons/equip",edit));
+  assert.deepEqual((await Promise.all(edits)).map(r => r.code), [200,200]);
+  assert.deepEqual(Object.keys(await persistedIcons()).sort(), ["equip:F/ Wooden Stick","equip:another-test-item"]);
+  const resets = [patch,secondPatch].map(edit => call("/ka/shared/icons/equip", { ...edit, body:{ ...edit.body, value:null } }));
+  assert.deepEqual((await Promise.all(resets)).map(r => r.code), [200,200]);
+  assert.deepEqual(await persistedIcons(), {});
   assert.deepEqual(JSON.parse(await readFile("data/ka_shared.json")).equipIcons, raw.equipIcons);
-  await save("Invalid and cross-site icon edits rejected, failed database save reported and local change reverted");
+  await save("Simultaneous uploads and resets after recovery preserve the original icon collection");
   fixture = await makeFixture({
     api: async (req, res, name) => {
       if (name !== "/ka-api/ka/shared/icons/equip" && name !== "/ka-api/ka/shared") return false;

@@ -564,7 +564,9 @@ async function readStateFromDb(): Promise<SharedState | null> {
     .where(eq(dbModule.appStateTable.key, DB_STATE_KEY))
     .limit(1);
   if (!rows.length) return null;
-  return sanitizeStateCandidate(rows[0].value);
+  const parsed = sanitizeStateCandidate(rows[0].value);
+  if (!parsed || Array.isArray(rows[0].value)) throw new Error("Cannot read the saved shared state");
+  return parsed;
 }
 
 async function writeStateToDb(state: SharedState): Promise<boolean> {
@@ -640,8 +642,14 @@ async function bootstrapSharedStatePersistence() {
   }
 }
 
-const sharedStateReady = bootstrapSharedStatePersistence().then(() =>
-  persistenceMode === "database" || !process.env.DATABASE_URL?.trim());
+let retrySharedAfter = 0;
+async function loadSharedState() {
+  await bootstrapSharedStatePersistence();
+  const ready = persistenceMode === "database" || !process.env.DATABASE_URL?.trim();
+  retrySharedAfter = ready ? 0 : Date.now() + 60_000;
+  return ready;
+}
+let sharedStateReady = loadSharedState();
 
 function readState(): SharedState {
   return stateCache;
@@ -995,6 +1003,24 @@ function getGroupDevices(devices: SyncedDevice[], groupId: string): SyncedDevice
 }
 
 // ─── Equipment shared state ────────────────────────────────────────────────────
+
+// Wait for the authoritative copy before accepting edits. A read failure
+// during Render startup must not let a stale bundled file overwrite the DB.
+router.use([
+  "/ka/shared", "/ka/friends", "/ka/guides", "/ka/monsters", "/ka/weekly-conquest",
+  "/ka/community-sightings", "/ka/jobs", "/ka/skills", "/ka/pairs", "/ka/marriage-matcher",
+  "/ka/loadouts", "/ka/loadout-box-setups", "/ka/sync",
+], async (_req, res, next) => {
+  if (retrySharedAfter && Date.now() >= retrySharedAfter) {
+    retrySharedAfter = 0;
+    sharedStateReady = loadSharedState();
+  }
+  if (!await sharedStateReady) {
+    res.status(503).json({ error: "Shared data is unavailable. Try again later." });
+    return;
+  }
+  next();
+});
 
 router.get("/ka/shared", async (req, res) => {
   const state = readState();
@@ -1463,6 +1489,30 @@ router.put("/ka/shared/slots", (req, res) => {
   res.json({ ok: true });
 });
 
+// Serialize the entire read/edit/rollback operation. If two edits fail while
+// the DB is offline, neither may inherit the previous uncommitted snapshot.
+let pendingIconEdit = Promise.resolve();
+async function persistEquipmentIcon(itemName: string, value: string | null, userName: string) {
+  const previous = readState();
+  const state = { ...previous, equipIcons: { ...previous.equipIcons } };
+  const key = "equip:" + itemName;
+  if (value !== null) state.equipIcons[key] = value;
+  else if (baselineEquipIcons[key]) state.equipIcons[key] = baselineEquipIcons[key];
+  else delete state.equipIcons[key];
+  appendHistory(state, {
+    userName, changeType: "equip-icon", itemName,
+    description: (value === null ? "Reset icon for " : "Updated icon for ") + itemName,
+  });
+  const saved = writeState(state);
+  if (await saved) return true;
+  if (pendingWrite === saved && stateCache === state) {
+    stateCache = previous;
+    lastSharedStateSnapshot = serializeSharedState(previous);
+    writeStateFile(previous);
+  }
+  return false;
+}
+
 // A single edit must not replace the other icons with a stale client snapshot.
 // The original bulk PUT below remains available to existing clients.
 router.patch("/ka/shared/icons/equip", async (req, res) => {
@@ -1475,27 +1525,9 @@ router.patch("/ka/shared/icons/equip", async (req, res) => {
     res.status(400).json({ error: "Expected a single equipment image or a reset." });
     return;
   }
-  if (!await sharedStateReady) {
-    res.status(503).json({ error: "Shared data is unavailable. Try again later." });
-    return;
-  }
-  const previous = readState();
-  const state = { ...previous, equipIcons: { ...previous.equipIcons } };
-  const key = "equip:" + itemName.trim();
-  if (value !== null) state.equipIcons[key] = value;
-  else if (baselineEquipIcons[key]) state.equipIcons[key] = baselineEquipIcons[key];
-  else delete state.equipIcons[key];
-  appendHistory(state, {
-    userName, changeType: "equip-icon", itemName,
-    description: (value === null ? "Reset icon for " : "Updated icon for ") + itemName,
-  });
-  const saved = writeState(state);
+  const saved = pendingIconEdit.then(() => persistEquipmentIcon(itemName.trim(), value, userName));
+  pendingIconEdit = saved.then(() => undefined, () => undefined);
   if (!await saved) {
-    if (pendingWrite === saved && stateCache === state) {
-      stateCache = previous;
-      lastSharedStateSnapshot = serializeSharedState(previous);
-      writeStateFile(previous);
-    }
     res.status(503).json({ error: "Icon was not saved to the database." });
     return;
   }

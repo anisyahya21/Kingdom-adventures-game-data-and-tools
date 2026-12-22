@@ -333,7 +333,8 @@ async function check(browser, engine, fixture, name) {
     fixture.fail = () => false;
     fixture.intercept = undefined;
     for (const res of held) if (!res.destroyed && !res.writableEnded) res.destroy();
-    await context.close();
+    // Close the tab explicitly before removing its Firefox user context.
+    try { await page.close(); } finally { await context.close(); }
   }
 }
 
