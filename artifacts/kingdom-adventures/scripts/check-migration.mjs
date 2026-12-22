@@ -132,6 +132,7 @@ async function inspect(browser, engine, fixture, route, variant, expectFailure =
     if (route === "/wario-dungeon" && !requests.some(r => !r.remote && r.p.includes("wairo-route-planner.worker-"))) failures.push("Planner worker missing");
     Object.assign(result, info);
     if (!info.text) failures.push("Missing page text");
+    if (await page.locator("[data-route-error]").count()) failures.push("Tool failed after startup");
     if (route === "/playthrough-guide" && !await page.getByText("Your first step", { exact: false }).count()) failures.push("Guide sections missing");
   } catch (e) { failures.push(e.message.slice(0, 240)); }
   finally { await context.close(); }

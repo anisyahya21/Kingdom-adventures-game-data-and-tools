@@ -3,6 +3,7 @@ import { Route, Switch, Redirect, Router as WouterRouter, useLocation, useSearch
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppShell } from "@/app/app-shell";
+import { ToolLoadBoundary } from "@/app/tool-load-boundary";
 import { GlobalJobPreview } from "@/components/ka/global-job-preview";
 import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL, encodeCanonicalPath, getSeoMeta, getDocumentTitle, getShareImageUrl } from "@/app/seo";
 import { legacyToolDestination, isIndexablePage, isKnownPage } from "@/app/seo-policy";
@@ -355,14 +356,15 @@ const App = memo(function App() {
 
 function StandaloneAwareShell() {
   const [pathname] = useLocation();
+  const tool = <ToolLoadBoundary path={pathname}><Router /></ToolLoadBoundary>;
 
   if (pathname === "/event-reminders") {
-    return <Router />;
+    return tool;
   }
 
   return (
     <AppShell>
-      <Router />
+      {tool}
       <GlobalJobPreview />
     </AppShell>
   );

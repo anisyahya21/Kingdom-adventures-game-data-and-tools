@@ -198,6 +198,8 @@ function installFallback(origin, full) {
     }
   }, 6000);
   window.addEventListener("vite:preloadError", event => {
+    // A missing optional dialog must not reload the tool under it.
+    if (document.getElementById("root")?.dataset.clientRoute === location.pathname) return;
     const message = String(event.payload?.message);
     if (/dynamically imported|importing a module|module script|preload CSS/i.test(message) && retryLocal()) event.preventDefault();
   });

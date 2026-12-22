@@ -1,9 +1,28 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-const JobQuickPreviewDialog = lazy(() => import("./job-quick-preview-dialog").then((module) => ({
-  default: module.JobQuickPreviewDialog,
-})));
+function JobPreviewUnavailable({ jobName, open, onOpenChange }: {
+  jobName: string | null; open: boolean; onOpenChange: (open: boolean) => void;
+}) {
+  if (!jobName) return null;
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Job preview unavailable</DialogTitle>
+          <DialogDescription>Open {jobName} in a new tab to keep your current work here.</DialogDescription>
+        </DialogHeader>
+        <a className="text-sm font-medium underline" target="_blank" rel="noopener noreferrer"
+          href={`${import.meta.env.BASE_URL}jobs/${encodeURIComponent(jobName)}`}>Open {jobName}</a>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const JobQuickPreviewDialog = lazy(() => import("./job-quick-preview-dialog").then(
+  module => ({ default: module.JobQuickPreviewDialog }),
+  () => ({ default: JobPreviewUnavailable }),
+));
 
 function decodeJobNameFromAnchor(anchor: HTMLAnchorElement): string | null {
   const href = anchor.getAttribute("href");

@@ -18,7 +18,7 @@ const documentPath = (name) => name === "/" ? "/index.html" : destinations.get(n
 export const root = path.join(dist, "public");
 const assets = path.join(dist, "pages-assets");
 export const ready = () => document.querySelector("#root")?.hasAttribute("data-client-route")
-  && !document.querySelector("[data-route-loading]") && document.querySelector("#root")?.innerText.length > 10;
+  && !document.querySelector("[data-route-loading], [data-route-error]") && document.querySelector("#root")?.innerText.length > 10;
 
 // Before the terrain arrives the renderer already fills the canvas with
 // opaque water. A nonzero alpha or a single painted pixel is insufficient.
@@ -54,6 +54,11 @@ export async function makeFixture({ exhaustive = false, api, mode = "full", veri
         const remote = kind === "mirror";
         const entry = { kind, name, method: req.method, cookie: !!req.headers.cookie };
         logs.push(entry);
+        if (state.missing?.(name)) {
+          if (remote) res.setHeader("Access-Control-Allow-Origin","*");
+          res.writeHead(404, { "Content-Type":"text/plain", "Cache-Control":"no-store" });
+          return res.end("Earlier file unavailable");
+        }
         if (remote) {
           for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
           if (state.intercept?.(name, res)) return;

@@ -135,6 +135,6 @@
     "no uncaught JavaScript errors in tested flows"
   ],
   "sitemapPages": 106,
-  "elapsedSeconds": 10.008,
+  "elapsedSeconds": 11.66,
   "scope": "Local routing simulation and isolated Chrome; API failures deliberately use bundled fallback. Deployment routing needs independent verification."
 }

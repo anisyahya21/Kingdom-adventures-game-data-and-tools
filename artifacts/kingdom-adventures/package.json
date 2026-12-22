@@ -14,6 +14,7 @@
     "check:pages-runtime": "node scripts/check-pages-runtime.mjs",
     "check:free-capacity": "node scripts/check-free-capacity.mjs",
     "check:cutover": "node scripts/check-cutover.mjs",
+    "check:stale-tabs": "node scripts/check-stale-tabs.mjs",
     "benchmark:migration": "node scripts/benchmark-migration.mjs",
     "benchmark:map": "node scripts/benchmark-map-interaction.mjs",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
