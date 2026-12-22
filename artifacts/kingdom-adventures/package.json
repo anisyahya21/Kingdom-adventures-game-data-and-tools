@@ -13,6 +13,7 @@
     "check:migration": "node scripts/check-migration.mjs",
     "check:cutover": "node scripts/check-cutover.mjs",
     "benchmark:migration": "node scripts/benchmark-migration.mjs",
+    "benchmark:map": "node scripts/benchmark-map-interaction.mjs",
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "api:serve": "python api/serve-local.py",
     "icons:verify": "node scripts/verify-website-icons.mjs",

@@ -13,6 +13,20 @@ const b=load(path.join(root,'lib/world-builder.ts'));
 const render=load(path.join(root,'lib/world-builder-render.ts'));
 const {BUILDINGS,PLOT_SIZES}=load(path.join(root,'game-data/buildings.ts'));
 let checks=0;function check(condition,message){assert.ok(condition,message);checks++;}
+const {recoverWaterTiles,nativeWaterRules:water}=load(path.join(root,'lib/native-water.ts'));
+for(let mask=0;mask<256;mask++) {
+  const neighbors=water.directions.flatMap(([x,y],i)=>mask&(1<<i)?[{x,y,water:false}]:[]);
+  const [tile]=recoverWaterTiles([{x:0,y:0,water:true},...neighbors]);
+  const sides=mask&15;
+  const layers=sides?[water.sideLayers[sides]]:[];
+  for(let i=0;i<4;i++)if((mask&(16<<i))&&!(sides&(1<<i))&&!(sides&(1<<((i+1)%4))))layers.push(water.cornerLayers[i]);
+  check(tile.layers.join()===layers.join()&&tile.image===(sides?'mizu00':mask?'mizu01':'mizu03'),'shore mask '+mask);
+}
+for(let x=-4;x<=4;x++)for(let y=-4;y<=4;y++){
+  if(x===0&&y===0)continue;
+  const [tile]=recoverWaterTiles([{x:-70,y:12,water:true},{x:x-70,y:y+12,water:false}]);
+  check(tile.image==='mizu0'+Math.min(3,Math.abs(x)+Math.abs(y)-1),'water depth '+x+','+y);
+}
 const land=new Set(Array.from({length:25600},(_,i)=>`${i%160},${Math.floor(i/160)}`));
 const item=(fid,x,y)=>({...b.makeItem('facility',fid),x,y});
 const hall=item(17,50,50);const state={version:1,items:[hall],reclaimed:[]};
