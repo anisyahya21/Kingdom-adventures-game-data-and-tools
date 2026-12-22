@@ -26,9 +26,13 @@ const headerFile = [
 
 async function each(items, fn) {
   let index = 0;
+  let failure;
   await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, async () => {
-    while (index < items.length) await fn(items[index++]);
+    while (!failure && index < items.length) {
+      try { await fn(items[index++]); } catch (error) { failure = error; }
+    }
   }));
+  if (failure) throw failure;
 }
 
 async function listFiles(dir) {
@@ -148,21 +152,27 @@ function installFallback(origin, full) {
       return true;
     } catch { return false; }
   }
-  const restoreStyles = () => {
+  if (!marker.isConnected) return;
+  const firstUrl = location.href;
+  const mounted = () => document.querySelector("#root[data-client-route]") && !document.querySelector("[data-route-loading]");
+  // Only watch the initial mount. A slow later navigation must not cause
+  // a reload while the player is editing a form.
+  const observer = new MutationObserver(() => {
+    if (mounted() || location.href !== firstUrl) {
+      observer.disconnect();
+      clearTimeout(watchdog);
+    }
+  });
+  observer.observe(document.documentElement, { subtree: true, childList: true, attributeFilter: ["data-client-route"] });
+  const watchdog = setTimeout(() => {
+    observer.disconnect();
+    if (!mounted() && firstUrl === location.href) retryLocal();
+  }, 15000);
+  setTimeout(() => {
     for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
       if (!link.sheet && link.href.startsWith(origin + "/assets/")) link.href = link.href.slice(origin.length);
     }
-  };
-  if (!marker.isConnected) {
-    const observer = new MutationObserver(restoreStyles);
-    observer.observe(document.head, { childList: true });
-    document.addEventListener("DOMContentLoaded", () => observer.disconnect(), { once: true });
-    return;
-  }
-  setTimeout(restoreStyles, 6000);
-  setTimeout(() => {
-    if (!document.querySelector("#root[data-client-route]") || document.querySelector("[data-route-loading]")) retryLocal();
-  }, 15000);
+  }, 6000);
   window.addEventListener("vite:preloadError", event => {
     const message = String(event.payload?.message);
     if (/dynamically imported|importing a module|module script|preload CSS/i.test(message) && retryLocal()) event.preventDefault();
@@ -196,8 +206,10 @@ export function rewriteDocument(html, origin, manifest, gallery = false, mode = 
     if (!entry || !files[entry[1]]) throw Error("Expected an original Vite entry");
     const sri = "sha256-" + files[entry[1]].sha256;
     document = document
+      // Firefox can keep modules blocked on the original stylesheet even
+      // after changing its href. Keep the render-blocking CSS first-party.
       .replace(/<link ([^>]*?)href="(\/assets\/[^"]+)"/g, (_, attrs, src) =>
-        '<link ' + attrs + 'integrity="sha256-' + files[src].sha256 + '" href="' + origin + src + '"')
+        '<link ' + attrs + 'integrity="sha256-' + files[src].sha256 + '" href="' + (src.endsWith(".css") ? "" : origin) + src + '"')
       .replace(entry[0],
         '<link rel="modulepreload" crossorigin integrity="' + sri + '" href="' + origin + entry[1] + '">' +
         '<script type="module">(' + startModule.toString() + ')(' +
@@ -231,6 +243,11 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
     const rows = Object.values(manifest.files);
     console.log(JSON.stringify({ pages, files: rows.length + 3, bytes: rows.reduce((n, r) => n + r.bytes, 0),
       largest: Math.max(...rows.map(r => r.bytes)), fingerprint: manifest.fingerprint }));
+  } else if (process.argv[2] === "verify") {
+    const origin = checkedOrigin(process.env.KA_ASSET_ORIGIN);
+    const manifest = await makeRelease();
+    const verified = await verifyMirror(origin, manifest, { exhaustive: process.argv.includes("--all") });
+    console.log(JSON.stringify({ origin, verified, fingerprint: manifest.fingerprint }));
   } else if (process.argv[2] === "activate") {
     if (process.env.KA_ASSET_ORIGIN) {
       const origin = checkedOrigin(process.env.KA_ASSET_ORIGIN);
@@ -241,5 +258,5 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
       const documents = await prepareDocuments(origin, manifest, publicRoot, mode);
       console.log(JSON.stringify({ origin, mode, verified, documents, fingerprint: manifest.fingerprint }));
     } else console.log("Using same-origin assets");
-  } else throw Error("Expected pack or activate");
+  } else throw Error("Expected pack, verify or activate");
 }

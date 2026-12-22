@@ -203,7 +203,7 @@ try {
         ["outage", "/eggs", () => true],
         ["image outage", "/world-map-v2", p => p.startsWith("/static-v/")],
         ["dynamic chunk outage", "/jobs", p => /^\/assets\/jobs-[^/]+\.js$/.test(p)],
-        ["stylesheet outage", "/monsters", p => p.endsWith(".css")],
+        ["stylesheet outage", "/", p => p.endsWith(".css")],
       ]) {
         if (mode === "media" && (label.includes("chunk") || label.includes("stylesheet"))) continue;
         const start = fixture.logs.length;
