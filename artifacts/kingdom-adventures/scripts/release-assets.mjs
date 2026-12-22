@@ -1,0 +1,216 @@
+import { createHash } from "node:crypto";
+import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { availableParallelism } from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+export const dist = path.resolve(import.meta.dirname, "../dist");
+const publicRoot = path.join(dist, "public");
+const pages = path.join(dist, "pages-assets");
+const concurrency = Math.min(24, Math.max(2, Math.floor(availableParallelism() * 0.8)));
+const digest = data => createHash("sha256").update(data).digest("base64");
+export const headers = {
+  "Access-Control-Allow-Origin": "*",
+  "Cross-Origin-Resource-Policy": "cross-origin",
+  "Timing-Allow-Origin": "*",
+  "X-Content-Type-Options": "nosniff",
+  "X-Robots-Tag": "noindex",
+};
+export const immutable = "public, max-age=31536000, immutable";
+const headerFile = [
+  "/*", ...Object.entries(headers).map(([k, v]) => "  " + k + ": " + v),
+  "/assets/*", "  Cache-Control: " + immutable,
+  "/static-v/*", "  Cache-Control: " + immutable,
+  "/ka-release.json", "  Cache-Control: no-store", "",
+].join("\n");
+
+async function each(items, fn) {
+  let index = 0;
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (index < items.length) await fn(items[index++]);
+  }));
+}
+
+async function listFiles(dir) {
+  const entries = await readdir(path.join(publicRoot, dir), { recursive: true, withFileTypes: true });
+  return entries.filter(entry => entry.isFile()).map(entry =>
+    path.relative(publicRoot, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"));
+}
+
+// Mirror only immutable output. In particular no HTML routes, personal data,
+// API handlers, service workers, maps of JS sources or unversioned guide dumps.
+export async function makeRelease(copy = false) {
+  const names = [...await listFiles("assets"), ...await listFiles("static-v")].filter(name =>
+    name.startsWith("assets/")
+      ? !/\.worker-[\w-]+\.js$/.test(name) && /\.(js|css|txt|png|svg|webp|woff2?)$/.test(name)
+      : /\.(png|jpg|webp|svg|inf|opt|seb|bin|txt)$/.test(name) || name.endsWith("/character-rules.json")
+  ).sort();
+  if (!names.length || names.length + 3 > 20000) throw Error("Unexpected Pages file count " + names.length);
+  if (copy) {
+    await rm(pages, { recursive: true, force: true });
+    const dirs = [...new Set(names.map(name => path.dirname(name)))];
+    await each(dirs, dir => mkdir(path.join(pages, dir), { recursive: true }));
+  }
+  const records = new Map();
+  await each(names, async name => {
+    const bytes = await readFile(path.join(publicRoot, name));
+    if (bytes.length > 25 * 1024 * 1024) throw Error("File exceeds Pages limit: " + name);
+    if (name.endsWith(".js") && /syncedDevices|syncGroupId|loadoutBoxSetupShares/.test(bytes.toString())) {
+      throw Error("Workspace data in public output: " + name);
+    }
+    records.set("/" + name, { sha256: digest(bytes), bytes: bytes.length });
+    if (copy) await writeFile(path.join(pages, name), bytes);
+  });
+  const files = Object.fromEntries(names.map(name => ["/" + name, records.get("/" + name)]));
+  const manifest = { version: 1, fingerprint: digest(JSON.stringify(files)), files };
+  if (copy) {
+    // A real 404 prevents Pages from returning a successful SPA page for a missing chunk.
+    await Promise.all([
+      writeFile(path.join(pages, "_headers"), headerFile),
+      writeFile(path.join(pages, "404.html"), "<!doctype html><title>Asset not found</title>"),
+      writeFile(path.join(pages, "ka-release.json"), JSON.stringify(manifest)),
+    ]);
+  }
+  return manifest;
+}
+
+export function checkedOrigin(value, local = false) {
+  const url = new URL(value);
+  if (url.origin !== value || !(
+    /^https:\/\/[a-f0-9]{8}\.[a-z0-9-]+\.pages\.dev$/.test(value) ||
+    (local && /^http:\/\/127\.0\.0\.1:\d+$/.test(value))
+  )) throw Error("Use a pinned Cloudflare Pages deployment origin without a trailing slash");
+  return value;
+}
+
+export async function verifyMirror(origin, manifest, { local = false, exhaustive = false } = {}) {
+  checkedOrigin(origin, local);
+  const get = pathname => fetch(origin + pathname, {
+    redirect: "error", credentials: "omit", signal: AbortSignal.timeout(15000),
+  });
+  const response = await get("/ka-release.json");
+  if (!response.ok || digest(await response.text()) !== digest(JSON.stringify(manifest))) {
+    throw Error("Release manifest mismatch. Keep the website on its current origin.");
+  }
+  const paths = Object.keys(manifest.files);
+  const samples = exhaustive ? paths : [
+    ...paths.filter(p => p.endsWith(".js") || p.endsWith(".css")),
+    ...[".png", ".txt", ".json", ".webp", ".bin"].map(ext => paths.find(p => p.endsWith(ext))),
+  ].filter(Boolean);
+  await each(samples, async pathname => {
+    const response = await get(pathname);
+    const type = response.headers.get("content-type") ?? "";
+    if (!response.ok || response.headers.get("access-control-allow-origin") !== "*" ||
+      !response.headers.get("cache-control")?.includes("immutable") ||
+      (pathname.endsWith(".js") && !/javascript/.test(type)) ||
+      (pathname.endsWith(".css") && !type.includes("text/css")) || type.includes("text/html") ||
+      digest(new Uint8Array(await response.arrayBuffer())) !== manifest.files[pathname].sha256) {
+      throw Error("Mirror failed byte, MIME, CORS or cache check for " + pathname);
+    }
+  });
+  const missing = await get("/assets/missing-ka-release-check.js");
+  if (missing.status !== 404) throw Error("Mirror must serve a real 404");
+  return samples.length;
+}
+
+// Inlined before the document's first resource. HTML always stays on the
+// existing domain. A bad release cannot strand players behind a blank page.
+function installFallback(origin) {
+  const retryKey = "ka-local-assets:" + origin;
+  const marker = document.querySelector('meta[name="ka-asset-origin"]');
+  try {
+    if (sessionStorage.getItem(retryKey)) marker.remove();
+  } catch { /* Storage is optional. */ }
+  window.addEventListener("error", event => {
+    const el = event.target;
+    if (el instanceof HTMLLinkElement && el.rel === "stylesheet" && el.href.startsWith(origin + "/assets/")) {
+      el.href = el.href.slice(origin.length);
+    } else if (el instanceof HTMLImageElement && el.src.startsWith(origin + "/static-v/")) {
+      event.stopImmediatePropagation();
+      el.src = el.src.slice(origin.length);
+    } else if (el instanceof SVGImageElement && el.href.baseVal.startsWith(origin + "/static-v/")) {
+      el.setAttribute("href", el.href.baseVal.slice(origin.length));
+    }
+  }, true);
+  window.addEventListener("vite:preloadError", event => {
+    if (!marker.isConnected) return;
+    const message = String(event.payload?.message);
+    if (!/dynamically imported|importing a module|module script|preload CSS/i.test(message)) return;
+    // At most one reload. Never retry a failed local import in a loop.
+    try {
+      if (sessionStorage.getItem(retryKey)) return;
+      sessionStorage.setItem(retryKey, "1");
+      event.preventDefault();
+      location.reload();
+    } catch { /* Retain the original browser error if storage is disabled. */ }
+  });
+}
+
+function startModule(path, integrity) {
+  const marker = document.querySelector('meta[name="ka-asset-origin"]');
+  const script = document.createElement("script");
+  script.type = "module";
+  script.crossOrigin = "anonymous";
+  script.integrity = integrity;
+  script.src = (marker?.content ?? "") + path;
+  if (marker) script.onerror = () => {
+    marker.remove();
+    startModule(path, integrity);
+  };
+  document.head.appendChild(script);
+}
+
+export function rewriteDocument(html, origin, manifest) {
+  const files = manifest.files;
+  const entry = html.match(/<script type="module" crossorigin src="(\/assets\/[\w-]+\.js)"><\/script>/);
+  if (!entry || !files[entry[1]] || html.includes('name="ka-asset-origin"')) {
+    throw Error("Expected a single, original Vite entry");
+  }
+  const sri = "sha256-" + files[entry[1]].sha256;
+  const init = '<meta name="ka-asset-origin" content="' + origin + '">' +
+    '<script>(' + installFallback.toString() + ')(' + JSON.stringify(origin) + ')</script>';
+  return html.replace('<meta charset="UTF-8" />', match => match + init)
+    .replace(/<link ([^>]*?)href="(\/assets\/[^"]+)"/g, (_, attrs, src) =>
+      '<link ' + attrs + 'integrity="sha256-' + files[src].sha256 + '" href="' + origin + src + '"')
+    .replace(entry[0],
+      '<link rel="modulepreload" crossorigin integrity="' + sri + '" href="' + origin + entry[1] + '">' +
+      '<script type="module">(' + startModule.toString() + ')(' +
+      JSON.stringify(entry[1]) + ',' + JSON.stringify(sri) + ')</script>')
+    .replace(/<(img|image|link)\b([^>]*?)\b(src|href)="(\/static-v\/[^"]+)"/g,
+      (match, tag, attrs, field, src) => {
+        if (!files[decodeURIComponent(src.split("?")[0])]) return match;
+        return "<" + tag + attrs + 'crossorigin="anonymous" ' + field + '="' + origin + src + '"';
+      });
+}
+
+// When output is separate only the HTML overlays are written. A local server
+// serves all other files from dist/public without a second copy of the site.
+export async function prepareDocuments(origin, manifest, output = publicRoot) {
+  const names = ["index.html", "404.html", ...(await listFiles("_search")).filter(f => f.endsWith(".html"))];
+  await each(names, async name => {
+    const html = await readFile(path.join(publicRoot, name), "utf8");
+    const result = rewriteDocument(html, origin, manifest);
+    if (!result.includes('name="ka-asset-origin"')) throw Error("Missing mirror marker in " + name);
+    const target = path.join(output, name);
+    if (output !== publicRoot) await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, result);
+  });
+  return names.length;
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  if (process.argv[2] === "pack") {
+    const manifest = await makeRelease(true);
+    const rows = Object.values(manifest.files);
+    console.log(JSON.stringify({ pages, files: rows.length + 3, bytes: rows.reduce((n, r) => n + r.bytes, 0),
+      largest: Math.max(...rows.map(r => r.bytes)), fingerprint: manifest.fingerprint }));
+  } else if (process.argv[2] === "activate") {
+    if (process.env.KA_ASSET_ORIGIN) {
+      const origin = checkedOrigin(process.env.KA_ASSET_ORIGIN);
+      const manifest = await makeRelease();
+      const verified = await verifyMirror(origin, manifest);
+      const documents = await prepareDocuments(origin, manifest);
+      console.log(JSON.stringify({ origin, verified, documents, fingerprint: manifest.fingerprint }));
+    } else console.log("Using same-origin assets");
+  } else throw Error("Expected pack or activate");
+}

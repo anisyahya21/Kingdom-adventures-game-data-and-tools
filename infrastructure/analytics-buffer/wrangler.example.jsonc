@@ -1,0 +1,14 @@
+{
+  "name": "ka-analytics-buffer",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "KA_API_ORIGIN": "https://kingdom-adventures-game-data-and-tools.onrender.com"
+  },
+  "d1_databases": [
+    { "binding": "BUFFER", "database_name": "ka-analytics-buffer", "database_id": "REPLACE_WITH_KA_D1_ID" }
+  ],
+  "triggers": { "crons": ["*/30 * * * *"] }
+}

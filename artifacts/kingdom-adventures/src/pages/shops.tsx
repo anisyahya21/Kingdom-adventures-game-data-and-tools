@@ -1,3 +1,4 @@
+import { fetchReleaseAsset } from "@/lib/release-assets";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { googleSheetUrl } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
@@ -675,7 +676,7 @@ function getTotalExpNeeded(expByLevel: Map<number, number>, currentLevel: number
 }
 
 async function fetchEquipmentRows(): Promise<EquipmentRow[]> {
-  const response = await fetch(EQUIP_SHEET_URL);
+  const response = await fetchReleaseAsset(EQUIP_SHEET_URL);
   const text = await response.text();
   const json = text.replace(/^[^(]+\(/, "").replace(/\);?\s*$/, "");
   const data = JSON.parse(json);
@@ -733,7 +734,7 @@ async function fetchEquipmentRows(): Promise<EquipmentRow[]> {
 }
 
 async function fetchItemRows(): Promise<ItemRow[]> {
-  const response = await fetch(ITEM_SHEET_URL);
+  const response = await fetchReleaseAsset(ITEM_SHEET_URL);
   const text = await response.text();
   const json = text.replace(/^[^(]+\(/, "").replace(/\);?\s*$/, "");
   const data = JSON.parse(json);

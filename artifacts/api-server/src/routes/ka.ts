@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { readAnalytics } from "../lib/admin-analytics";
+import { collectEvent, receiveAnalyticsBatch } from "../lib/analytics-queue";
 import { getReminderAdminSummary } from "./event-reminders";
 import { HUMAN_TRAFFIC_SQL, isAnalyticsOrigin, isAutomationUserAgent } from "../lib/human-traffic";
 import { and, eq, gt, gte, isNull, like, sql } from "drizzle-orm";
@@ -639,18 +640,22 @@ async function bootstrapSharedStatePersistence() {
   }
 }
 
-void bootstrapSharedStatePersistence();
+const sharedStateReady = bootstrapSharedStatePersistence().then(() =>
+  persistenceMode === "database" || !process.env.DATABASE_URL?.trim());
 
 function readState(): SharedState {
   return stateCache;
 }
 
+// Preserve request order even when a player resets an icon during an upload.
+// Callers that acknowledge durable edits can wait for this specific write.
+let pendingWrite = Promise.resolve(true);
 function writeState(state: SharedState) {
   void pruneDeprecatedGuides(state);
 
   const nextSnapshot = serializeSharedState(state);
   if (nextSnapshot !== null && lastSharedStateSnapshot !== null && nextSnapshot === lastSharedStateSnapshot) {
-    return;
+    return pendingWrite;
   }
 
   stateCache = state;
@@ -659,20 +664,22 @@ function writeState(state: SharedState) {
   if (persistenceMode !== "database") {
     console.warn("shared-state: writing with file fallback; set DATABASE_URL to enable durable DB persistence");
   }
-  void writeStateToDb(state).then((persisted) => {
+  pendingWrite = pendingWrite.then(() => writeStateToDb(state)).then((persisted) => {
     if (persisted) {
       if (persistenceMode !== "database") {
         persistenceMode = "database";
         console.info("shared-state: persistence mode=database (recovered via write-state)");
       }
-      return;
+      return true;
     }
 
     if (persistenceMode !== "file") {
       persistenceMode = "file";
       console.info("shared-state: persistence mode=file fallback");
     }
+    return !process.env.DATABASE_URL?.trim();
   });
+  return pendingWrite;
 }
 
 function appendHistory(state: SharedState, entry: Omit<HistoryEntry, "id" | "timestamp">) {
@@ -1015,7 +1022,10 @@ router.get("/ka/shared", async (req, res) => {
   });
 });
 
+router.post("/ka/analytics/batch", receiveAnalyticsBatch);
+
 router.post("/ka/analytics/events", async (req, res) => {
+  const timestamp = new Date();
   const payload = req.body as { automation?: unknown } | undefined;
   if (payload?.automation === true || isAutomationUserAgent(req.get("user-agent") || "") || !isAnalyticsOrigin(req.get("origin") || req.get("referer") || "")) {
     res.json({ ok: true, skipped: true }); return;
@@ -1039,27 +1049,24 @@ router.post("/ka/analytics/events", async (req, res) => {
   }
 
   const currentSession = await resolveAuthenticatedSession(req);
-  const eventId = String(body.eventId ?? crypto.randomUUID()).trim();
+  const eventId = String(body.eventId ?? "").trim() || crypto.randomUUID();
   const toolSlug = String(body.toolSlug ?? summarizeToolSlug(route)).trim();
   const referrer = String(body.referrer ?? "").trim() || undefined;
   const country = String(body.country ?? "").trim() || undefined;
   const userAgent = req.get("user-agent") || undefined;
 
-  await dbModule.analyticsDb
-    .insert(dbModule.analyticsEventsTable)
-    .values({
-      eventId,
-      eventType,
-      route,
-      toolSlug,
-      userId: currentSession?.userId,
-      anonId,
-      sessionId,
-      referrer,
-      userAgent,
-      country,
-    })
-    .onConflictDoNothing({ target: dbModule.analyticsEventsTable.eventId });
+  const event = {
+    timestamp, eventId, eventType, route, toolSlug, userId: currentSession?.userId,
+    anonId, sessionId, referrer, userAgent, country,
+  };
+  // Reject invalid text and oversized index entries before they can block
+  // every other record in a queue window. Bound UTF-8 bytes, not JS characters.
+  if (Object.values(event).some(value => typeof value === "string" && value.includes("\0")) ||
+      [eventId, eventType, route, toolSlug, anonId, sessionId].some(value => Buffer.byteLength(value) > 2048)) {
+    res.status(400).json({ error: "Invalid analytics event." });
+    return;
+  }
+  await collectEvent(event);
 
   res.json({ ok: true });
 });
@@ -1453,6 +1460,45 @@ router.put("/ka/shared/slots", (req, res) => {
   state.slotAssignments = data ?? {};
   if (history) appendHistory(state, history);
   writeState(state);
+  res.json({ ok: true });
+});
+
+// A single edit must not replace the other icons with a stale client snapshot.
+// The original bulk PUT below remains available to existing clients.
+router.patch("/ka/shared/icons/equip", async (req, res) => {
+  if (!accountRequestFromWebsite(req)) { res.status(403).json({ error: "Edit icons on the website." }); return; }
+  const { itemName, userName, value } = req.body ?? {};
+  if (typeof itemName !== "string" || !itemName.trim() || itemName.length > 200 ||
+      typeof userName !== "string" || !userName.trim() || userName.length > 200 ||
+      (value !== null && (typeof value !== "string" ||
+        !/^data:image\/(?:png|jpeg|webp|gif|avif);base64,[A-Za-z0-9+/]+={0,2}$/.test(value)))) {
+    res.status(400).json({ error: "Expected a single equipment image or a reset." });
+    return;
+  }
+  if (!await sharedStateReady) {
+    res.status(503).json({ error: "Shared data is unavailable. Try again later." });
+    return;
+  }
+  const previous = readState();
+  const state = { ...previous, equipIcons: { ...previous.equipIcons } };
+  const key = "equip:" + itemName.trim();
+  if (value !== null) state.equipIcons[key] = value;
+  else if (baselineEquipIcons[key]) state.equipIcons[key] = baselineEquipIcons[key];
+  else delete state.equipIcons[key];
+  appendHistory(state, {
+    userName, changeType: "equip-icon", itemName,
+    description: (value === null ? "Reset icon for " : "Updated icon for ") + itemName,
+  });
+  const saved = writeState(state);
+  if (!await saved) {
+    if (pendingWrite === saved && stateCache === state) {
+      stateCache = previous;
+      lastSharedStateSnapshot = serializeSharedState(previous);
+      writeStateFile(previous);
+    }
+    res.status(503).json({ error: "Icon was not saved to the database." });
+    return;
+  }
   res.json({ ok: true });
 });
 

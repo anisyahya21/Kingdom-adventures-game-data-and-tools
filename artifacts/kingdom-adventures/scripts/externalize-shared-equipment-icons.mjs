@@ -6,6 +6,13 @@ const iconDirectory = "static-v/shared-equipment-icons/";
 const iconPrefix = "/" + iconDirectory;
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
+// The API's on-disk fixture also contains device sync and workspace state.
+// Only reference tables and the public equipment change log belong in JS.
+const referenceKeys = [
+  "overrides", "slotAssignments", "equipIcons", "statIcons", "weaponTypes",
+  "weaponCategories", "history", "monsters", "weeklyConquest", "jobs", "pairs", "skills",
+];
+
 /** Preserve every original PNG byte and reuse a single file for aliases. */
 export function externalizeEquipmentIcons(shared) {
   const assets = new Map();
@@ -21,7 +28,8 @@ export function externalizeEquipmentIcons(shared) {
       return [key, "/" + fileName];
     }),
   );
-  return { reference: { ...shared, equipIcons }, assets };
+  const reference = Object.fromEntries(referenceKeys.map((key) => [key, shared[key]]));
+  return { reference: { ...reference, equipIcons }, assets };
 }
 
 export function externalizeSharedEquipmentIcons() {

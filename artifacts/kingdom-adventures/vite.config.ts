@@ -40,7 +40,11 @@ export default defineConfig({
   cacheDir: path.resolve(import.meta.dirname, ".cache/vite"),
   optimizeDeps: { entries: ["index.html"] },
   plugins: await (async () => {
-    const plugins = [externalizeSharedEquipmentIcons(), react(), tailwindcss(), versionStaticAssets({ artwork: true })];
+    const plugins = [
+      externalizeSharedEquipmentIcons(),
+      react({ jsxImportSource: process.env.NODE_ENV === "production" ? "@/lib/asset-jsx" : "react" }),
+      tailwindcss(), versionStaticAssets({ artwork: true }),
+    ];
 
     try {
       const { default: runtimeErrorOverlay } = await import(
@@ -84,6 +88,17 @@ export default defineConfig({
     dedupe: ["react", "react-dom"],
   },
   root: path.resolve(import.meta.dirname),
+  experimental: {
+    renderBuiltUrl(file, { hostType }) {
+      if (hostType !== "js" || !file.startsWith("assets/")) return;
+      // Module preloads follow the importing module. Worker entrypoints must
+      // remain on the page origin, even when the importing module is mirrored.
+      if (/\.worker-[\w-]+\.js$/.test(file)) {
+        return { runtime: `new URL(${JSON.stringify("/" + file)},self.location.origin).href` };
+      }
+      if (/\.(js|css)$/.test(file)) return { relative: true };
+    },
+  },
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,

@@ -1,3 +1,4 @@
+import { fetchReleaseAsset, setReleaseImage } from "@/lib/release-assets";
 import { MapSceneLayer, type MapSceneDraw } from "@/components/ka/map-scene-layer";
 import { placementAtViewportCenter } from '@/lib/map-placement';
 import { createResourceCache } from "@/lib/resource-cache";
@@ -5003,7 +5004,7 @@ function fetchText(path: string): Promise<string> {
 }
 
 async function fetchTextUncached(path: string): Promise<string> {
-  const response = await fetch(path);
+  const response = await fetchReleaseAsset(path);
   console.log("[runtime-world-render-test] fetchText", path, response.status, response.headers.get("Content-Type"));
   if (!response.ok) {
     throw new Error(`Failed to load ${path}: HTTP ${response.status}`);
@@ -5017,7 +5018,7 @@ function fetchArrayBuffer(path: string): Promise<ArrayBuffer> {
 }
 
 async function fetchArrayBufferUncached(path: string): Promise<ArrayBuffer> {
-  const response = await fetch(path);
+  const response = await fetchReleaseAsset(path);
   console.log("[runtime-world-render-test] fetchArrayBuffer", path, response.status, response.headers.get("Content-Type"));
   if (!response.ok) {
     throw new Error(`Failed to load ${path}: HTTP ${response.status}`);
@@ -5043,7 +5044,7 @@ async function fetchArrayBufferOptional(path: string): Promise<ArrayBuffer | nul
 }
 
 async function fetchArrayBufferOptionalUncached(path: string): Promise<{ bytes: ArrayBuffer | null; status: number }> {
-  const response = await fetch(path);
+  const response = await fetchReleaseAsset(path);
   console.log("[runtime-world-render-test] fetchArrayBufferOptional", path, response.status, response.headers.get("Content-Type"));
   if (!response.ok) {
     return { bytes: null, status: response.status };
@@ -5061,7 +5062,7 @@ function loadImageUncached(path: string): Promise<HTMLImageElement> {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error(`Failed to load image ${path}`));
-    image.src = path;
+    setReleaseImage(image, path);
   });
 }
 

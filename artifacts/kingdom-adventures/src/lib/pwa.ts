@@ -3,9 +3,11 @@ let deferredInstallPrompt: Event | null = null;
 export function registerServiceWorker() {
   if (!("serviceWorker" in navigator)) return;
 
-  window.addEventListener("load", () => {
+  const register = () => {
     navigator.serviceWorker.register("/event-reminder-sw.js").catch(() => {});
-  });
+  };
+  if (document.readyState === "complete") register();
+  else window.addEventListener("load", register, { once: true });
 }
 
 export function listenForInstallPrompt(onChange?: () => void) {

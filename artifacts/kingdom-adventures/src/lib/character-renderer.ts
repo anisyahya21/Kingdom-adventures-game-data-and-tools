@@ -1,3 +1,4 @@
+import { fetchReleaseAsset, setReleaseImage } from "./release-assets";
 const RES_DIRS: Record<number, string> = {
   14: "face",
   2: "body",
@@ -129,7 +130,7 @@ const previewFrames = new WeakMap<HTMLCanvasElement, {
 function loadCharacterRules(): Promise<CharacterRules> {
   if (!rulesPromise) {
     const rulesUrl = "/character_sprites/character-rules.json";
-    rulesPromise = fetch(rulesUrl)
+    rulesPromise = fetchReleaseAsset(rulesUrl)
       .then((response) => {
         if (!response.ok) throw new Error(`character rules ${response.status}`);
         return response.json() as Promise<CharacterRules>;
@@ -175,7 +176,7 @@ function loadImage(url: string): Promise<HTMLImageElement | null> {
     image.decoding = "async";
     image.onload = () => resolve(image);
     image.onerror = () => resolve(null);
-    image.src = url;
+    setReleaseImage(image, url);
   });
   imageCache.set(url, promise);
   return promise;

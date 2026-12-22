@@ -1,3 +1,4 @@
+import { fetchReleaseAsset } from "@/lib/release-assets";
 import { useMemo, useState } from "react";
 import { googleSheetUrl } from "@/lib/api";
 import { useQuery } from "@tanstack/react-query";
@@ -496,7 +497,7 @@ function result(text: string, options?: string[]): AnswerResult {
 
 async function fetchEquipmentSheet(): Promise<RawEquipmentItem[]> {
   const url = googleSheetUrl("equipment");
-  const res = await fetch(url);
+  const res = await fetchReleaseAsset(url);
   const text = await res.text();
   const json = text.replace(/^[^(]+\(/, "").replace(/\);?\s*$/, "");
   const data = JSON.parse(json);

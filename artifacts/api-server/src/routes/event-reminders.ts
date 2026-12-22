@@ -1316,7 +1316,19 @@ function notificationVisualFor(subscription: ReminderSubscription, oneHour: bool
   };
 }
 
-async function sendDueReminders(now: Date, lookAheadMs: number) {
+// A manual tick can overlap the in-process scheduler. Serialize the sweeps so
+// the second one sees the first one's saved delivery keys before sending.
+let sweepTail = Promise.resolve();
+function sendDueReminders(now: Date, lookAheadMs: number) {
+  const operation = sweepTail.then(async () => {
+    await reminderPersistenceReady;
+    return deliverDueReminders(now, lookAheadMs);
+  });
+  sweepTail = operation.then(() => undefined, () => undefined);
+  return operation;
+}
+
+async function deliverDueReminders(now: Date, lookAheadMs: number) {
   const store = readStore();
   let sent = 0;
   let failed = 0;
@@ -1932,7 +1944,7 @@ router.get("/event-reminders/debug/next-due", async (req, res) => {
 
 router.post("/event-reminders/send-due", async (req, res) => {
   const secret = process.env.EVENT_REMINDER_CRON_SECRET;
-  if (secret && req.header("x-cron-secret") !== secret) {
+  if (!secret?.trim() || req.header("x-cron-secret") !== secret) {
     res.status(401).json({ error: "Unauthorized." });
     return;
   }

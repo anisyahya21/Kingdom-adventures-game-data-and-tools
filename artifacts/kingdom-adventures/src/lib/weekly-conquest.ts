@@ -1,3 +1,4 @@
+import { fetchReleaseAsset } from "./release-assets";
 import { googleSheetUrl } from "@/lib/api";
 import campaignLookupCsv from "../../../../data/sheet-research/raw-copies/KA GameData - Campaign_lookup.csv?raw";
 
@@ -296,8 +297,8 @@ export async function fetchAutomaticWeeklyConquestTimeline(
   radius = 2,
 ): Promise<AutomaticWeeklyConquestTimeline> {
   const [lookupRes, scheduleRes] = await Promise.all([
-    fetch(googleSheetUrl("weekly-conquest-lookup")),
-    fetch(googleSheetUrl("weekly-conquest-schedule")),
+    fetchReleaseAsset(googleSheetUrl("weekly-conquest-lookup")),
+    fetchReleaseAsset(googleSheetUrl("weekly-conquest-schedule")),
   ]);
 
   if (!lookupRes.ok || !scheduleRes.ok) {

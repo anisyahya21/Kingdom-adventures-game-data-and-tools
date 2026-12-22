@@ -2,8 +2,10 @@ import { analyticsPool as pool, pool as corePool } from "@workspace/db";
 import migration from "../../../../lib/db/migrations/20261027_account_admin_analytics.sql";
 import isolatedMigration from "../../../../lib/db/migrations/20261221_isolated_analytics.sql";
 import { HUMAN_TRAFFIC_SQL } from "./human-traffic";
+import { batchingActive } from "./analytics-queue";
+import { ANALYTICS_TIMEZONE, refreshSiteDays } from "./analytics-daily";
 
-export const ANALYTICS_TIMEZONE = "Europe/Berlin";
+export { ANALYTICS_TIMEZONE };
 
 export async function ensureAdminRoleSchema() {
   await corePool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin boolean NOT NULL DEFAULT false");
@@ -44,19 +46,7 @@ export function refreshDailyAnalytics(force = false): Promise<void> {
     );
     // First run backfills all history. Later runs recalculate only the latest two
     // dates and new dates, making interrupted/back-to-back runs repeatable.
-    await pool.query(
-      `INSERT INTO analytics_site_daily(date, views, unique_visitors, signed_in_users, sessions)
-      SELECT (timestamp AT TIME ZONE $1)::date,
-        count(*) FILTER (WHERE ${HUMAN_TRAFFIC_SQL}), count(DISTINCT anon_id) FILTER (WHERE ${HUMAN_TRAFFIC_SQL}),
-        count(DISTINCT user_id) FILTER (WHERE ${HUMAN_TRAFFIC_SQL}), count(DISTINCT session_id) FILTER (WHERE ${HUMAN_TRAFFIC_SQL})
-      FROM analytics_events
-      WHERE event_type='page_view' AND ($2::boolean OR timestamp >= COALESCE(
-        ((SELECT max(date)-1 FROM analytics_site_daily)::timestamp AT TIME ZONE $1), '-infinity'::timestamptz))
-      GROUP BY 1
-      ON CONFLICT(date) DO UPDATE SET views=excluded.views, unique_visitors=excluded.unique_visitors,
-        signed_in_users=excluded.signed_in_users, sessions=excluded.sessions, updated_at=now()`,
-      [ANALYTICS_TIMEZONE, force || needsFullRefresh],
-    );
+    await refreshSiteDays(force || needsFullRefresh);
     needsFullRefresh = false;
     refreshedAt = Date.now();
   })().finally(() => {
@@ -117,6 +107,7 @@ export async function readAnalytics(query: Record<string, unknown>) {
   const metadata = (
     await pool.query(
       `SELECT
+    (SELECT max(timestamp) FROM analytics_events WHERE event_type='page_view') AS latest,
     to_char(min(date),'YYYY-MM-DD') AS first_date,
     to_char((now() AT TIME ZONE $1)::date,'YYYY-MM-DD') AS today
     FROM analytics_site_daily`,
@@ -212,6 +203,8 @@ export async function readAnalytics(query: Record<string, unknown>) {
   return {
     from: start,
     to: end,
+    latestEvent: metadata.latest,
+    batchMinutes: batchingActive() ? 30 : null,
     fromInstant,
     toInstant,
     firstDate,

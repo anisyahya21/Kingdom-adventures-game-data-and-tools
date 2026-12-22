@@ -17,7 +17,8 @@ import { SearchableSelect } from "@/components/searchable-select";
 import { PageHeader } from "@/components/ka/page-header";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { StickyTableRegion } from "@/components/ka/sticky-table-region";
-import { loadSharedReferenceData, fetchSharedWithFallback, localSharedData, equipmentIconsForWrite } from "@/lib/local-shared-data";
+import { loadSharedReferenceData, fetchSharedWithFallback, localSharedData } from "@/lib/local-shared-data";
+import { toast } from "@/hooks/use-toast";
 import { apiUrl } from "@/lib/api";
 import { getEquipmentIcon, getEquipmentIconKeys } from "@/lib/equipment-icons";
 import { compareEquipmentOriginalOrder } from "@/lib/equipment-order";
@@ -441,8 +442,16 @@ function useShared() {
     await putShared("slots", data, history); invalidate();
   }, [invalidate]);
 
-  const saveEquipIcons = useCallback(async (data: Record<string, string>, history?: HistoryPayload) => {
-    await putShared("icons/equip", await equipmentIconsForWrite(data), history); invalidate();
+  const saveEquipIcons = useCallback(async (itemName: string, value: string | null, userName: string) => {
+    // Send one edit. The packaged map is several MB and a stale full map
+    // would overwrite other players' changes.
+    const response = await fetch(apiUrl("/shared/icons/equip"), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ itemName, value, userName }),
+    });
+    if (!response.ok) throw Error(response.status === 413 ? "Choose an image smaller than 190 KB." : "Please try again.");
+    await invalidate();
   }, [invalidate]);
 
   const saveStatIcons = useCallback(async (data: Record<string, string>, history?: HistoryPayload) => {
@@ -560,7 +569,7 @@ function IconUpload({ iconKey, icons, onSave, size = 28 }: {
   const [editMode, setEditMode] = useState(false);
   const { userName } = useUserName();
   const existing = iconKey.startsWith("equip:")
-    ? getEquipmentIcon(icons, iconKey.slice("equip:".length))
+    ? (icons[iconKey]?.startsWith("data:image/") ? icons[iconKey] : getEquipmentIcon(icons, iconKey.slice("equip:".length)))
     : icons[iconKey];
 
   // Only allow removal if the icon was uploaded by this user (by convention, store uploader in localStorage)
@@ -575,9 +584,18 @@ function IconUpload({ iconKey, icons, onSave, size = 28 }: {
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]; if (!file) return;
-    onSave({ ...icons, [iconKey]: await fileToDataUrl(file) }); e.target.value = "";
+    e.target.value = "";
+    if (iconKey.startsWith("equip:") && (file.size > 190 * 1024 || !/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type))) {
+      toast({ title: "Choose a PNG, JPEG, WebP, GIF or AVIF up to 190 KB.", variant: "destructive" });
+      return;
+    }
+    try { onSave({ ...icons, [iconKey]: await fileToDataUrl(file) }); }
+    catch {
+      toast({ title: "Could not read the image. Please choose another file.", variant: "destructive" });
+      return;
+    }
     // Mark uploader in localStorage
-    if (userName) localStorage.setItem(`ka_uploaded_icon:${iconKey}`, userName);
+    if (userName && !iconKey.startsWith("equip:")) localStorage.setItem(`ka_uploaded_icon:${iconKey}`, userName);
     setEditMode(false);
   };
   const handleRemove = (e: React.MouseEvent) => {
@@ -591,7 +609,7 @@ function IconUpload({ iconKey, icons, onSave, size = 28 }: {
     }
     onSave(next);
     // Remove uploader mark
-    localStorage.removeItem(`ka_uploaded_icon:${iconKey}`);
+    if (!iconKey.startsWith("equip:")) localStorage.removeItem(`ka_uploaded_icon:${iconKey}`);
     setEditMode(false);
   };
   return (
@@ -620,7 +638,7 @@ function IconUpload({ iconKey, icons, onSave, size = 28 }: {
           <ImageIcon className="w-3 h-3" />
         </button>
       )}
-      <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={handleFile} />
+      <input ref={inputRef} type="file" accept={iconKey.startsWith("equip:") ? "image/png,image/jpeg,image/webp,image/gif,image/avif" : "image/*"} className="hidden" onChange={handleFile} />
     </div>
   );
 }
@@ -1265,9 +1283,18 @@ export default function EquipmentPage() {
     });
   }, [overrides, saveOverrides, withName, userName]);
 
-  const handleEquipIcons = useCallback((icons: Record<string, string>, itemName?: string) => {
+  const handleEquipIcons = useCallback((icons: Record<string, string>, itemName: string) => {
     withName(async () => {
-      await saveEquipIcons(icons, itemName ? { userName, changeType: "equip-icon", itemName, description: `Updated icon for ${itemName}` } : undefined);
+      const key = "equip:" + itemName;
+      const uploader = userName || localStorage.getItem("ka_username") || "Player";
+      try {
+        await saveEquipIcons(itemName, icons[key] ?? null, uploader);
+      } catch (error) {
+        toast({ title: "Icon could not be saved", description: error instanceof Error ? error.message : "Please try again.", variant: "destructive" });
+        return;
+      }
+      if (icons[key]) localStorage.setItem("ka_uploaded_icon:" + key, uploader);
+      else localStorage.removeItem("ka_uploaded_icon:" + key);
     });
   }, [saveEquipIcons, withName, userName]);
 

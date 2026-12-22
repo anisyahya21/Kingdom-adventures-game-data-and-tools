@@ -1,0 +1,129 @@
+import { createServer } from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import path from "node:path";
+import { gzipSync } from "node:zlib";
+import { dist, headers, immutable, prepareDocuments, verifyMirror } from "./release-assets.mjs";
+
+const app = path.join(dist, "..");
+const config = JSON.parse(await readFile(path.join(app, "vercel.json")));
+const types = {
+  ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg",
+  ".svg": "image/svg+xml", ".webp": "image/webp", ".txt": "text/plain", ".json": "application/json",
+  ".html": "text/html", ".wasm": "application/wasm", ".xml": "application/xml", ".woff2": "font/woff2",
+};
+const rules = config.rewrites.filter(r => r.destination.startsWith("/_search") && !r.source.includes(":"));
+export const routes = ["/", ...rules.map(r => r.source)];
+const destinations = new Map(rules.map(r => [decodeURIComponent(r.source), r.destination]));
+const documentPath = (name) => name === "/" ? "/index.html" : destinations.get(name) ?? name;
+export const root = path.join(dist, "public");
+const assets = path.join(dist, "pages-assets");
+export const ready = () => document.querySelector("#root")?.hasAttribute("data-client-route")
+  && !document.querySelector("[data-route-loading]") && document.querySelector("#root")?.innerText.length > 10;
+
+export async function makeFixture({ exhaustive = false, api } = {}) {
+  const local = { local: true, exhaustive };
+  const manifest = JSON.parse(await readFile(path.join(assets, "ka-release.json")));
+  const cache = new Map();
+  const logs = [];
+  const servers = [];
+  const state = { fail: () => false, manifest, logs };
+  const close = () => servers.forEach(server => { server.closeAllConnections(); server.close(); });
+  const dir = path.join(dist, "migration-preview-" + process.pid);
+  async function listen(kind) {
+    const server = createServer(async (req, res) => {
+      try {
+        const name = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+        const remote = kind === "mirror";
+        const entry = { kind, name, method: req.method, cookie: !!req.headers.cookie };
+        logs.push(entry);
+        if (remote) {
+          for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
+          if (state.fail(name, res)) {
+            res.statusCode = 503;
+            return res.end();
+          }
+        } else if (name.startsWith("/_vercel/")) {
+          res.setHeader("Content-Type", "text/javascript");
+          return res.end("");
+        } else if (/^\/(?:ka-api|api)\//.test(name)) {
+          if (api && await api(req, res, name)) return;
+          res.setHeader("Content-Type", "application/json");
+          res.setHeader("Cache-Control", "no-store");
+          if (name.endsWith("/event-reminders/subscriptions/sync-client-context") && req.method === "POST") {
+            for await (const _chunk of req) { /* Read the submitted body like Express. */ }
+            return res.end('{"ok":true,"updated":0}');
+          }
+          if (req.method !== "GET") { res.statusCode = 405; return res.end("{}"); }
+          if (name.endsWith("/event-reminders/discord/status")) return res.end('{"connected":false,"username":"","oauthConfigured":false,"lastError":"","missingErrors":[],"config":{}}');
+          if (name.endsWith("/event-reminders/telegram/status")) return res.end('{"configured":false,"botUsername":"","botUrl":"","idHelperUrl":""}');
+          if (name.endsWith("/guides/jaza-gitbook")) {
+            res.setHeader("Content-Type", "text/plain");
+            return res.end(await readFile(path.join(app, "src/lib/jaza-gitbook.md")));
+          }
+          if (name === "/ka-api/auth/session") return res.end('{"authenticated":false,"guest":true}');
+          if (name.endsWith("/guides")) return res.end('{"guides":[]}');
+          if (name.endsWith("/shared")) return res.end('{"loadouts":[],"loadoutBoxSetups":[]}');
+          return res.end("{}");
+        }
+        let target = remote ? name : documentPath(name);
+        let base = remote ? assets : root;
+        if (!remote && (target === "/index.html" || target.startsWith("/_search/") || target === "/404.html")) {
+          if (kind === "candidate") base = dir;
+        }
+        const file = path.resolve(base, "." + target);
+        if (!file.startsWith(base + path.sep)) { res.statusCode = 403; return res.end(); }
+        const ext = path.extname(file);
+        const gzip = /\b(?:gzip)\b/.test(req.headers["accept-encoding"] ?? "") && /\.(html|js|css|svg|txt|json)$/.test(target);
+        const key = file + (gzip ? ".gz" : "");
+        let data = cache.get(key);
+        if (!data) {
+          if (!(await stat(file).catch(() => null))?.isFile()) {
+            res.statusCode = 404;
+            return res.end("missing");
+          }
+          data = await readFile(file);
+          if (gzip) data = gzipSync(data, { level: 3 });
+          cache.set(key, data);
+        }
+        res.setHeader("Content-Type", types[ext] ?? "application/octet-stream");
+        res.setHeader("Cache-Control", /^\/(static-v|assets)\//.test(name) ? immutable : "no-store");
+        if (gzip) res.setHeader("Content-Encoding", "gzip");
+        entry.bytes = data.length;
+        res.end(data);
+      } catch (error) {
+        res.statusCode = 500;
+        res.end(String(error));
+      }
+    });
+    servers.push(server);
+    await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+    return "http://" + (kind === "mirror" ? "127.0.0.1" : "localhost") + ":" + server.address().port;
+  }
+  try {
+    state.mirror = await listen("mirror");
+    state.verified = await verifyMirror(state.mirror, manifest, local);
+    state.documents = await prepareDocuments(state.mirror, manifest, dir);
+    state.candidate = await listen("candidate");
+    state.control = await listen("control");
+    state.dir = dir;
+    state.close = close;
+    logs.length = 0;
+    return state;
+  } catch (error) { close(); throw error; }
+}
+
+export async function isolate(context, fixture) {
+  // Permit exactly the local servers. Real requests, no rewrites or DOM patches.
+  const allowed = [fixture.candidate, fixture.control, fixture.mirror];
+  await context.route("**/*", route => {
+    const { origin } = new URL(route.request().url());
+    return allowed.includes(origin) ? route.continue() : route.abort();
+  });
+}
+
+export function launchOptions(engine) {
+  return engine === "chromium" ? {
+    channel: "chrome", headless: true,
+    args: ["--host-resolver-rules=MAP localhost 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "--disable-background-networking"],
+  } : { headless: true };
+}

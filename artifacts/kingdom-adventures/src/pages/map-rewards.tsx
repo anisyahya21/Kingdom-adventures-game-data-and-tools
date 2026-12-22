@@ -245,7 +245,7 @@ export default function MapRewardsPage() {
                     setExpandedArea(area);
                   }}
                   className={`relative grid min-h-[clamp(72px,8.3cqw,185px)] min-w-0 content-center justify-items-center gap-[clamp(2px,0.3cqw,6px)] overflow-hidden rounded-sm bg-muted p-0.5 text-center text-[clamp(12px,1.12cqw,24px)] font-bold leading-none focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${active ? "z-10 ring-2 ring-primary" : ""} ${!matches && !active ? "opacity-35" : ""}`}>
-                  {tile && <span aria-hidden="true" className="absolute inset-0 bg-cover bg-center opacity-50 [image-rendering:pixelated]" style={{ backgroundImage: `url(${tile})` }} />}
+                  {tile && <img alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-50 [image-rendering:pixelated]" src={tile} />}
                   <span className="relative rounded bg-background/90 px-0.5">{area.level}</span>
                   <span aria-hidden="true" className="relative flex max-w-full flex-col items-center gap-0.5">
                     <TileRewards area={area} onPreview={showRewardPreview} />

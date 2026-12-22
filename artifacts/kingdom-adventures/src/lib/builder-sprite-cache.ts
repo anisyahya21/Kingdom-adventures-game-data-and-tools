@@ -1,3 +1,4 @@
+import { setReleaseImage } from "./release-assets";
 // A load belongs to the asset, not to a particular hover/placement render.
 export class BuilderSpriteCache {
   readonly images = new Map<string, HTMLImageElement>();
@@ -24,7 +25,7 @@ export class BuilderSpriteCache {
       finish();
     };
     image.onerror=()=>{this.errors.add(id);finish();};
-    image.src=url;
+    setReleaseImage(image,url);
   }
   retry(){this.errors.clear();for(const listener of this.listeners)listener();}
 }

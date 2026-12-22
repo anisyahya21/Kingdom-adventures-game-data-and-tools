@@ -35,6 +35,8 @@ type Daily = {
   signedInUsers: number | null;
 };
 type Analytics = {
+  latestEvent?: string | null;
+  batchMinutes?: number | null;
   from: string;
   to: string;
   fromInstant: string | null;
@@ -720,7 +722,7 @@ export default function AdminPage() {
         {busy
           ? "Refreshing analytics…"
           : data
-            ? `Loaded at ${loadedAt}. Daily summaries refresh up to once a minute. Stored events are preserved; dates before tracking began are not invented.`
+            ? `Loaded at ${loadedAt}. ${data.batchMinutes ? "Page views are collected in " + data.batchMinutes + "-minute batches. " : ""}${data.latestEvent ? "Most recent recorded view " + new Date(data.latestEvent).toLocaleString() + ". " : ""}Daily summaries refresh up to once a minute.`
             : "Analytics unavailable."}
       </p>
     </div>

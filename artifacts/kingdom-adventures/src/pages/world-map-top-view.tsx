@@ -1,3 +1,4 @@
+import { fetchReleaseAsset } from "@/lib/release-assets";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { parseMapBinarySectionA } from "@/runtime/world-builder/map-loader";
 import type { ParsedMapBinary, RawMapCellFields } from "@/runtime/world-builder/types";
@@ -151,11 +152,11 @@ function UnverifiedWorldMapTopView({ publicMode = false }: WorldMapTopViewProps 
     async function loadMap() {
       try {
         const [mapResponse, terrainResponse, mapChipResponse, chipImgResponse, natureImgResponse] = await Promise.all([
-          fetch(MAP_SECTION_A_PATH),
-          fetch(TERRAIN_PATH),
-          fetch(MAP_CHIP_PATH),
-          fetch(CHIP_IMG_INF_PATH),
-          fetch(NATURE_IMG_INF_PATH),
+          fetchReleaseAsset(MAP_SECTION_A_PATH),
+          fetchReleaseAsset(TERRAIN_PATH),
+          fetchReleaseAsset(MAP_CHIP_PATH),
+          fetchReleaseAsset(CHIP_IMG_INF_PATH),
+          fetchReleaseAsset(NATURE_IMG_INF_PATH),
         ]);
         if (!mapResponse.ok) {
           throw new Error(`HTTP ${mapResponse.status} while loading ${MAP_SECTION_A_PATH}`);
