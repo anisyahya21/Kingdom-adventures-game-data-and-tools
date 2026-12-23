@@ -4,12 +4,12 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 // Retire this one-release bridge after the old tabs have aged out.
-// Only modules from 5dbc3799 may be restored. An open page has already
+// Only modules from 9228293e may be restored. An open page has already
 // evaluated the old entry point. Never copy it or any HTML or account data.
-export const previousEntry = "index-D9rYXmpY.js";
-const entryDigest = "7430b10e8e76b86c2124c5762c734f8b8bc7a9b3f8ae9e088247f17c7a0fd564";
-const filesDigest = "b5f9fd9e7c1870847a4fed277ef1ba9919c767f32231712bc63d24a728ae568e";
-export const previousPackage = "ka-client-5dbc3799.bin";
+export const previousEntry = "index-DQynnXg2.js";
+const entryDigest = "d131387abe4cc637a0400b03ca352376b12050382dd4faffeb9667a4315a27d5";
+const filesDigest = "b0c45d02514b6d8c592888c04ccbe007fdc053eadec737250e8635dddd0f97ca";
+export const previousPackage = "ka-client-9228293e.bin";
 export const previousVersion = "afc87d78907809b59ba8";
 export const previousRules = ["character_sprites","monster-sprites","treasure-icons","website_icons","world-assets"]
   .map(dir => ({source:"/static-v/"+previousVersion+"/"+dir+"/:rest*",destination:"/"+dir+"/:rest*"}));

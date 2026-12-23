@@ -12,6 +12,7 @@
  */
 import raw from "@/game-data/treasure-source-profiles.json";
 import { DAILY_RANK_REWARDS } from "@/game-data/daily-rank-rewards";
+import { isSurveyAvailable } from "@/game-data/job-surveys";
 import caves from "@/game-data/native-caves.json";
 import { normalizeSearchText } from "@/lib/search-normalize";
 import { getSkillCrafting } from "@/lib/skill-crafting";
@@ -114,7 +115,27 @@ type Projection = {
 
 const DATA = raw as unknown as Projection;
 
-export const PROFILES: Profile[] = DATA.profiles;
+const unavailableSurveySources = new Set(Object.entries(DATA.sources)
+  .filter(([, source]) => source.kind === "survey" && !isSurveyAvailable(Number(source.conditions?.surveyId)))
+  .map(([id]) => id));
+
+// The projection preserves the original treasure tables. Omit inaccessible
+// surveys from the player-facing acquisition routes and their linked entries.
+export const PROFILES: Profile[] = DATA.profiles.map((profile) => {
+  const edges = profile.edges.filter((edge) => !unavailableSurveySources.has(edge.source));
+  if (edges.length === profile.edges.length) return profile;
+  const availableKeys = new Set(edges.map((edge) => edge.key));
+  return {
+    ...profile,
+    edges,
+    routes: profile.routes.filter((route) => !unavailableSurveySources.has(route.source)),
+    variants: profile.variants.map((variant) => ({
+      ...variant,
+      keys: variant.keys.filter((key) => availableKeys.has(key)),
+    })),
+    derived: profile.derived.filter((row) => availableKeys.has(row.key)),
+  };
+});
 export const PROFILE_BY_ID: Map<string, Profile> = new Map(PROFILES.map((profile) => [profile.id, profile]));
 export const SOURCE_NODES: Record<string, SourceNode> = DATA.sources;
 export const MECHANISMS: Record<string, MechanismInfo> = DATA.mechanisms;

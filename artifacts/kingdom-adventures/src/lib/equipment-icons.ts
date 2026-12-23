@@ -367,7 +367,7 @@ export function getSurveyIconByName(name: string | undefined | null): string | u
     .replace(/^Survey:\s*/i, "")
     .replace(/\s+Blueprints?$/i, "")
     .trim();
-  if (/^bridge$/i.test(clean)) return "/world-assets/chip/logbridge00.png";
+  if (/^bridge$/i.test(clean)) return "/world-assets/chip/hashi00.png";
 
   const picTag = /<pic=([^>]+)>/i.exec(clean)?.[1]?.toLowerCase();
   const surveyMaterialNames: Record<string, string> = {

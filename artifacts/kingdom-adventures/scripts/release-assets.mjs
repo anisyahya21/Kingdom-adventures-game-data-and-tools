@@ -289,8 +289,8 @@ export async function prepareDocuments(origin, manifest, output = publicRoot, mo
 // Git. A later unreviewed build can still run entirely from its own origin.
 // Explicit KA_ASSET_ORIGIN/KA_ASSET_MODE settings retain their strict checks.
 const kaMedia = {
-  origin: "https://7d513cf0.ka-community-assets.pages.dev",
-  fingerprint: "4Sc576G5yDRox3pm8YQt5lNhRh5AaDZg5Op+DHffjo0=",
+  origin: "https://e1ebabfe.ka-community-assets.pages.dev",
+  fingerprint: "zfZIYSx80ZEIQnzGQITIfCEATmww9YBtJk37+mufP64=",
 };
 
 export function pinnedMedia(env, fingerprint) {

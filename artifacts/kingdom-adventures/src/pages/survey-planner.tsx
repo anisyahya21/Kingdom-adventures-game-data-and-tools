@@ -12,6 +12,7 @@ import { PageHeader } from "@/components/ka/page-header";
 import { CharacterPreviewCanvas } from "@/components/character-preview-canvas";
 import { loadSharedReferenceData, localSharedData } from "@/lib/local-shared-data";
 import { getJobProfiles, getJobsThatOpenBuilding, type SharedJobProfileData } from "@/game-data/job-profile";
+import { isSurveyAvailable } from "@/game-data/job-surveys";
 import { SURVEY_TERRAIN_PREVIEW_IMAGES, TERRAIN_NAMES } from "@/game-data/terrain-labels";
 import { getEquipmentIcon, getFacilityIconByName, getFurnitureIcon, getSurveyIconByName } from "@/lib/equipment-icons";
 import surveyCsv from "../../../../data/Sheet csv/KA GameData - Survey.csv?raw";
@@ -262,7 +263,7 @@ function buildJobFamilies(jobVariants: JobVariant[]): JobFamily[] {
   })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-const SURVEYS: Survey[] = parseSurveyCsv(surveyCsv).filter((survey) => survey.name.trim() !== "" && survey.id >= 0);
+const SURVEYS: Survey[] = parseSurveyCsv(surveyCsv).filter((survey) => survey.name.trim() !== "" && survey.id >= 0 && isSurveyAvailable(survey.id));
 const JOB_GROUPS: Record<number, string> = parseJobGroupCsv(jobGroupCsv);
 const JOB_VARIANTS = parseJobCsv(jobCsv);
 const JOB_FAMILIES = buildJobFamilies(JOB_VARIANTS);

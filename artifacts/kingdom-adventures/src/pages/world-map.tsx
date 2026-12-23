@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { mapTerrainCodeToType, parseTerrainMapCsv } from "@/lib/monster-truth";
+import { isSurveyAvailable } from "@/game-data/job-surveys";
 import fullTerrainCsv from "../data/full-terrain-map.csv?raw";
 
 const FULL_TERRAIN_MAP: number[][] = parseTerrainMapCsv(fullTerrainCsv);
@@ -1461,6 +1462,7 @@ export default function WorldMapPage() {
         const native = NATIVE_MAP[ny]?.[nx];
         if (!native) continue;
         const matching = SURVEY_DEFS.filter((s) => {
+          if (!isSurveyAvailable(s.id)) return false;
           if (s.terrainId !== -1 && SURVEY_TERRAIN_MAP[s.terrainId] !== native.terrain) return false;
           return native.level >= s.minLevel;
         });
